@@ -33,9 +33,40 @@ public class XTrackerDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();
     public DbSet<GmailImportedEmail> GmailImportedEmails => Set<GmailImportedEmail>();
     public DbSet<SupportMessage> SupportMessages => Set<SupportMessage>();
+    public DbSet<UserShortcutRules> UserShortcutRules => Set<UserShortcutRules>();
+    public DbSet<UserApiToken> UserApiTokens => Set<UserApiToken>();
+    public DbSet<UserNotificationPreferences> UserNotificationPreferences => Set<UserNotificationPreferences>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<UserShortcutRules>()
+            .HasKey(x => x.UserId);
+        modelBuilder.Entity<UserShortcutRules>()
+            .HasOne(x => x.User).WithOne()
+            .HasForeignKey<UserShortcutRules>(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<UserNotificationPreferences>()
+            .HasKey(x => x.UserId);
+        modelBuilder.Entity<UserNotificationPreferences>()
+            .HasOne(x => x.User).WithOne()
+            .HasForeignKey<UserNotificationPreferences>(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<UserApiToken>()
+            .HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<UserApiToken>()
+            .HasIndex(x => x.TokenHash).IsUnique();
+        modelBuilder.Entity<UserApiToken>()
+            .HasIndex(x => new { x.UserId, x.ExpiresAt });
+
+        modelBuilder.Entity<Transaction>()
+            .HasIndex(x => new { x.UserId, x.Source, x.ExternalId })
+            .IsUnique()
+            .HasFilter("[ExternalId] IS NOT NULL");
+
             modelBuilder.Entity<SupportMessage>()
                 .HasOne(x => x.User).WithMany()
                 .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);

@@ -163,6 +163,53 @@ The server reads the existing `Authentication:Google:ClientId` and `Authenticati
 
 The initial version uses **Connect Gmail** and **Sync** from Settings. Messages are deduplicated by Gmail message ID and stored for review before becoming x-tracker transactions.
 
+## iOS Shortcut transaction capture
+
+The authenticated setup page is available at `https://x-tracker.runasp.net/shortcut-setup`. It stores source selections and match rules per user, lets you issue a 90-day Shortcut token, and can send an optional email after a transaction is saved. Regenerating a token revokes the previous token. The plain token is shown once; copy it directly into the Shortcut's `Authorization` header.
+
+### Gmail SMTP settings on MonsterASP.NET
+
+Create a Google App Password for the Gmail account used to send X-Tracker notices, then add these environment variables to the MonsterASP.NET application configuration. Do not commit SMTP credentials to `appsettings.json` or source control.
+
+```text
+Email__Username=<gmail-sender-address>
+Email__AppPassword=<google-app-password>
+Email__FromAddress=<gmail-sender-address>
+Email__FromName=X-Tracker
+Email__SmtpHost=smtp.gmail.com
+Email__SmtpPort=587
+XTracker__PublicUrl=https://x-tracker.runasp.net
+```
+
+Email notices default to off for each user. Turn them on in `/shortcut-setup`; missing SMTP settings and send failures are logged and do not undo an ingested transaction.
+
+### Build the iPhone Shortcut
+
+1. Sign in and open `/shortcut-setup`. Choose the notification sources and save your match rules.
+2. Tap **Generate token** and copy it. The token expires after 90 days; use **Generate new token** before expiry and replace the value in the Shortcut. Creating a new token revokes the prior one.
+3. In Shortcuts, create a personal automation with the **Notification** trigger, choose an app, and add a title or message filter. Add **Get Contents of URL** and set:
+   - URL: `https://x-tracker.runasp.net/api/shortcut/ingest`
+   - Method: `POST`
+   - Request Body: `JSON`
+   - Header `Authorization`: `Bearer <your-generated-token>`
+   - Header `Content-Type`: `application/json`
+4. Before the POST, make a **GET** to `https://x-tracker.runasp.net/api/shortcut/token/status` with the same `Authorization: Bearer <your-generated-token>` header. Get the `valid` field from its JSON response. If it is false, use **Show Notification** with `X-Tracker token expired — open the app to regenerate`, then stop the Shortcut. This check returns `200` with `valid: false`, so Shortcuts can branch cleanly.
+5. Send a JSON body with the notification data. Use the notification title/message variables and a number for `amount`:
+
+```json
+{
+  "source": "gmail",
+  "title": "Payment of ₹500 debited",
+  "body": "Your account was debited by ₹500",
+  "amount": 500,
+  "timestamp": "2026-11-30T12:34:00Z"
+}
+```
+
+The API returns `201` for a newly saved transaction, `200` with `duplicate: true` for a matching transaction inside five minutes, `202` when rules filter an alert, and `401` with the message `X-Tracker token expired — open the app to regenerate` for an expired or revoked token. If a token expires between the status check and POST, Shortcuts reports the request failure; open `/shortcut-setup` and regenerate. The page also shows the generated config reference and a placeholder for a future shareable iCloud Shortcut.
+
+Apply the `AddShortcutAutomationSupport` EF migration before deploying this flow.
+
 ## Verification
 
 ```bash

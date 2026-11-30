@@ -1,0 +1,27 @@
+:host { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #f5f7fb; color: #18243b; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+ion-content.add-content { --background: #f5f7fb; }
+.add-shell { max-width: 860px; margin: 0 auto; padding: 22px 20px 60px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: #24304a; font-weight: 800; text-decoration: none; }
+.brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; color: white; background: #5367c5; }
+.back-link { color: #5367c5; font-size: 13px; font-weight: 700; text-decoration: none; }
+.form-card { max-width: 650px; margin: 0 auto; border: 1px solid #e2e7f0; border-radius: 20px; padding: clamp(22px, 5vw, 38px); background: white; box-shadow: 0 10px 35px #21335f12; }
+.eyebrow { margin: 0 0 9px; color: #5367c5; font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+h1 { margin: 0; font-size: clamp(29px, 5vw, 38px); letter-spacing: -.035em; }
+.intro { margin: 10px 0 25px; color: #71809a; font-size: 14px; line-height: 1.5; }
+form { display: grid; gap: 17px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 7px; min-width: 0; color: #35435d; font-size: 12px; font-weight: 700; }
+.field em { color: #96a0b1; font-style: normal; font-weight: 500; }
+.field input, .field select { width: 100%; height: 46px; box-sizing: border-box; border: 1px solid #dfe4ee; border-radius: 10px; padding: 0 13px; color: #25334c; background: white; font: inherit; font-weight: 500; font-size: 14px; }
+.field input:focus, .field select:focus { border-color: #7c8be0; outline: 3px solid #e8ebff; }
+.field small { color: #ab4b5a; font-size: 11px; font-weight: 500; }
+.amount-input { position: relative; }
+.amount-input > span { position: absolute; z-index: 1; left: 13px; top: 50%; transform: translateY(-50%); color: #8490a4; font-size: 14px; }
+.amount-input input { padding-left: 31px; }
+.submit-button { height: 48px; border: 0; border-radius: 11px; color: white; background: #5367c5; font-size: 14px; font-weight: 800; cursor: pointer; }
+.submit-button:disabled { opacity: .52; cursor: not-allowed; }
+.redirect-note { margin: -6px 0 0; color: #8a95a7; text-align: center; font-size: 11px; }
+.error-message { border-radius: 9px; padding: 11px 13px; color: #963f4d; background: #fff1f2; font-size: 12px; }
+.loading { padding: 25px 0; color: #71809a; text-align: center; font-size: 13px; }
+@media (max-width: 560px) { .add-shell { padding: 16px 12px 35px; } .topbar { margin-bottom: 23px; } .field-grid { grid-template-columns: 1fr; gap: 15px; } .form-card { border-radius: 16px; } }

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace XTracker.Api.DTOs;
 
 public class TransactionRequestDto
@@ -17,4 +19,7 @@ public class TransactionRequestDto
     public DateTime TransactionDate { get; set; }
 
     public string? Notes { get; set; }
+
+    [MaxLength(100)]
+    public string? Source { get; set; }
 }

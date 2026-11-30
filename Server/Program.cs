@@ -92,7 +92,10 @@ builder.Services
                 "url"
             );
         options.SaveTokens = true;
-    });
+    })
+    .AddScheme<AuthenticationSchemeOptions, ShortcutTokenAuthenticationHandler>(
+        "ShortcutToken",
+        _ => { });
 
 builder.Services.AddAuthorization();
 
@@ -117,6 +120,10 @@ builder.Services.AddDbContext<XTrackerDbContext>(options =>
         )
     )
 );
+
+// Additive services for iOS Shortcut ingestion and optional email notices.
+// XTrackerCookie remains the default authenticate/sign-in/challenge scheme.
+builder.Services.AddScoped<IEmailService, GmailEmailService>();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();

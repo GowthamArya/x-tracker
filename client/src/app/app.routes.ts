@@ -5,6 +5,21 @@ import { guestGuard } from './guards/guest.guard';
 
 export const routes: Routes = [
   {
+    path: 'shortcut-setup',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/shortcut-setup/shortcut-setup.component').then(m => m.ShortcutSetupComponent)
+  },
+  {
+    path: 'add-transaction',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/add-transaction-form/add-transaction.component').then(m => m.AddTransactionComponent)
+  },
+  {
+    path: 'transactions',
+    redirectTo: 'tabs/transactions',
+    pathMatch: 'full',
+  },
+  {
     path: '',
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/public-home/public-home.page').then(m => m.PublicHomePage)

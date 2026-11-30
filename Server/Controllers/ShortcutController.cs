@@ -1,0 +1,398 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using XTracker.Api.Data;
+using XTracker.Api.DTOs;
+using XTracker.Api.Models;
+using XTracker.Api.Services;
+
+namespace XTracker.Api.Controllers;
+
+[ApiController]
+[Route("api/shortcut")]
+public sealed class ShortcutController : BaseController
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly XTrackerDbContext _context;
+    private readonly AppCache _cache;
+    private readonly IEmailService _emailService;
+    private readonly ILogger<ShortcutController> _logger;
+
+    public ShortcutController(
+        XTrackerDbContext context,
+        AppCache cache,
+        IEmailService emailService,
+        ILogger<ShortcutController> logger)
+    {
+        _context = context;
+        _cache = cache;
+        _emailService = emailService;
+        _logger = logger;
+    }
+
+    [HttpGet("rules")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    public async Task<ActionResult<ShortcutRulesDto>> GetRules()
+    {
+        var stored = await _context.UserShortcutRules
+            .AsNoTracking()
+            .Where(x => x.UserId == CurrentUserId)
+            .Select(x => x.RulesJson)
+            .FirstOrDefaultAsync();
+
+        if (string.IsNullOrWhiteSpace(stored))
+        {
+            return Ok(ShortcutRuleEvaluator.CreateDefaults());
+        }
+
+        try
+        {
+            return Ok(DeserializeRules(stored));
+        }
+        catch (JsonException)
+        {
+            _logger.LogWarning("Invalid Shortcut rules JSON found for user {UserId}; defaults are being returned.", CurrentUserId);
+            return Ok(ShortcutRuleEvaluator.CreateDefaults());
+        }
+    }
+
+    [HttpPut("rules")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    public async Task<ActionResult<ShortcutRulesDto>> SaveRules(ShortcutRulesDto rules)
+    {
+        if (!ShortcutRuleEvaluator.TryNormalize(rules, out var error))
+        {
+            return BadRequest(new { message = error });
+        }
+
+        var userId = CurrentUserId;
+        var row = await _context.UserShortcutRules.FindAsync(userId);
+        if (row is null)
+        {
+            row = new UserShortcutRules { UserId = userId };
+            _context.UserShortcutRules.Add(row);
+        }
+
+        row.RulesJson = JsonSerializer.Serialize(rules, JsonOptions);
+        row.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return Ok(rules);
+    }
+
+    [HttpPost("token/refresh")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    public async Task<ActionResult<ShortcutTokenCreatedDto>> RefreshToken()
+    {
+        var now = DateTime.UtcNow;
+        var userId = CurrentUserId;
+        var currentTokens = await _context.UserApiTokens
+            .Where(x => x.UserId == userId && x.RevokedAt == null)
+            .ToListAsync();
+        foreach (var currentToken in currentTokens)
+        {
+            currentToken.RevokedAt = now;
+        }
+
+        var tokenBytes = RandomNumberGenerator.GetBytes(32);
+        var token = Convert.ToBase64String(tokenBytes)
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        var expiresAt = now.AddDays(90);
+        _context.UserApiTokens.Add(new UserApiToken
+        {
+            UserId = userId,
+            TokenHash = HashToken(token),
+            CreatedAt = now,
+            ExpiresAt = expiresAt
+        });
+        await _context.SaveChangesAsync();
+
+        return Ok(new ShortcutTokenCreatedDto { Token = token, ExpiresAt = expiresAt });
+    }
+
+    [HttpGet("token/status")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ShortcutTokenStatusDto>> GetTokenStatus()
+    {
+        var now = DateTime.UtcNow;
+        var authorization = Request.Headers.Authorization.ToString();
+        if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            var suppliedToken = authorization[7..].Trim();
+            var tokenHash = HashToken(suppliedToken);
+            var token = await _context.UserApiTokens
+                .AsNoTracking()
+                .Where(x => x.TokenHash == tokenHash)
+                .Select(x => new { x.ExpiresAt, x.RevokedAt })
+                .FirstOrDefaultAsync();
+
+            return Ok(new ShortcutTokenStatusDto
+            {
+                Valid = token is not null && token.RevokedAt is null && token.ExpiresAt > now,
+                ExpiresAt = token?.ExpiresAt
+            });
+        }
+
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return Unauthorized();
+        }
+
+        var latestToken = await _context.UserApiTokens
+            .AsNoTracking()
+            .Where(x => x.UserId == CurrentUserId && x.RevokedAt == null)
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => new { x.ExpiresAt })
+            .FirstOrDefaultAsync();
+
+        return Ok(new ShortcutTokenStatusDto
+        {
+            Valid = latestToken is not null && latestToken.ExpiresAt > now,
+            ExpiresAt = latestToken?.ExpiresAt
+        });
+    }
+
+    [HttpGet("notifications")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    public async Task<ActionResult<ShortcutNotificationPreferencesDto>> GetNotificationPreferences()
+    {
+        var emailEnabled = await _context.UserNotificationPreferences
+            .AsNoTracking()
+            .Where(x => x.UserId == CurrentUserId)
+            .Select(x => (bool?)x.EmailEnabled)
+            .FirstOrDefaultAsync() ?? false;
+        return Ok(new ShortcutNotificationPreferencesDto { EmailEnabled = emailEnabled });
+    }
+
+    [HttpPut("notifications")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    public async Task<ActionResult<ShortcutNotificationPreferencesDto>> SaveNotificationPreferences(
+        ShortcutNotificationPreferencesDto preferences)
+    {
+        var userId = CurrentUserId;
+        var row = await _context.UserNotificationPreferences.FindAsync(userId);
+        if (row is null)
+        {
+            row = new UserNotificationPreferences { UserId = userId };
+            _context.UserNotificationPreferences.Add(row);
+        }
+
+        row.EmailEnabled = preferences.EmailEnabled;
+        row.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return Ok(preferences);
+    }
+
+    [HttpPost("ingest")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,ShortcutToken")]
+    public async Task<ActionResult<ShortcutIngestResultDto>> Ingest(ShortcutIngestRequestDto request)
+    {
+        var source = request.Source.Trim().ToLowerInvariant();
+        var title = request.Title.Trim();
+        var body = request.Body?.Trim() ?? string.Empty;
+        if (!ShortcutRuleEvaluator.SupportedSources.Contains(source, StringComparer.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { message = "Source must be mail, gmail, bank, gpay, phonepe, paytm, sms, or other." });
+        }
+
+        var userId = CurrentUserId;
+        var storedRules = await _context.UserShortcutRules
+            .AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .Select(x => x.RulesJson)
+            .FirstOrDefaultAsync();
+        var rules = DeserializeRules(storedRules);
+        if (!ShortcutRuleEvaluator.IsAccepted(rules, source, title, body))
+        {
+            return Accepted(new ShortcutIngestResultDto
+            {
+                Accepted = false,
+                Reason = "source-or-match-rules"
+            });
+        }
+
+        var timestamp = (request.Timestamp ?? DateTimeOffset.UtcNow).UtcDateTime;
+        var duplicate = await FindRecentDuplicate(userId, title, request.Amount, timestamp);
+        if (duplicate is not null)
+        {
+            return Ok(ToResult(duplicate, duplicate: true));
+        }
+
+        var type = InferType(title, body);
+        var account = await _context.Accounts
+            .Where(x => x.UserId == userId)
+            .OrderBy(x => x.CreatedAt)
+            .FirstOrDefaultAsync();
+        if (account is null)
+        {
+            account = new Account
+            {
+                UserId = userId,
+                Name = "Shortcut imports",
+                AccountType = "personal",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            _context.Accounts.Add(account);
+            await _context.SaveChangesAsync();
+        }
+
+        var category = await _context.Categories
+            .Where(x => x.Type == type && (x.UserId == userId || x.UserId == 1))
+            .OrderBy(x => x.UserId == userId ? 0 : 1)
+            .ThenBy(x => x.Name == "Other" ? 0 : 1)
+            .FirstOrDefaultAsync();
+        if (category is null)
+        {
+            category = new Category
+            {
+                UserId = userId,
+                Name = "Shortcut imports",
+                Type = type,
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.Categories.Add(category);
+            await _context.SaveChangesAsync();
+        }
+
+        var transaction = new Transaction
+        {
+            UserId = userId,
+            AccountId = account.Id,
+            CategoryId = category.Id,
+            Title = title,
+            Type = type,
+            Amount = request.Amount,
+            TransactionDate = timestamp,
+            Notes = null,
+            Source = source,
+            ExternalId = CreateExternalId(source, title, request.Amount, timestamp),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        _context.Transactions.Add(transaction);
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            _context.ChangeTracker.Clear();
+            duplicate = await FindRecentDuplicate(userId, title, request.Amount, timestamp);
+            if (duplicate is null)
+            {
+                throw;
+            }
+
+            return Ok(ToResult(duplicate, duplicate: true));
+        }
+
+        _cache.InvalidateUser(userId);
+        await SendConfirmationIfEnabled(userId, transaction);
+        var result = ToResult(transaction, duplicate: false);
+        return Created($"/api/transactions/{transaction.Id}", result);
+    }
+
+    private async Task<Transaction?> FindRecentDuplicate(int userId, string title, decimal amount, DateTime timestamp)
+    {
+        var from = timestamp.AddMinutes(-5);
+        var to = timestamp.AddMinutes(5);
+        return await _context.Transactions
+            .Where(x => x.UserId == userId && x.Source != null && x.Title == title &&
+                x.Amount == amount && x.TransactionDate >= from && x.TransactionDate <= to)
+            .OrderByDescending(x => x.TransactionDate)
+            .FirstOrDefaultAsync();
+    }
+
+    private async Task SendConfirmationIfEnabled(int userId, Transaction transaction)
+    {
+        try
+        {
+            var emailEnabled = await _context.UserNotificationPreferences
+                .AsNoTracking()
+                .Where(x => x.UserId == userId)
+                .Select(x => (bool?)x.EmailEnabled)
+                .FirstOrDefaultAsync() ?? false;
+            if (!emailEnabled)
+            {
+                return;
+            }
+
+            var email = await _context.Users
+                .Where(x => x.Id == userId)
+                .Select(x => x.Email)
+                .FirstOrDefaultAsync();
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return;
+            }
+
+            await _emailService.SendTransactionConfirmationAsync(email, transaction, HttpContext.RequestAborted);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Optional transaction email notification failed for transaction {TransactionId}.", transaction.Id);
+        }
+    }
+
+    private static ShortcutRulesDto DeserializeRules(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return ShortcutRuleEvaluator.CreateDefaults();
+        }
+
+        try
+        {
+            var rules = JsonSerializer.Deserialize<ShortcutRulesDto>(json, JsonOptions)
+                ?? ShortcutRuleEvaluator.CreateDefaults();
+            return rules.Sources is null || rules.Rules is null
+                ? ShortcutRuleEvaluator.CreateDefaults()
+                : rules;
+        }
+        catch (JsonException)
+        {
+            return ShortcutRuleEvaluator.CreateDefaults();
+        }
+    }
+
+    private static string InferType(string title, string body)
+    {
+        var text = $"{title} {body}";
+        return text.Contains("credited", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("received", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("deposited", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("cashback", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("refund", StringComparison.OrdinalIgnoreCase)
+            ? "income"
+            : "expense";
+    }
+
+    private static string CreateExternalId(string source, string title, decimal amount, DateTime timestamp)
+    {
+        var normalized = $"{source}|{title.Trim().ToUpperInvariant()}|{amount.ToString(CultureInfo.InvariantCulture)}|{timestamp.Ticks}";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)));
+    }
+
+    private static string HashToken(string token) => Convert.ToHexString(
+        SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    private static ShortcutIngestResultDto ToResult(Transaction transaction, bool duplicate) => new()
+    {
+        Accepted = true,
+        Duplicate = duplicate,
+        Id = transaction.Id,
+        Title = transaction.Title,
+        Type = transaction.Type,
+        Amount = transaction.Amount,
+        Source = transaction.Source,
+        Timestamp = transaction.TransactionDate
+    };
+}

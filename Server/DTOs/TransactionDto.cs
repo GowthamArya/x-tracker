@@ -20,6 +20,8 @@ public class TransactionDto
 
     public string? Notes { get; set; }
 
+    public string? Source { get; set; }
+
     public string AccountName { get; set; } = string.Empty;
 
     public string CategoryName { get; set; } = string.Empty;

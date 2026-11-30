@@ -39,6 +39,7 @@ public class TransactionsController : BaseController
                 Type = x.Type,
                 TransactionDate = x.TransactionDate,
                 Notes = x.Notes,
+                Source = x.Source,
                 AccountName = x.Account.Name,
                 CategoryName = x.Category.Name,
                 AddedByName = x.User.Name,
@@ -67,6 +68,7 @@ public class TransactionsController : BaseController
                 Type = x.Type,
                 TransactionDate = x.TransactionDate,
                 Notes = x.Notes,
+                Source = x.Source,
                 AccountName = x.Account.Name,
                 CategoryName = x.Category.Name,
                 AddedByName = x.User.Name,
@@ -102,6 +104,7 @@ public class TransactionsController : BaseController
             Type = request.Type,
             TransactionDate = request.TransactionDate,
             Notes = request.Notes?.Trim(),
+            Source = request.Source?.Trim(),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -109,6 +112,7 @@ public class TransactionsController : BaseController
         _context.Transactions.Add(transaction);
 
         await _context.SaveChangesAsync();
+        _cache.InvalidateUser(CurrentUserId);
 
         return CreatedAtAction(
             nameof(GetTransaction),
@@ -144,9 +148,14 @@ public class TransactionsController : BaseController
         transaction.Type = request.Type;
         transaction.TransactionDate = request.TransactionDate;
         transaction.Notes = request.Notes?.Trim();
+        if (request.Source is not null)
+        {
+            transaction.Source = request.Source.Trim();
+        }
         transaction.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
+        _cache.InvalidateUser(CurrentUserId);
 
         return Ok(
             await GetTransactionDto(transaction.Id)
@@ -168,6 +177,7 @@ public class TransactionsController : BaseController
         _context.Transactions.Remove(transaction);
 
         await _context.SaveChangesAsync();
+        _cache.InvalidateUser(CurrentUserId);
 
         return NoContent();
     }
@@ -189,6 +199,7 @@ public class TransactionsController : BaseController
                 Type = x.Type,
                 TransactionDate = x.TransactionDate,
                 Notes = x.Notes,
+                Source = x.Source,
                 AccountName = x.Account.Name,
                 CategoryName = x.Category.Name,
                 AddedByName = x.User.Name,

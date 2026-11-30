@@ -1,0 +1,76 @@
+<ion-content [fullscreen]="true" class="add-content">
+<main class="add-shell">
+  <header class="topbar">
+    <a routerLink="/tabs/dashboard" class="brand"><span class="brand-mark">X</span> X-Tracker</a>
+    <a routerLink="/tabs/transactions" class="back-link">Transactions</a>
+  </header>
+
+  <section class="form-card">
+    <p class="eyebrow">Quick entry</p>
+    <h1>Add a transaction</h1>
+    <p class="intro">Record an expense or income in your X-Tracker account.</p>
+
+    <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+    <div *ngIf="loading" class="loading" role="status">Loading your accounts…</div>
+
+    <form *ngIf="!loading" (ngSubmit)="submit()" novalidate>
+      <label class="field">
+        <span>Title</span>
+        <input name="title" [(ngModel)]="title" maxlength="200" placeholder="e.g. Coffee" required autocomplete="off" />
+        <small *ngIf="submitted && !title.trim()">Enter a transaction title.</small>
+      </label>
+
+      <div class="field-grid">
+        <label class="field">
+          <span>Type</span>
+          <select name="type" [(ngModel)]="type" (ngModelChange)="onTypeChange()">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Amount</span>
+          <div class="amount-input"><span>₹</span><input name="amount" [(ngModel)]="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></div>
+          <small *ngIf="submitted && (!amount || amount <= 0)">Enter an amount greater than zero.</small>
+        </label>
+      </div>
+
+      <div class="field-grid">
+        <label class="field">
+          <span>Account</span>
+          <select name="accountId" [(ngModel)]="accountId" required>
+            <option [ngValue]="null" disabled>Select account</option>
+            <option *ngFor="let account of accounts" [ngValue]="account.id">{{ account.name }}</option>
+          </select>
+          <small *ngIf="accounts.length === 0">Add an account in X-Tracker before saving.</small>
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <select name="categoryId" [(ngModel)]="categoryId" required>
+            <option [ngValue]="null" disabled>Select category</option>
+            <option *ngFor="let category of categories" [ngValue]="category.id">{{ category.name }}</option>
+          </select>
+          <small *ngIf="categories.length === 0">No {{ type }} categories are available yet.</small>
+        </label>
+      </div>
+
+      <div class="field-grid">
+        <label class="field">
+          <span>Date <em>optional</em></span>
+          <input name="date" [(ngModel)]="date" type="date" />
+        </label>
+        <label class="field">
+          <span>Notes <em>optional</em></span>
+          <input name="notes" [(ngModel)]="notes" maxlength="1000" placeholder="Add a note" />
+        </label>
+      </div>
+
+      <button class="submit-button" type="submit" [disabled]="saving || !accounts.length || !categories.length">
+        {{ saving ? 'Saving…' : 'Save transaction' }}
+      </button>
+      <p class="redirect-note" *ngIf="!saving">After saving, X-Tracker will open the app or return to your dashboard.</p>
+      <p class="redirect-note" *ngIf="saving" role="status">Saved transactions will open in X-Tracker shortly…</p>
+    </form>
+  </section>
+</main>
+</ion-content>

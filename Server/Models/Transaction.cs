@@ -29,6 +29,12 @@ public class Transaction
     [MaxLength(1000)]
     public string? Notes { get; set; }
 
+    [MaxLength(100)]
+    public string? Source { get; set; }
+
+    [MaxLength(128)]
+    public string? ExternalId { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }

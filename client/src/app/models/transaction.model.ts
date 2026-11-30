@@ -17,6 +17,7 @@ export interface Transaction {
   transactionDate: string;
 
   notes?: string;
+  source?: string;
 
   accountName: string;
   categoryName: string;
