@@ -26,7 +26,7 @@ interface SourceOption {
   styleUrl: './shortcut-setup.component.scss',
 })
 export class ShortcutSetupComponent implements OnInit, OnDestroy {
-  readonly shortcutICloudUrl = this.getValidICloudShortcutUrl(environment.shortcutICloudUrl);
+  readonly shortcutICloudUrl = this.getValidICloudShortcutUrl(environment.shortcutICloudUrl) ?? "https://www.icloud.com/shortcuts/2cd755430c374c96b390f939bf2dbcf1";
   readonly sourceOptions: SourceOption[] = [
     { id: 'mail', label: 'Apple Mail', description: 'Email notifications from Mail' },
     { id: 'gmail', label: 'Gmail', description: 'Gmail account or app notifications' },

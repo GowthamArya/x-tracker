@@ -10,13 +10,29 @@
   </header>
 
   <p *ngIf="message" class="notice" role="status">{{ message }}</p>
+  <section class="panel install-panel">
+    <div class="section-heading">
+      <div><span class="step">01</span><h2>Add the X-Tracker Shortcut</h2></div>
+      <p>Install it on your iPhone before creating a token. You’ll paste the token into the Shortcut when it asks.</p>
+    </div>
+    <a
+      *ngIf="shortcutICloudUrl as shortcutUrl"
+      class="button primary install-button"
+      [href]="shortcutUrl"
+      target="_blank"
+      rel="noopener noreferrer">
+      Add Shortcut to iPhone
+    </a>
+    <p *ngIf="!shortcutICloudUrl" class="empty-hint">The iCloud Shortcut link is not configured.</p>
+  </section>
+
   <div *ngIf="loading" class="loading" role="status">Loading your Shortcut settings…</div>
 
   <ng-container *ngIf="!loading">
     <section class="panel token-panel">
       <div class="section-heading">
-        <div><span class="step">04</span><h2>Connect your iPhone securely</h2></div>
-        <p>The Shortcut uses a bearer token. It never depends on your browser cookie.</p>
+        <div><span class="step">02</span><h2>Connect your iPhone securely</h2></div>
+        <p>After adding the Shortcut, generate a token here. Copy it, then paste it into the Shortcut when prompted. It never depends on your browser cookie.</p>
       </div>
       <div class="token-status" [class.expired]="!tokenStatus.valid" [class.warning]="tokenIsExpiring">
         <span class="status-mark" aria-hidden="true">{{ tokenStatus.valid ? '✓' : '!' }}</span>

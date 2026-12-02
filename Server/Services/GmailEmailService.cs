@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Mail;
 using Microsoft.Extensions.Configuration;
@@ -38,25 +39,123 @@ public sealed class GmailEmailService : IEmailService
 
         var publicUrl = (_configuration["XTracker:PublicUrl"] ?? "https://x-tracker.runasp.net")
             .TrimEnd('/');
-        var transactionsUrl = $"{publicUrl}/transactions";
+        var transactionsUrl = WebUtility.HtmlEncode($"{publicUrl}/transactions");
         var subject = $"X-Tracker: {transaction.Type} recorded";
-        var html = $"""
-            <h2>Transaction recorded</h2>
-            <p><strong>Title:</strong> {WebUtility.HtmlEncode(transaction.Title)}</p>
-            <p><strong>Amount:</strong> {transaction.Amount:0.00}</p>
-            <p><strong>Type:</strong> {WebUtility.HtmlEncode(transaction.Type)}</p>
-            <p><strong>Source:</strong> {WebUtility.HtmlEncode(transaction.Source ?? "Web app")}</p>
-            <p><strong>Timestamp:</strong> {transaction.TransactionDate:yyyy-MM-dd HH:mm:ss} UTC</p>
-            <p><a href="{WebUtility.HtmlEncode(transactionsUrl)}">Open X-Tracker transactions</a></p>
+        var title = WebUtility.HtmlEncode(transaction.Title);
+        var type = WebUtility.HtmlEncode(transaction.Type);
+        var sourceText = string.IsNullOrWhiteSpace(transaction.Source) ? "Web app" : transaction.Source;
+        var source = WebUtility.HtmlEncode(sourceText);
+        var amount = transaction.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        var timestamp = transaction.TransactionDate.ToString("dd MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture);
+        var text = $"""
+            Your transaction was saved to X-Tracker.
+
+            {transaction.Title}
+            Amount: {amount}
+            Type: {transaction.Type}
+            Source: {sourceText}
+            Date: {timestamp}
+
+            View your transactions: {publicUrl}/transactions
+            """;
+        var html = $$"""
+            <!doctype html>
+            <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <meta name="color-scheme" content="light">
+              <title>Transaction saved · X-Tracker</title>
+              <style>
+                @media only screen and (max-width: 600px) {
+                  .email-gutter { padding: 24px 12px !important; }
+                  .email-card { padding: 24px 20px !important; }
+                  .amount { font-size: 30px !important; }
+                }
+              </style>
+            </head>
+            <body style="margin:0;padding:0;background-color:#f3f6fb;font-family:Arial,Helvetica,sans-serif;color:#172033;">
+              <div style="display:none;font-size:1px;color:#f3f6fb;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
+                Your transaction has been saved. Here’s a quick summary.
+              </div>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f3f6fb;">
+                <tr>
+                  <td class="email-gutter" align="center" style="padding:42px 16px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
+                      <tr>
+                        <td style="padding:0 4px 18px;">
+                          <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                            <tr>
+                              <td width="38" height="38" align="center" valign="middle" style="width:38px;height:38px;border-radius:12px;background-color:#3157d5;color:#ffffff;font-size:19px;font-weight:bold;">X</td>
+                              <td style="padding-left:11px;color:#172033;font-size:16px;font-weight:bold;letter-spacing:-.3px;">X-Tracker</td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td class="email-card" style="padding:32px;background-color:#ffffff;border:1px solid #e5eaf2;border-radius:18px;">
+                          <div style="margin-bottom:20px;">
+                            <span style="display:inline-block;padding:7px 10px;border-radius:20px;background-color:#eaf7ef;color:#187442;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;">&#10003;&nbsp; Saved successfully</span>
+                          </div>
+                          <h1 style="margin:0 0 8px;color:#172033;font-size:24px;line-height:1.3;letter-spacing:-.5px;">Transaction recorded</h1>
+                          <p style="margin:0 0 24px;color:#687386;font-size:14px;line-height:1.6;">Your transaction is now in your X-Tracker account.</p>
+                          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:22px;border:1px solid #e8edf5;border-radius:14px;background-color:#f8faff;">
+                            <tr>
+                              <td style="padding:20px 20px 8px;color:#687386;font-size:12px;">{{title}}</td>
+                            </tr>
+                            <tr>
+                              <td class="amount" style="padding:0 20px 18px;color:#172033;font-size:34px;line-height:1.2;font-weight:bold;letter-spacing:-1px;">{{amount}}</td>
+                            </tr>
+                            <tr>
+                              <td style="padding:14px 20px;border-top:1px solid #e8edf5;">
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                                  <tr>
+                                    <td style="padding:4px 0;color:#7a8495;font-size:12px;">Type</td>
+                                    <td align="right" style="padding:4px 0;color:#263248;font-size:12px;font-weight:bold;text-transform:capitalize;">{{type}}</td>
+                                  </tr>
+                                  <tr>
+                                    <td style="padding:4px 0;color:#7a8495;font-size:12px;">Source</td>
+                                    <td align="right" style="padding:4px 0;color:#263248;font-size:12px;">{{source}}</td>
+                                  </tr>
+                                  <tr>
+                                    <td style="padding:4px 0;color:#7a8495;font-size:12px;">Date</td>
+                                    <td align="right" style="padding:4px 0;color:#263248;font-size:12px;">{{timestamp}}</td>
+                                  </tr>
+                                </table>
+                              </td>
+                            </tr>
+                          </table>
+                          <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                            <tr>
+                              <td align="center" style="border-radius:10px;background-color:#3157d5;">
+                                <a href="{{transactionsUrl}}" style="display:inline-block;padding:13px 18px;border:1px solid #3157d5;border-radius:10px;color:#ffffff;font-size:13px;font-weight:bold;text-decoration:none;">View transactions&nbsp; &#8594;</a>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td align="center" style="padding:20px 12px 0;color:#8a93a3;font-size:11px;line-height:1.6;">
+                          This confirmation was sent because transaction email notifications are enabled in your X-Tracker settings.
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </body>
+            </html>
             """;
 
         using var message = new MailMessage
         {
             From = new MailAddress(fromAddress, _configuration["Email:FromName"] ?? "X-Tracker"),
             Subject = subject,
-            Body = html,
-            IsBodyHtml = true
+            Body = text,
+            IsBodyHtml = false
         };
+        message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(text, null, "text/plain"));
+        message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, null, "text/html"));
         message.To.Add(new MailAddress(recipient));
 
         using var client = new SmtpClient(host, port)
