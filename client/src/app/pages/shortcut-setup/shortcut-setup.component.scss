@@ -84,10 +84,15 @@ h1 { font-size: clamp(30px, 4vw, 43px); line-height: 1.08; letter-spacing: -.035
 .shortcut-link strong { color: var(--app-heading-color); font-size: 13px; }
 .shortcut-link small { color: var(--app-muted-color); font-size: 11px; margin-top: 4px; }
 .shortcut-link a { color: var(--app-primary-color); font-size: 12px; font-weight: 750; text-decoration: none; white-space: nowrap; }
-.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
-.guide-step { border: 1px solid var(--app-card-border); border-radius: 14px; padding: 14px; }
-.guide-step h3 { margin: 13px 0 7px; font-size: 14px; }
-.guide-step p { color: var(--app-muted-color); font-size: 12px; line-height: 1.55; margin: 7px 0; }
+.automation-notice { margin: -4px 0 16px; border-left: 3px solid var(--app-primary-color); border-radius: 8px; padding: 12px 14px; color: var(--app-muted-color); background: var(--app-selection-bg); font-size: 12px; line-height: 1.5; }
+.automation-notice strong { color: var(--app-heading-color); }
+.guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.guide-step { overflow: hidden; border: 1px solid var(--app-card-border); border-radius: 14px; background: var(--app-surface-strong); }
+.guide-step-copy { display: flex; min-height: 112px; align-items: flex-start; gap: 9px; padding: 13px 12px 10px; }
+.guide-number { display: grid; place-items: center; flex: 0 0 25px; width: 25px; height: 25px; border-radius: 9px; color: var(--app-primary-color); background: var(--app-selection-bg); font-size: 11px; font-weight: 800; }
+.guide-step h3 { margin: 2px 0 5px; font-size: 13px; }
+.guide-step p { color: var(--app-muted-color); font-size: 11px; line-height: 1.45; margin: 0; }
+.guide-step img { display: block; width: 100%; height: auto; border-top: 1px solid var(--app-card-border); }
 .screenshot-placeholder { height: 126px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--app-card-border); border-radius: 11px; color: var(--app-primary-color); background: var(--app-surface-strong); }
 .screenshot-placeholder span, .screenshot-placeholder small { color: var(--app-muted-color); font-size: 10px; }
 .screenshot-placeholder b { color: var(--app-heading-color); font-size: 21px; }
@@ -115,7 +120,7 @@ h1 { font-size: clamp(30px, 4vw, 43px); line-height: 1.08; letter-spacing: -.035
   .token-status > div { min-width: calc(100% - 60px); }
   .token-status .button { margin-left: 45px; }
   .token-reveal { margin-left: 0; }
-  .guide-grid { grid-template-columns: 1fr; }
+  .guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 430px) {

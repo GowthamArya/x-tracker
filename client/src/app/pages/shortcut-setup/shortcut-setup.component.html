@@ -13,7 +13,7 @@
   <section class="panel install-panel">
     <div class="section-heading">
       <div><span class="step">01</span><h2>Add the X-Tracker Shortcut</h2></div>
-      <p>Install it on your iPhone before creating a token. You’ll paste the token into the Shortcut when it asks.</p>
+      <p>Install it on your iPhone first. iOS requires one extra step to turn on its shared automation.</p>
     </div>
     <a
       *ngIf="shortcutICloudUrl as shortcutUrl"
@@ -26,12 +26,50 @@
     <p *ngIf="!shortcutICloudUrl" class="empty-hint">The iCloud Shortcut link is not configured.</p>
   </section>
 
+  <section class="panel automation-guide" aria-labelledby="automation-guide-title">
+    <div class="section-heading">
+      <div><span class="step">02</span><h2 id="automation-guide-title">Turn on the iPhone automation</h2></div>
+      <p>iOS keeps automations from a shared Shortcut off by default. After adding X-Tracker, enable its automation manually on your iPhone.</p>
+    </div>
+    <p class="automation-notice"><strong>Important:</strong> The Shortcut won’t process notifications until you switch on the X-Tracker automation.</p>
+    <ol class="guide-grid">
+      <li class="guide-step">
+        <div class="guide-step-copy">
+          <span class="guide-number">1</span>
+          <div><h3>Add the Shortcut</h3><p>Tap <strong>Add Shortcut</strong> on the shared shortcut screen.</p></div>
+        </div>
+        <img src="assets/ShortCut-Steps/Step-1.jpg" alt="Tap Add Shortcut to add X-Tracker on iPhone" loading="lazy" />
+      </li>
+      <li class="guide-step">
+        <div class="guide-step-copy">
+          <span class="guide-number">2</span>
+          <div><h3>Return to the Library</h3><p>Tap the back arrow to return to the Shortcuts Library.</p></div>
+        </div>
+        <img src="assets/ShortCut-Steps/Step-2.jpg" alt="Tap the back arrow from All Shortcuts to return to the Library" loading="lazy" />
+      </li>
+      <li class="guide-step">
+        <div class="guide-step-copy">
+          <span class="guide-number">3</span>
+          <div><h3>Open Automation</h3><p>In the Library, tap <strong>Automation</strong>.</p></div>
+        </div>
+        <img src="assets/ShortCut-Steps/Step-3.jpg" alt="Tap Automation in the Shortcuts Library" loading="lazy" />
+      </li>
+      <li class="guide-step">
+        <div class="guide-step-copy">
+          <span class="guide-number">4</span>
+          <div><h3>Enable X-Tracker</h3><p>Turn on the switch beside the X-Tracker notification automation.</p></div>
+        </div>
+        <img src="assets/ShortCut-Steps/Step-4.jpg" alt="Turn on the switch for the X-Tracker notification automation" loading="lazy" />
+      </li>
+    </ol>
+  </section>
+
   <div *ngIf="loading" class="loading" role="status">Loading your Shortcut settings…</div>
 
   <ng-container *ngIf="!loading">
     <section class="panel token-panel">
       <div class="section-heading">
-        <div><span class="step">02</span><h2>Connect your iPhone securely</h2></div>
+        <div><span class="step">03</span><h2>Connect your iPhone securely</h2></div>
         <p>After adding the Shortcut, generate a token here. Copy it, then paste it into the Shortcut when prompted. It never depends on your browser cookie.</p>
       </div>
       <div class="token-status" [class.expired]="!tokenStatus.valid" [class.warning]="tokenIsExpiring">
