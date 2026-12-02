@@ -206,7 +206,9 @@ Email notices default to off for each user. Turn them on in `/shortcut-setup`; m
 }
 ```
 
-The API returns `201` for a newly saved transaction, `200` with `duplicate: true` for a matching transaction inside five minutes, `202` when rules filter an alert, and `401` with the message `X-Tracker token expired — open the app to regenerate` for an expired or revoked token. If a token expires between the status check and POST, Shortcuts reports the request failure; open `/shortcut-setup` and regenerate. The page also shows the generated config reference and a placeholder for a future shareable iCloud Shortcut.
+The API returns `201` for a newly saved transaction, `200` with `duplicate: true` for a matching transaction inside five minutes, `202` when rules filter an alert, and `401` with the message `X-Tracker token expired — open the app to regenerate` for an expired or revoked token. If a token expires between the status check and POST, Shortcuts reports the request failure; open `/shortcut-setup` and regenerate.
+
+To show a one-tap **Get Shortcut** button, first build and share the generic reusable Shortcut from Apple's Shortcuts app, then copy its actual iCloud share link. Set `shortcutICloudUrl` in `client/src/environments/environment.prod.ts` to that full link and rebuild/redeploy the Angular app. The URL must be a real link such as `https://www.icloud.com/shortcuts/<shortcut-id>`; the generic `https://www.icloud.com/shortcuts/` page cannot import anything. Keep each user's bearer token out of the shared Shortcut; users should paste their own token after adding it. An iCloud share link adds the regular Shortcut, but the user must create a personal notification automation on their iPhone and add a **Run Shortcut** action. For details, see [Apple's shortcut sharing guide](https://support.apple.com/en-gb/guide/shortcuts/apdf01f8c054/ios).
 
 Apply the `AddShortcutAutomationSupport` EF migration before deploying this flow.
 

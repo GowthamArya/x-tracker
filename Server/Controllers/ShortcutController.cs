@@ -196,11 +196,6 @@ public sealed class ShortcutController : BaseController
         var source = request.Source.Trim().ToLowerInvariant();
         var title = request.Title.Trim();
         var body = request.Body?.Trim() ?? string.Empty;
-        if (!ShortcutRuleEvaluator.SupportedSources.Contains(source, StringComparer.OrdinalIgnoreCase))
-        {
-            return BadRequest(new { message = "Source must be mail, gmail, bank, gpay, phonepe, paytm, sms, or other." });
-        }
-
         var userId = CurrentUserId;
         var storedRules = await _context.UserShortcutRules
             .AsNoTracking()
@@ -226,7 +221,7 @@ public sealed class ShortcutController : BaseController
 
         var type = InferType(title, body);
         var account = await _context.Accounts
-            .Where(x => x.UserId == userId)
+            .Where(x => x.UserId == userId && x.Name == "Shortcut imports")
             .OrderBy(x => x.CreatedAt)
             .FirstOrDefaultAsync();
         if (account is null)
@@ -244,7 +239,7 @@ public sealed class ShortcutController : BaseController
         }
 
         var category = await _context.Categories
-            .Where(x => x.Type == type && (x.UserId == userId || x.UserId == 1))
+            .Where(x => x.Type == type && (x.UserId == userId || x.UserId == 1) && x.Name == "Shortcut imports")
             .OrderBy(x => x.UserId == userId ? 0 : 1)
             .ThenBy(x => x.Name == "Other" ? 0 : 1)
             .FirstOrDefaultAsync();
@@ -270,7 +265,7 @@ public sealed class ShortcutController : BaseController
             Type = type,
             Amount = request.Amount,
             TransactionDate = timestamp,
-            Notes = null,
+            Notes = $"Automatically Tracked because of message from {source}: {body}",
             Source = source,
             ExternalId = CreateExternalId(source, title, request.Amount, timestamp),
             CreatedAt = DateTime.UtcNow,

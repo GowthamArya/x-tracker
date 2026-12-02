@@ -96,16 +96,6 @@ public static class ShortcutRuleEvaluator
 
     public static bool IsAccepted(ShortcutRulesDto rules, string source, string title, string body)
     {
-        if (rules.Sources is null || rules.Rules is null)
-        {
-            return false;
-        }
-
-        if (!rules.Sources.Contains(source, StringComparer.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
         var positiveRules = new List<bool>();
         foreach (var rule in rules.Rules)
         {
@@ -122,7 +112,6 @@ public static class ShortcutRuleEvaluator
             }
         }
 
-        // Positive rules are alternatives; exclusion rules must all pass.
         return positiveRules.Count == 0 || positiveRules.Any(matches => matches);
     }
 

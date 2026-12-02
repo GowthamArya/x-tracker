@@ -13,69 +13,6 @@
   <div *ngIf="loading" class="loading" role="status">Loading your Shortcut settings…</div>
 
   <ng-container *ngIf="!loading">
-    <section class="panel">
-      <div class="section-heading">
-        <div><span class="step">01</span><h2>Choose notification sources</h2></div>
-        <p>Only selected sources can create transactions.</p>
-      </div>
-      <div class="source-grid">
-        <label class="source-card" *ngFor="let source of sourceOptions">
-          <input type="checkbox" [checked]="isSourceSelected(source.id)" (change)="setSource(source.id, $any($event.target).checked)" />
-          <span class="checkmark" aria-hidden="true"></span>
-          <span><strong>{{ source.label }}</strong><small>{{ source.description }}</small></span>
-        </label>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="section-heading">
-        <div><span class="step">02</span><h2>Set your match rules</h2></div>
-        <p>Exclusions always apply. If you add “contains” or “regex” rules, at least one of those must match.</p>
-      </div>
-      <div class="rules-list">
-        <div class="rule-row" *ngFor="let rule of rules.rules; let i = index">
-          <select [(ngModel)]="rule.field" [name]="'field-' + i" aria-label="Rule field">
-            <option value="title">Title</option><option value="body">Body</option>
-          </select>
-          <select [(ngModel)]="rule.operator" [name]="'operator-' + i" aria-label="Rule operator">
-            <option value="contains">contains</option><option value="not contains">does not contain</option><option value="regex">matches regex</option>
-          </select>
-          <input [(ngModel)]="rule.value" [name]="'value-' + i" type="text" maxlength="200" placeholder="e.g. loan" [attr.aria-label]="'Rule value ' + (i + 1)" />
-          <button type="button" class="icon-button" (click)="removeRule(i)" [attr.aria-label]="'Remove rule ' + (i + 1)">×</button>
-        </div>
-        <p *ngIf="rules.rules.length === 0" class="empty-hint">No match rules yet. Add exclusions for words such as loan or offer.</p>
-      </div>
-      <div class="rule-actions">
-        <button type="button" class="button secondary" (click)="addRule()">＋ Add a rule</button>
-        <button type="button" class="button primary" [disabled]="savingRules || rules.sources.length === 0" (click)="saveRules()">{{ savingRules ? 'Saving…' : 'Save rules' }}</button>
-      </div>
-      <p class="defaults-note">Defaults exclude notification bodies containing “loan” or “offer”. You can edit or remove these any time.</p>
-    </section>
-
-    <section class="panel preview-panel">
-      <div class="section-heading">
-        <div><span class="step">03</span><h2>Live preview</h2></div>
-        <p>See how the current rules handle a sample alert.</p>
-      </div>
-      <div class="preview-flow">
-        <article class="mock-notification">
-          <div class="mock-app"><span class="app-dot">G</span><span>Gmail · just now</span></div>
-          <strong>{{ sample.title }}</strong>
-          <p>{{ sample.body }}</p>
-        </article>
-        <span class="flow-arrow" aria-hidden="true">→</span>
-        <article class="parsed-result">
-          <span class="result-label">Parsed transaction</span>
-          <strong>{{ sample.amount | currency:'INR':'symbol':'1.2-2' }}</strong>
-          <span>{{ previewType | titlecase }} · {{ sample.source }}</span>
-          <span class="decision" [class.accepted]="previewAccepted" [class.rejected]="!previewAccepted">
-            {{ previewAccepted ? 'Would be saved' : 'Filtered by the selected rules' }}
-          </span>
-        </article>
-      </div>
-      <div class="post-destination"><span class="pulse-dot"></span> {{ previewAccepted ? 'Would POST to' : 'Would not POST to' }} <code>/api/shortcut/ingest</code></div>
-    </section>
-
     <section class="panel token-panel">
       <div class="section-heading">
         <div><span class="step">04</span><h2>Connect your iPhone securely</h2></div>
@@ -101,58 +38,6 @@
         <input type="checkbox" [(ngModel)]="emailEnabled" (change)="saveEmailPreference()" [disabled]="savingEmail" />
         <span><strong>Email me when a Shortcut transaction is saved</strong><small>Sent to your X-Tracker account email. Email stays off until you turn it on.</small></span>
       </label>
-    </section>
-
-    <section class="panel config-panel">
-      <div class="section-heading">
-        <div><span class="step">05</span><h2>Shortcut configuration</h2></div>
-        <p>Use this block as a reference while building the “Get Contents of URL” action.</p>
-      </div>
-      <pre><code>{{ configBlock }}</code></pre>
-      <button type="button" class="button secondary" (click)="copyConfig()">{{ copied === 'config' ? 'Copied' : 'Copy config block' }}</button>
-      <div class="shortcut-link"><span><strong>Shortcut link</strong><small>An iCloud Shortcut can be added here when a shareable recipe is published.</small></span><a href="https://www.icloud.com/shortcuts/" target="_blank" rel="noopener">Open Shortcuts</a></div>
-    </section>
-
-    <section class="panel guide-panel">
-      <div class="section-heading">
-        <div><span class="step">06</span><h2>How to add it on iPhone</h2></div>
-        <p>Allow notifications for your selected apps, then create a personal automation in Shortcuts.</p>
-      </div>
-      <div class="guide-grid">
-        <article class="guide-step">
-          <div class="screenshot-placeholder screenshot-one"><span>Shortcuts</span><b>＋</b><small>New Automation</small></div>
-          <h3>Choose a notification trigger</h3>
-          <p>Shortcuts → Automation → New Automation → <strong>Notification</strong>. Choose an app, then add a title or message filter. Repeat for each source app you want to track.</p>
-        </article>
-        <article class="guide-step">
-          <div class="screenshot-placeholder screenshot-two"><span>Match Text</span><b>₹ 500.00</b><small>Get title, body, amount</small></div>
-          <h3>Prepare the transaction fields</h3>
-          <p>Use the notification’s title and message as input. Add a Match Text action to extract the amount, and set the matching source value such as <code>gmail</code> or <code>phonepe</code>.</p>
-        </article>
-        <article class="guide-step">
-          <div class="screenshot-placeholder screenshot-three"><span>Get Contents of URL</span><b>POST</b><small>Authorization · Bearer …</small></div>
-          <h3>Send the exact HTTP request</h3>
-          <p>Action: <strong>Get Contents of URL</strong>. URL: <code>https://x-tracker.runasp.net/api/shortcut/ingest</code>. Method: <code>POST</code>. Request Body: <code>JSON</code>.</p>
-          <pre class="request-example">Authorization: Bearer YOUR_TOKEN
-Content-Type: application/json
-
-&#123;
-  "source": "gmail",
-  "title": "Notification title",
-  "body": "Notification message",
-  "amount": 123.45,
-  "timestamp": "ISO-8601 date from the Current Date action"
-&#125;</pre>
-          <p>In the Headers section, add <code>Authorization</code> with value <code>Bearer YOUR_TOKEN</code>; replace it with the token above. Use the notification variables for title and body.</p>
-        </article>
-        <article class="guide-step">
-          <div class="screenshot-placeholder screenshot-four"><span>If request fails</span><b>Show Notification</b><small>X-Tracker token expired</small></div>
-          <h3>Handle an expired token</h3>
-          <p>Before the POST, add a GET to <code>/api/shortcut/token/status</code> with the same Bearer header. Get the <code>valid</code> value from its JSON response. If it is false, add a <strong>Show Notification</strong> action with: <strong>“X-Tracker token expired — open the app to regenerate”</strong>, then stop the Shortcut. This preflight returns JSON so Shortcuts can branch before a request error.</p>
-          <p>If the POST itself returns <code>401</code>, the API response carries that same message. Open X-Tracker, tap <em>Generate new token</em>, and replace the Bearer value.</p>
-        </article>
-      </div>
-      <div class="icloud-note"><span>↗</span><p><strong>Automation availability depends on iOS.</strong> Use a Notification trigger that exposes the app and title/message fields. If your iPhone does not offer that trigger, use the same Shortcut from the Share Sheet with copied notification text.</p></div>
     </section>
   </ng-container>
 </main>

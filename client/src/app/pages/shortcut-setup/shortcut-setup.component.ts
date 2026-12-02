@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular/standalone';
 import { forkJoin, Subscription, timer } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import {
   ShortcutNotificationPreferences,
   ShortcutRules,
@@ -25,6 +26,7 @@ interface SourceOption {
   styleUrl: './shortcut-setup.component.scss',
 })
 export class ShortcutSetupComponent implements OnInit, OnDestroy {
+  readonly shortcutICloudUrl = this.getValidICloudShortcutUrl(environment.shortcutICloudUrl);
   readonly sourceOptions: SourceOption[] = [
     { id: 'mail', label: 'Apple Mail', description: 'Email notifications from Mail' },
     { id: 'gmail', label: 'Gmail', description: 'Gmail account or app notifications' },
@@ -242,5 +244,10 @@ export class ShortcutSetupComponent implements OnInit, OnDestroy {
     }
     if (status === 0) return 'The API could not be reached. Check that the server is running and its HTTPS certificate is trusted.';
     return detail || `Could not ${action} (HTTP ${status}).`;
+  }
+
+  private getValidICloudShortcutUrl(value: string): string | null {
+    const url = value.trim();
+    return /^https:\/\/www\.icloud\.com\/shortcuts\/[A-Za-z0-9-]+\/?$/.test(url) ? url : null;
   }
 }
