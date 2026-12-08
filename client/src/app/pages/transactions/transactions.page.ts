@@ -308,7 +308,8 @@ export class TransactionsPage implements OnInit {
       ['/tabs/add-transaction'],
       {
         queryParams: {
-          edit: transaction.id
+          edit: transaction.id,
+          random: Math.random() // To force reload of the page
         }
       }
     );

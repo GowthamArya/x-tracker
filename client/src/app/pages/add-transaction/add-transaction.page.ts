@@ -2,6 +2,11 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, map, switchMap, of, catchError } from 'rxjs';
+
+
 
 import {
   IonBackButton,
@@ -107,10 +112,18 @@ export class AddTransactionPage implements OnInit {
     addIcons({ calendarOutline, cashOutline, createOutline, documentTextOutline, pricetagOutline, swapHorizontalOutline, walletOutline });
   }
 
+  private readonly destroyRef = inject(DestroyRef);
   ngOnInit(): void {
     this.loadAccounts();
     this.loadCategories();
     this.loadEditTransaction();
+    this.route.queryParams
+    .pipe(
+      map(p => p['edit'] ?? null),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    )
+    .subscribe(editId => this.handleEditParam(editId));
   }
 
   onTransactionTypeChange(): void {
@@ -404,5 +417,50 @@ export class AddTransactionPage implements OnInit {
     return new Date()
       .toISOString()
       .split('T')[0];
+  }
+  private handleEditParam(editId: string | null): void {
+    this.clearForm();
+
+    const id = editId ? Number(editId) : null;
+
+    if (id === null || Number.isNaN(id)) {
+      this.loadCategories();
+      return;
+    }
+
+    // 2. fetch transaction, THEN set type + categories + categoryId in order
+    this.transactionsService.getTransactionById(id).subscribe({
+      next: (t) => {
+        this.isEditMode = true;
+        this.editingTransactionId = t.id;
+        this.transactionType = t.type;
+
+        // set fields first…
+        this.amount = t.amount;
+        this.title = t.title;
+        this.categoryId = t.categoryId;
+        this.accountId = t.accountId;
+        this.date = t.transactionDate.split('T')[0];
+        this.notes = t.notes ?? '';
+
+        // …then load categories WITHOUT clearing categoryId
+        this.loadCategoriesPreservingSelection();
+      },
+      error: () => {
+        this.clearForm();
+        this.router.navigate(['/tabs/transactions']);
+      }
+    });
+  }
+
+  private loadCategoriesPreservingSelection(): void {
+    const keepId = this.categoryId;
+    this.categoriesService.getCategories(null, this.transactionType).subscribe({
+      next: (cats) => {
+        this.categories = cats;
+        this.categoryId = cats.some(c => c.id === keepId) ? keepId : null;
+      },
+      error: e => console.error('Failed to load categories', e),
+    });
   }
 }
