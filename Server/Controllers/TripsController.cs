@@ -188,7 +188,8 @@ public class TripsController : BaseController
             .Where(t => t.Members.Any(m => m.UserId == currentUserId))
             .Include(t => t.Members)
             .Include(t => t.Expenses)
-                .ThenInclude(e => e.Participants)
+            .ThenInclude(e => e.Participants)
+            .OrderByDescending(t => t.CreatedAt)
             .ToListAsync(), TimeSpan.FromSeconds(20));
 
         return Ok((tripEntities ?? []).Select(t => ToTripDto(t, currentUserId)).ToList());
