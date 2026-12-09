@@ -67,7 +67,7 @@
         type="text"
         placeholder="e.g. Grocery Shopping"
         [(ngModel)]="title"
-        (ionInput)="title = title.replace(/\b\w/g, c => c.toUpperCase())"
+        (ionInput)="formatTitle()"
       ></ion-input>
 
       @if (submitted && !title.trim()) {

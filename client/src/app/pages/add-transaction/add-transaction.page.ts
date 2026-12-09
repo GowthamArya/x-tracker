@@ -273,10 +273,7 @@ export class AddTransactionPage implements OnInit {
           this.accountId =
             transaction.accountId;
 
-          this.date =
-            transaction.transactionDate
-              .split('T')[0];
-
+          this.date = this.formatDateTimeLocal(transaction.transactionDate);
           this.notes =
             transaction.notes ?? '';
         },
@@ -415,8 +412,8 @@ export class AddTransactionPage implements OnInit {
 
   private getToday(): string {
     const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    return now.toISOString().slice(0, 16);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   }
   private handleEditParam(editId: string | null): void {
     this.clearForm();
@@ -440,7 +437,7 @@ export class AddTransactionPage implements OnInit {
         this.title = t.title;
         this.categoryId = t.categoryId;
         this.accountId = t.accountId;
-        this.date = t.transactionDate.split('T')[0];
+        this.date = this.formatDateTimeLocal(t.transactionDate);
         this.notes = t.notes ?? '';
 
         // …then load categories WITHOUT clearing categoryId
@@ -453,6 +450,14 @@ export class AddTransactionPage implements OnInit {
     });
   }
 
+  private formatDateTimeLocal(value: string): string {
+    const date = new Date(value);
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
   private loadCategoriesPreservingSelection(): void {
     const keepId = this.categoryId;
     this.categoriesService.getCategories(null, this.transactionType).subscribe({
@@ -462,5 +467,11 @@ export class AddTransactionPage implements OnInit {
       },
       error: e => console.error('Failed to load categories', e),
     });
+  }
+
+  formatTitle(): void {
+    this.title = this.title.replace(/\b\w/g, (char: string) =>
+      char.toUpperCase()
+    );
   }
 }
