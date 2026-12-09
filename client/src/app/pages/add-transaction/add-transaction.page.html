@@ -67,6 +67,7 @@
         type="text"
         placeholder="e.g. Grocery Shopping"
         [(ngModel)]="title"
+        (ionInput)="title = title.replace(/\b\w/g, c => c.toUpperCase())"
       ></ion-input>
 
       @if (submitted && !title.trim()) {
@@ -210,7 +211,7 @@
       <ion-label class="field-label"><ion-icon name="calendar-outline"></ion-icon>Date</ion-label>
 
       <ion-input
-        type="date"
+        type="datetime-local"
         [(ngModel)]="date"
       ></ion-input>
 
