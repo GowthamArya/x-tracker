@@ -117,8 +117,15 @@ jobs:
         run: |
           status=$(curl --silent --output /tmp/xtracker-latest.json \
             --write-out '%{http_code}' \
-            "https://x-tracker.runasp.net/api/app/releases/latest")
+            "https://x-tracker.runasp.net/releases/android/releases.json")
           if [[ "$status" == "200" ]]; then
+            if ! jq -e 'type == "object" and (.versionCode | type == "number" and . > 0)' \
+              /tmp/xtracker-latest.json >/dev/null; then
+              echo "Release metadata returned HTTP 200 but did not contain a valid versionCode:" >&2
+              head -c 500 /tmp/xtracker-latest.json >&2
+              echo >&2
+              exit 1
+            fi
             current_code=$(jq -er '.versionCode' /tmp/xtracker-latest.json)
           elif [[ "$status" == "404" ]]; then
             current_code=0
