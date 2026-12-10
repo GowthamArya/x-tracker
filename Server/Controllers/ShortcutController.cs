@@ -211,8 +211,11 @@ public sealed class ShortcutController : BaseController
                 Reason = "source-or-match-rules"
             });
         }
-
-        var timestamp = (request.Timestamp ?? indiaTime;
+        var indiaTime = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+            DateTime.UtcNow,
+            "India Standard Time"
+        );
+        var timestamp = request.Timestamp ?? indiaTime;
         var duplicate = await FindRecentDuplicate(userId, title, request.Amount, timestamp);
         if (duplicate is not null)
         {
@@ -255,10 +258,7 @@ public sealed class ShortcutController : BaseController
             _context.Categories.Add(category);
             await _context.SaveChangesAsync();
         }
-        var indiaTime = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
-            DateTime.UtcNow,
-            "India Standard Time"
-        );
+        
         var transaction = new Transaction
         {
             UserId = userId,
