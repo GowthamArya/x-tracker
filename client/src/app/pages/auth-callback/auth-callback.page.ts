@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonContent, IonSpinner } from '@ionic/angular/standalone';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-auth-callback',
@@ -14,36 +15,28 @@ import { IonContent, IonSpinner } from '@ionic/angular/standalone';
 export class AuthCallbackPage implements OnInit {
 
   constructor(
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly auth: AuthService
   ) {}
 
   ngOnInit(): void {
-    const token =
-      new URLSearchParams(
-        window.location.search
-      ).get('token');
+    const code = new URLSearchParams(window.location.search).get('code');
 
-    if (!token) {
-      this.router.navigate(['/login']);
+    if (!code) {
+      void this.router.navigate(['/login']);
       return;
     }
 
-    localStorage.setItem(
-      'xtracker_token',
-      token
-    );
-
-    const returnUrl = localStorage.getItem('xtracker_return_url');
-    localStorage.removeItem('xtracker_return_url');
-    if (returnUrl) {
-      try {
-        const target = new URL(returnUrl, window.location.origin);
-        this.router.navigateByUrl(`${target.pathname}${target.search}${target.hash}`);
-        return;
-      } catch {
-        // Fall back to the dashboard if a stale or malformed return URL is present.
-      }
-    }
-    this.router.navigate(['/tabs/dashboard']);
+    this.auth.exchangeNativeCode(code).subscribe({
+      next: ({ token }) => {
+        localStorage.setItem('xtracker_token', token);
+        localStorage.removeItem('xtracker_return_url');
+        void this.router.navigate(['/tabs/dashboard']);
+      },
+      error: () => {
+        localStorage.removeItem('xtracker_return_url');
+        void this.router.navigate(['/login']);
+      },
+    });
   }
 }

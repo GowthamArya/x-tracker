@@ -56,6 +56,14 @@ export class AuthService {
     return this.currentUser;
   }
 
+  exchangeNativeCode(code: string): Observable<{ token: string }> {
+    return this.http.post<{ token: string }>(
+      `${this.apiUrl}/auth/exchange`,
+      { code },
+      { withCredentials: true }
+    );
+  }
+
   logout(): Observable<void> {
     return this.http
       .post<void>(
@@ -68,6 +76,7 @@ export class AuthService {
       .pipe(
         tap(() => {
           this.currentUser = null;
+          localStorage.removeItem('xtracker_token');
         })
       );
   }
@@ -80,6 +89,7 @@ export class AuthService {
       .pipe(
         tap(() => {
           this.currentUser = null;
+          localStorage.removeItem('xtracker_token');
         })
       );
   }

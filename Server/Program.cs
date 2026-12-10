@@ -27,13 +27,21 @@ builder.Services
     .AddAuthentication(options =>
     {
         options.DefaultAuthenticateScheme =
-            "XTrackerCookie";
+            "XTrackerAuth";
 
         options.DefaultSignInScheme =
             "XTrackerCookie";
 
         options.DefaultChallengeScheme =
              "XTrackerCookie";
+    })
+    .AddPolicyScheme("XTrackerAuth", "X-Tracker authentication", options =>
+    {
+        options.ForwardDefaultSelector = context =>
+            context.Request.Headers.Authorization.ToString()
+                .StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? "XTrackerJwt"
+                : "XTrackerCookie";
     })
     .AddCookie("XTrackerCookie", options =>
     {
@@ -92,7 +100,13 @@ builder.Services
     })
     .AddScheme<AuthenticationSchemeOptions, ShortcutTokenAuthenticationHandler>(
         "ShortcutToken",
+        _ => { })
+    .AddScheme<AuthenticationSchemeOptions, XTrackerJwtAuthenticationHandler>(
+        "XTrackerJwt",
         _ => { });
+
+builder.Services.AddScoped<JwtService>();
+builder.Services.AddSingleton<NativeAuthCodeStore>();
 
 builder.Services.AddAuthorization();
 

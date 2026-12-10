@@ -114,6 +114,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login.page').then( m => m.LoginPage)
   },
   {
+    path: 'auth/callback',
+    loadComponent: () => import('./pages/auth-callback/auth-callback.page').then(m => m.AuthCallbackPage)
+  },
+  {
     path: 'dashboard',
     redirectTo: 'tabs/dashboard',
     pathMatch: 'full',

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using XTracker.Api.Data;
 using XTracker.Api.Models;
+using XTracker.Api.Services;
 
 namespace XTracker.Api.Controllers;
 
@@ -13,10 +14,17 @@ namespace XTracker.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly XTrackerDbContext _context;
+    private readonly JwtService _jwtService;
+    private readonly NativeAuthCodeStore _nativeAuthCodes;
 
-    public AuthController(XTrackerDbContext context)
+    public AuthController(
+        XTrackerDbContext context,
+        JwtService jwtService,
+        NativeAuthCodeStore nativeAuthCodes)
     {
         _context = context;
+        _jwtService = jwtService;
+        _nativeAuthCodes = nativeAuthCodes;
     }
 
     [HttpGet("google")]
@@ -164,10 +172,36 @@ public class AuthController : ControllerBase
         string? returnUrl = Request.Query["returnUrl"];
         if (!string.IsNullOrWhiteSpace(returnUrl))
         {
+            if (NativeAuthCodeStore.IsNativeCallback(returnUrl))
+            {
+                var code = _nativeAuthCodes.Create(user.Id);
+                return Redirect($"{returnUrl}?code={Uri.EscapeDataString(code)}");
+            }
+
             return Redirect(returnUrl);
         }
         string dashboardUrl = Environment.GetEnvironmentVariable("DASHBOARD_URL") ?? "/tabs/dashboard";
         return Redirect(dashboardUrl);
+    }
+
+    [HttpPost("exchange")]
+    public async Task<IActionResult> ExchangeNativeCode([FromBody] NativeAuthExchangeRequest request)
+    {
+        if (!_nativeAuthCodes.TryConsume(request.Code, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == userId);
+
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        return Ok(new { token = _jwtService.GenerateToken(user) });
     }
 
     [HttpGet("me")]
@@ -328,3 +362,5 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 }
+
+public sealed record NativeAuthExchangeRequest(string Code);

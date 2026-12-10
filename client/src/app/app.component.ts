@@ -40,19 +40,34 @@ export class AppComponent {
       await StatusBar.setStyle({ style: Style.Light });
 
       await App.addListener('appUrlOpen', ({ url }) => {
-        if (url.startsWith('com.gowthamarya.xtracker://oauth/callback')) {
-          void this.router.navigate(['/tabs/dashboard']);
-        }
+        this.handleOAuthCallback(url);
       });
 
       const launchUrl = await App.getLaunchUrl();
-      if (launchUrl?.url.startsWith('com.gowthamarya.xtracker://oauth/callback')) {
-        await this.router.navigate(['/tabs/dashboard']);
+      if (launchUrl?.url) {
+        this.handleOAuthCallback(launchUrl.url);
       }
     } catch (error) {
       console.error('Failed to initialize native app integration', error);
     } finally {
       await SplashScreen.hide();
+    }
+  }
+
+  private handleOAuthCallback(url: string): void {
+    try {
+      const callback = new URL(url);
+      if (
+        callback.protocol === 'com.gowthamarya.xtracker:' &&
+        callback.hostname === 'oauth' &&
+        callback.pathname === '/callback'
+      ) {
+        void this.router.navigate(['/auth/callback'], {
+          queryParams: { code: callback.searchParams.get('code') },
+        });
+      }
+    } catch (error) {
+      console.error('Unable to process OAuth callback URL', error);
     }
   }
 }
