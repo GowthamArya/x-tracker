@@ -212,7 +212,7 @@ public sealed class ShortcutController : BaseController
             });
         }
 
-        var timestamp = (request.Timestamp ?? DateTimeOffset.UtcNow).UtcDateTime;
+        var timestamp = (request.Timestamp ?? indiaTime;
         var duplicate = await FindRecentDuplicate(userId, title, request.Amount, timestamp);
         if (duplicate is not null)
         {
@@ -255,7 +255,10 @@ public sealed class ShortcutController : BaseController
             _context.Categories.Add(category);
             await _context.SaveChangesAsync();
         }
-
+        var indiaTime = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+            DateTime.UtcNow,
+            "India Standard Time"
+        );
         var transaction = new Transaction
         {
             UserId = userId,
@@ -268,8 +271,8 @@ public sealed class ShortcutController : BaseController
             Notes = $"Automatically Tracked because of message from {source}: {body}",
             Source = source,
             ExternalId = CreateExternalId(source, title, request.Amount, timestamp),
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            CreatedAt = indiaTime,
+            UpdatedAt = indiaTime
         };
         _context.Transactions.Add(transaction);
 
