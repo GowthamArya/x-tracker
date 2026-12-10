@@ -50,10 +50,7 @@ builder.Services
         // appropriate after Google redirects back. Local development uses an
         // HTTP client (localhost:8100) and HTTPS API (localhost:7043), which
         // browsers treat as cross-site; it therefore needs None for /auth/me.
-        options.Cookie.SameSite =
-            builder.Environment.IsDevelopment()
-                ? SameSiteMode.None
-                : SameSiteMode.Lax;
+        options.Cookie.SameSite = SameSiteMode.None;
 
         options.ExpireTimeSpan =
             TimeSpan.FromDays(30);
@@ -105,7 +102,12 @@ builder.Services.AddCors(options =>
     options.AddPolicy("XTrackerClient", policy =>
     {
         policy
-            .WithOrigins("http://localhost:8100")
+            .WithOrigins(
+                "http://localhost:8100",
+                "http://localhost",
+                "https://localhost",
+                "capacitor://localhost"
+            )
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();

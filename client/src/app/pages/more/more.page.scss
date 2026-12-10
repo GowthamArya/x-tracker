@@ -125,6 +125,88 @@ ion-label p {
 .legal-links a:hover { text-decoration: underline; }
 .empty-notifications { padding: 48px 24px; text-align: center; color: var(--app-muted-color); }
 
+.shortcut-card {
+  margin: 18px 0;
+  padding: 18px;
+}
+
+.shortcut-card h2 {
+  margin: 6px 0 8px;
+  font-size: 1.15rem;
+}
+
+.shortcut-card p,
+.shortcut-card small {
+  color: var(--app-muted-color);
+  line-height: 1.45;
+}
+
+.shortcut-card ion-button {
+  margin: 12px 0 4px;
+  --border-radius: 12px;
+  font-weight: 700;
+}
+
+.shortcut-card ol {
+  margin: 14px 0;
+  padding-left: 20px;
+  color: var(--app-muted-color);
+  font-size: .82rem;
+  line-height: 1.55;
+}
+
+.shortcut-status {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 12px;
+  color: var(--app-muted-color);
+  font-size: .82rem;
+}
+
+.shortcut-status strong {
+  color: var(--ion-color-success);
+}
+
+.shortcut-token {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--app-card-border);
+}
+
+.shortcut-token label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--app-muted-color);
+  font-size: .78rem;
+}
+
+.shortcut-token > div {
+  display: flex;
+  gap: 8px;
+}
+
+.shortcut-token input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--app-input-border);
+  border-radius: 10px;
+  color: var(--ion-text-color);
+  background: var(--app-input-bg);
+}
+
+.shortcut-token ion-button {
+  margin: 0;
+}
+
+.shortcut-link {
+  color: var(--app-primary-color);
+  font-size: .82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 @media (min-width: 900px) {
   .more-page {
     padding-top: 24px;

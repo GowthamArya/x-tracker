@@ -11,6 +11,9 @@ import { TripsService } from '../../services/trips.service';
 import { ThemeService } from '../../services/theme.service';
 import { GmailConnection, GmailService } from '../../services/gmail.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
+import { PlatformService } from '../../services/platform.service';
+import { ShortcutService, ShortcutTokenStatus } from '../../services/shortcut.service';
+import { environment } from '../../../environments/environment';
 
 
 import { ActivatedRoute } from '@angular/router';
@@ -26,6 +29,13 @@ export class MorePage implements OnInit {
   notifications = [
     { title: 'Welcome to X-Tracker', message: 'Your spending insights and trip activity will appear here.', read: false }
   ];
+  readonly isIosShortcutSection: boolean;
+  readonly shortcutICloudUrl = environment.shortcutICloudUrl;
+  shortcutTokenStatus: ShortcutTokenStatus = { valid: false, expiresAt: null };
+  shortcutTokenLoading = false;
+  generatingShortcutToken = false;
+  shortcutTokenOnce: string | null = null;
+  shortcutTokenCopied = false;
 
   constructor(
     private readonly auth: AuthService, 
@@ -36,7 +46,10 @@ export class MorePage implements OnInit {
     private readonly trips: TripsService, 
     private readonly theme: ThemeService, 
     private readonly gmail: GmailService,
-    private readonly route: ActivatedRoute,) {
+    private readonly route: ActivatedRoute,
+    private readonly platform: PlatformService,
+    private readonly shortcut: ShortcutService) {
+    this.isIosShortcutSection = this.platform.isIos;
     addIcons({ walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline });
   }
 
@@ -61,6 +74,52 @@ export class MorePage implements OnInit {
     const saved = localStorage.getItem('xtracker-notifications');
     if (saved) {
       try { this.notifications = JSON.parse(saved); } catch { /* reset invalid local data */ }
+    }
+    if (this.isIosShortcutSection) this.loadShortcutTokenStatus();
+  }
+
+  private loadShortcutTokenStatus(): void {
+    this.shortcutTokenLoading = true;
+    this.shortcut.getTokenStatus().subscribe({
+      next: status => {
+        this.shortcutTokenStatus = status;
+        this.shortcutTokenLoading = false;
+      },
+      error: () => {
+        this.shortcutTokenLoading = false;
+        this.showToast('Unable to check your Shortcut token.');
+      }
+    });
+  }
+
+  generateShortcutToken(): void {
+    this.generatingShortcutToken = true;
+    this.shortcutTokenOnce = null;
+    this.shortcut.refreshToken().subscribe({
+      next: result => {
+        this.shortcutTokenOnce = result.token;
+        this.shortcutTokenStatus = {
+          valid: true,
+          expiresAt: result.expiresAt
+        };
+        this.generatingShortcutToken = false;
+        this.showToast('Token created. Copy it now; it will not be shown again.');
+      },
+      error: () => {
+        this.generatingShortcutToken = false;
+        this.showToast('Unable to generate a Shortcut token.');
+      }
+    });
+  }
+
+  async copyShortcutToken(): Promise<void> {
+    if (!this.shortcutTokenOnce) return;
+    try {
+      await navigator.clipboard.writeText(this.shortcutTokenOnce);
+      this.shortcutTokenCopied = true;
+      setTimeout(() => this.shortcutTokenCopied = false, 1800);
+    } catch {
+      this.showToast('Clipboard access is unavailable. Select and copy the token manually.');
     }
   }
 

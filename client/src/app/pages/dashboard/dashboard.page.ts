@@ -10,6 +10,7 @@ import {
   IonIcon,
   IonButtons
 } from '@ionic/angular/standalone';
+import { AlertController } from '@ionic/angular/standalone';
 
 import { addOutline, airplaneOutline, arrowUpOutline, logOutOutline, syncCircleOutline } from 'ionicons/icons';
 
@@ -19,6 +20,9 @@ import { Transaction } from '../../models/transaction.model';
 import { CurrentUser } from '../../services/auth.service';
 import { addIcons } from 'ionicons';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
+import { AppRelease, AppReleaseCheck } from '../../services/app-release.service';
+import { AppUpdateService } from '../../services/app-update.service';
+import { PlatformService } from '../../services/platform.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -46,9 +50,17 @@ export class DashboardPage {
   totalExpenses = 0;
   balance = 0;
   greeting = '';
+  appRelease: AppRelease | null = null;
+  appUpdateAvailable = false;
+  appIsUpToDate = false;
+  appInstallLoading = false;
+  appInstallMessage = '';
   constructor(
     private readonly dashboardService: DashboardService,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    readonly platform: PlatformService,
+    private readonly appUpdate: AppUpdateService,
+    private readonly alerts: AlertController
   ) {
     addIcons({ addOutline, airplaneOutline, arrowUpOutline, logOutOutline, syncCircleOutline });
     this.setGreeting();
@@ -71,6 +83,7 @@ export class DashboardPage {
 
           if (loggedIn) {
             this.loadDashboard();
+            void this.loadAppRelease();
           }
 
         },
@@ -100,6 +113,64 @@ export class DashboardPage {
       },
       error: error => console.error('Failed to load dashboard summary', error)
     });
+  }
+
+  private async loadAppRelease(): Promise<void> {
+    if (!this.platform.showAndroidInstall && !this.platform.isAndroidApp) return;
+
+    try {
+      const result = await this.appUpdate.load();
+      if (!result) return;
+
+      if ('updateAvailable' in result) {
+        const check = result as AppReleaseCheck;
+        this.appRelease = check.latest;
+        this.appUpdateAvailable = check.updateAvailable;
+        this.appIsUpToDate = !check.updateAvailable;
+        if (check.updateAvailable) await this.showUpdateAlert(check);
+      } else {
+        this.appRelease = result as AppRelease;
+      }
+    } catch (error) {
+      console.error('Failed to load Android release information', error);
+      this.appInstallMessage = 'Release information is unavailable right now.';
+    }
+  }
+
+  async installOrUpdate(): Promise<void> {
+    if (!this.appRelease) return;
+    this.appInstallLoading = true;
+    this.appInstallMessage = '';
+
+    try {
+      await this.appUpdate.installUpdate(this.appRelease);
+      if (this.platform.isAndroidApp) {
+        this.appInstallMessage = 'The Android package installer has opened.';
+      }
+    } catch (error) {
+      console.error('Android app update failed', error);
+      this.appInstallMessage =
+        error instanceof Error
+          ? error.message
+          : 'The update could not be downloaded.';
+    } finally {
+      this.appInstallLoading = false;
+    }
+  }
+
+  private async showUpdateAlert(check: AppReleaseCheck): Promise<void> {
+    const alert = await this.alerts.create({
+      header: `X-Tracker ${check.latest.versionName} is available`,
+      message: check.latest.releaseNotes || 'A newer version of X-Tracker is ready.',
+      backdropDismiss: !check.isMandatory,
+      buttons: check.isMandatory
+        ? [{ text: 'Update now', handler: () => void this.installOrUpdate() }]
+        : [
+            { text: 'Later', role: 'cancel' },
+            { text: 'Update now', handler: () => void this.installOrUpdate() }
+          ]
+    });
+    await alert.present();
   }
 
   logout(): void {

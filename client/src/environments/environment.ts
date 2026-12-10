@@ -1,10 +1,16 @@
+import { Capacitor } from '@capacitor/core';
+
 // This file can be replaced during build by using the `fileReplacements` array.
 // `ng build` replaces `environment.ts` with `environment.prod.ts`.
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
   production: false,
-  apiUrl: 'https://localhost:7043/api',
+  apiUrl: Capacitor.isNativePlatform()
+    ? 'https://x-tracker.runasp.net/api'
+    : 'https://localhost:7043/api',
+  appUrl: 'https://x-tracker.runasp.net',
+  oauthCallbackUrl: 'com.gowthamarya.xtracker://oauth/callback',
   shortcutICloudUrl: 'https://www.icloud.com/shortcuts/2cd755430c374c96b390f939bf2dbcf1'
 };
 

@@ -35,6 +35,37 @@
          Sync
       </ion-button>
     </section>
+    @if (appRelease) {
+      <section class="app-release-card app-card" aria-label="Android app installation">
+        <div>
+          <span class="eyebrow">ANDROID APP</span>
+          <h2>{{ appUpdateAvailable ? 'Update X-Tracker' : (appIsUpToDate ? 'X-Tracker is up to date' : 'Install X-Tracker') }}</h2>
+          <p>
+            @if (appUpdateAvailable) {
+              Version {{ appRelease.versionName }} is available. {{ appRelease.releaseNotes }}
+            } @else if (appIsUpToDate) {
+              You have version {{ appRelease.versionName }}.
+            } @else {
+              Download the native Android app (v{{ appRelease.versionName }}) for the full X-Tracker experience.
+            }
+          </p>
+          @if (platform.showAndroidInstall) {
+            <small>{{ appRelease.apkSizeBytes / 1048576 | number:'1.1-1' }} MB · Open the downloaded APK and confirm installation when Android asks.</small>
+          }
+          @if (appInstallMessage) { <small role="status">{{ appInstallMessage }}</small> }
+        </div>
+        @if (!appIsUpToDate) {
+          <ion-button
+            class="release-action"
+            [disabled]="appInstallLoading"
+            (click)="installOrUpdate()">
+            {{ appInstallLoading ? 'Preparing…' : (appUpdateAvailable ? 'Update now' : 'Install app') }}
+          </ion-button>
+        }
+      </section>
+    } @else if (appInstallMessage) {
+      <p class="release-error" role="status">{{ appInstallMessage }}</p>
+    }
     <section class="balance-card">
       <div class="balance-topline">
         <span>Available balance</span>

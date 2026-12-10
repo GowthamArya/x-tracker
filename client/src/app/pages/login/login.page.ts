@@ -12,6 +12,7 @@ import {
   flashOutline
 } from 'ionicons/icons';
 import { environment } from '../../../environments/environment';
+import { PlatformService } from '../../services/platform.service';
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
@@ -27,7 +28,7 @@ import { environment } from '../../../environments/environment';
 ],
 })
 export class LoginPage {
-  constructor() {
+  constructor(private readonly platform: PlatformService) {
     addIcons({
       'logo-google': logoGoogle,
       'wallet-outline': walletOutline,
@@ -41,7 +42,9 @@ export class LoginPage {
   loginWithGoogle(): void {
     const params = new URLSearchParams(window.location.search);
     const requestedReturnUrl = params.get('returnUrl');
-    let returnUrl = `${window.location.origin}/tabs/dashboard`;
+    let returnUrl = this.platform.isNativeApp
+      ? environment.oauthCallbackUrl
+      : `${window.location.origin}/tabs/dashboard`;
 
     if (requestedReturnUrl) {
       try {
@@ -49,7 +52,7 @@ export class LoginPage {
 
         // Only resume navigation within this installed/web app. This prevents a
         // stale or hostile query parameter from redirecting a signed-in user away.
-        if (target.origin === window.location.origin) {
+        if (!this.platform.isNativeApp && target.origin === window.location.origin) {
           returnUrl = target.toString();
         }
       } catch {

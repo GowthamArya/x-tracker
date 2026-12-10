@@ -6,6 +6,32 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      publish_apk:
+        description: Publish a signed Android APK
+        required: true
+        default: true
+        type: boolean
+      version_name:
+        description: APK version name (for example 1.1.0)
+        required: false
+        type: string
+      release_notes:
+        description: Release notes shown in the app and website
+        required: false
+        default: Bug fixes and improvements.
+        type: string
+      minimum_supported_version_code:
+        description: Minimum supported Android version code
+        required: false
+        default: '1'
+        type: string
+      mandatory:
+        description: Require this release for unsupported versions
+        required: true
+        default: false
+        type: boolean
 
 jobs:
   build-and-deploy:
@@ -16,6 +42,8 @@ jobs:
       # 1. Checkout repository
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
 
       # 2. Setup Node.js
@@ -46,7 +74,160 @@ jobs:
           find client/www -maxdepth 4 -type f | head -100
 
 
-      # 6. Copy Angular build into ASP.NET Core wwwroot
+      # 6. Decide whether this deployment requires a new APK release.
+      - name: Determine Android release
+        id: apk-release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MANUAL_PUBLISH: ${{ inputs.publish_apk }}
+        run: |
+          publish=false
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$MANUAL_PUBLISH" == "true" ]]; then
+            publish=true
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            changed_files=$(git diff HEAD^ HEAD --name-only 2>/dev/null || true)
+            if [[ -z "$changed_files" ]] ||
+               echo "$changed_files" | grep -Eq '^client/|^\.github/workflows/deploy\.yml$'; then
+              publish=true
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Android APK publishing: $publish"
+
+
+      # 7. Use a JDK compatible with the Android Gradle plugin.
+      - name: Setup Java
+        if: ${{ steps.apk-release.outputs.publish == 'true' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+
+      # 8. Resolve the next monotonic Android version.
+      - name: Resolve Android version
+        if: ${{ steps.apk-release.outputs.publish == 'true' }}
+        id: android-version
+        env:
+          MANUAL_VERSION_NAME: ${{ inputs.version_name }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          MINIMUM_SUPPORTED: ${{ inputs.minimum_supported_version_code }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          status=$(curl --silent --output /tmp/xtracker-latest.json \
+            --write-out '%{http_code}' \
+            "https://x-tracker.runasp.net/api/app/releases/latest")
+          if [[ "$status" == "200" ]]; then
+            current_code=$(jq -er '.versionCode' /tmp/xtracker-latest.json)
+          elif [[ "$status" == "404" ]]; then
+            current_code=0
+          else
+            echo "Could not read the current Android release (HTTP $status)." >&2
+            exit 1
+          fi
+
+          version_code=$((current_code + 1))
+          version_name="${MANUAL_VERSION_NAME:-1.0.${version_code}}"
+          minimum_supported="${MINIMUM_SUPPORTED:-1}"
+          release_notes="${RELEASE_NOTES:-${COMMIT_MESSAGE:-Bug fixes and improvements.}}"
+
+          if [[ "$version_code" -lt 1 || "$minimum_supported" -lt 1 ]]; then
+            echo "Version values must be positive integers." >&2
+            exit 1
+          fi
+
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "minimum_supported=$minimum_supported" >> "$GITHUB_OUTPUT"
+          echo "release_notes=$release_notes" >> "$GITHUB_OUTPUT"
+          echo "Android release: $version_name ($version_code)"
+
+
+      # 9. Decode the existing signing key without exposing it in logs.
+      - name: Prepare Android signing key
+        if: ${{ steps.apk-release.outputs.publish == 'true' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing required GitHub secret: $name" >&2
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > client/android/app/xtracker-release.jks
+          test -s client/android/app/xtracker-release.jks
+
+
+      # 10. Sync the production web bundle and build the signed release APK.
+      - name: Build Android APK
+        if: ${{ steps.apk-release.outputs.publish == 'true' }}
+        working-directory: client
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/client/android/app/xtracker-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          npx cap sync android
+          cd android
+          ./gradlew assembleRelease \
+            -PappVersionCode="${{ steps.android-version.outputs.version_code }}" \
+            -PappVersionName="${{ steps.android-version.outputs.version_name }}"
+
+
+      # 11. Generate the checksum and backend release metadata.
+      - name: Prepare Android release metadata
+        if: ${{ steps.apk-release.outputs.publish == 'true' }}
+        env:
+          VERSION_NAME: ${{ steps.android-version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.android-version.outputs.version_code }}
+          RELEASE_NOTES: ${{ steps.android-version.outputs.release_notes }}
+          MINIMUM_SUPPORTED: ${{ steps.android-version.outputs.minimum_supported }}
+          MANDATORY: ${{ inputs.mandatory || false }}
+        run: |
+          apk=client/android/app/build/outputs/apk/release/app-release.apk
+          test -s "$apk"
+
+          mkdir -p android-release/apk android-release/metadata
+          cp "$apk" "android-release/apk/x-tracker-${VERSION_NAME}.apk"
+          cp "$apk" android-release/apk/x-tracker-latest.apk
+
+          checksum=$(sha256sum "$apk" | awk '{print $1}')
+          size=$(stat -c '%s' "$apk")
+          published_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+
+          jq -n \
+            --arg versionName "$VERSION_NAME" \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg releaseNotes "$RELEASE_NOTES" \
+            --arg apkDownloadUrl "https://x-tracker.runasp.net/releases/android/x-tracker-latest.apk" \
+            --argjson apkSizeBytes "$size" \
+            --arg sha256Checksum "$checksum" \
+            --argjson minimumSupportedVersionCode "$MINIMUM_SUPPORTED" \
+            --argjson isMandatory "$MANDATORY" \
+            --arg publishedAt "$published_at" \
+            '{
+              versionName: $versionName,
+              versionCode: $versionCode,
+              releaseNotes: $releaseNotes,
+              apkDownloadUrl: $apkDownloadUrl,
+              apkSizeBytes: $apkSizeBytes,
+              sha256Checksum: $sha256Checksum,
+              minimumSupportedVersionCode: $minimumSupportedVersionCode,
+              isMandatory: $isMandatory,
+              publishedAt: $publishedAt
+            }' > android-release/metadata/releases.json
+
+          echo "APK SHA256: $checksum"
+          echo "APK size: $size bytes"
+
+
+      # 12. Copy Angular build into ASP.NET Core wwwroot
       - name: Copy Angular to ASP.NET Core wwwroot
         run: |
           echo "=== Preparing ASP.NET Core wwwroot ==="
@@ -143,6 +324,7 @@ jobs:
       # 11. Stop IIS before replacing running .NET assemblies. Without this,
       # MonsterASP can keep server.dll locked and reject the FTP replacement.
       - name: Put MonsterASP site into maintenance mode
+        id: maintenance
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -179,7 +361,7 @@ jobs:
 
       # 13. Always bring the site back online. This runs even if deployment fails.
       - name: Bring MonsterASP site online
-        if: ${{ always() }}
+        if: ${{ always() && steps.maintenance.outcome == 'success' }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -194,3 +376,27 @@ jobs:
             --user "$FTP_USERNAME:$FTP_PASSWORD" \
             -Q "DELE /wwwroot/app_offline.htm" \
             "$FTP_BASE/"
+
+
+      # 14. Upload the APK before publishing its metadata.
+      - name: Upload Android APK to MonsterASP
+        if: ${{ steps.apk-release.outputs.publish == 'true' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: /wwwroot/releases/android/
+          local-dir: ./android-release/apk/
+
+
+      # 15. Publish release metadata only after the APK upload succeeds.
+      - name: Publish Android release metadata
+        if: ${{ steps.apk-release.outputs.publish == 'true' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: /wwwroot/releases/android/
+          local-dir: ./android-release/metadata/

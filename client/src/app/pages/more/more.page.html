@@ -41,7 +41,7 @@
           <h2>Accounts</h2>
           <p>Manage bank and cash accounts</p>
         </ion-label></ion-item>
-      <ion-item button detail="true" routerLink="/shortcut-setup"><ion-icon name="shield-checkmark-outline"
+      <ion-item *ngIf="isIosShortcutSection" button detail="true" routerLink="/shortcut-setup"><ion-icon name="shield-checkmark-outline"
           slot="start"></ion-icon><ion-label>
           <h2>iPhone Shortcut</h2>
           <p>Set up transaction alerts and manage your token</p>
@@ -52,6 +52,44 @@
           <p>View alerts and reminders</p>
         </ion-label></ion-item>
     </ion-list>
+    @if (isIosShortcutSection) {
+      <section class="shortcut-card app-card" aria-labelledby="shortcut-card-title">
+        <span class="eyebrow">IPHONE / IPAD SHORTCUTS</span>
+        <h2 id="shortcut-card-title">Track bank SMS automatically</h2>
+        <p>
+          Add the X-Tracker Shortcut, then create a personal automation that runs it when a bank SMS arrives.
+          Your token authorizes only the Shortcut to send transaction data to your account.
+        </p>
+        @if (shortcutTokenLoading) {
+          <small role="status">Checking your Shortcut token…</small>
+        } @else if (shortcutTokenStatus.valid) {
+          <div class="shortcut-status"><strong>Shortcut token configured</strong><span>Active until {{ shortcutTokenStatus.expiresAt | date:'mediumDate' }}</span></div>
+          <ion-button fill="outline" [disabled]="generatingShortcutToken" (click)="generateShortcutToken()">
+            {{ generatingShortcutToken ? 'Generating…' : 'Regenerate token' }}
+          </ion-button>
+        } @else {
+          <ion-button [disabled]="generatingShortcutToken" (click)="generateShortcutToken()">
+            {{ generatingShortcutToken ? 'Generating…' : 'Generate Shortcut token' }}
+          </ion-button>
+        }
+        @if (shortcutTokenOnce) {
+          <div class="shortcut-token">
+            <label for="shortcut-token">Copy this token now. It will not be shown again.</label>
+            <div>
+              <input id="shortcut-token" [value]="shortcutTokenOnce" readonly />
+              <ion-button fill="outline" (click)="copyShortcutToken()">{{ shortcutTokenCopied ? 'Copied' : 'Copy' }}</ion-button>
+            </div>
+          </div>
+        }
+        <ol>
+          <li>Add the shared Shortcut from the link below.</li>
+          <li>Open Shortcuts → Automation → New Automation → Notification.</li>
+          <li>Choose your bank app or SMS notifications and run the X-Tracker Shortcut.</li>
+          <li>Paste your token into the Shortcut's Authorization header as <code>Bearer &lt;token&gt;</code>.</li>
+        </ol>
+        <a class="shortcut-link" [href]="shortcutICloudUrl" target="_blank" rel="noopener noreferrer">Add X-Tracker Shortcut</a>
+      </section>
+    }
     <ion-list inset="true"><ion-list-header><ion-label>Data & security</ion-label></ion-list-header>
       <ion-item button (click)="exportData('csv')"><ion-icon name="download-outline" slot="start"></ion-icon><ion-label>
           <h2>Export CSV</h2>

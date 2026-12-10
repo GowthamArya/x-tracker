@@ -106,40 +106,113 @@ The first visit downloads the app shell. Later visits can open the interface wit
 
 Google sign-in requires the public **HTTPS** app URL to be configured in Google Cloud OAuth. The web client and `/api` must use the same host so the secure `XTracker.Auth` session cookie is sent to `/api/auth/me` after Google redirects back. The Google callback (`/signin-google`) and all `/api` routes intentionally bypass the PWA service worker.
 
-## iOS and Android
+## Android and iOS
 
-Capacitor is configured with the app identity `com.xtracker.app`. Native platform folders are generated locally because Xcode and Android Studio add machine-specific files.
-
-Install the native packages once:
-
-```bash
-cd client
-npm install @capacitor/ios@8.5.0 @capacitor/android@8.5.0
-```
-
-Create the native projects once:
-
-```bash
-npx cap add ios
-npx cap add android
-```
+Capacitor uses the app identity `com.gowthamarya.xtracker`. The Android project is committed in `client/android`; the web bundle is copied into it by `npx cap sync android`.
 
 Build and synchronize web assets:
 
 ```bash
-npm run cap:sync
+cd client
+npm ci
+npm run cap:sync:android
 ```
 
-Open or run the native projects:
+Open or run Android:
 
 ```bash
-npm run cap:open:ios
 npm run cap:open:android
-npx cap run ios
 npx cap run android
 ```
 
-After changing Angular code, run `npm run cap:sync` before testing in Xcode or Android Studio.
+The native app uses `https://x-tracker.runasp.net/api`, while the website continues to use the same-host `/api` URL. Google sign-in uses the `com.gowthamarya.xtracker://oauth/callback` app link and the existing authenticated session cookie.
+
+### Generate a signed Android APK locally
+
+1. Install Android Studio, Android SDK Platform 36, and JDK 17.
+2. Create or reuse a PKCS#12/JKS keystore. Keep the existing key for every update release.
+3. Set these environment variables for the build:
+
+```text
+ANDROID_KEYSTORE_PATH=C:\path\to\xtracker-release.jks
+ANDROID_KEYSTORE_PASSWORD=<keystore-password>
+ANDROID_KEY_ALIAS=<key-alias>
+ANDROID_KEY_PASSWORD=<key-password>
+```
+
+4. Build:
+
+```bash
+cd client
+npm run cap:sync:android
+cd android
+./gradlew assembleRelease -PappVersionCode=1 -PappVersionName=1.0.0
+```
+
+The signed APK is written to `client/android/app/build/outputs/apk/release/app-release.apk`. Increase `appVersionCode` for every release and keep the same signing key.
+
+### Android release API and hosting
+
+The backend exposes:
+
+```text
+GET /api/app/releases/latest
+GET /api/app/releases/check?versionCode=<number>
+```
+
+The release metadata is read from `wwwroot/releases/android/releases.json`. MonsterASP serves the APK and metadata from:
+
+```text
+https://x-tracker.runasp.net/releases/android/x-tracker-latest.apk
+https://x-tracker.runasp.net/releases/android/releases.json
+```
+
+The deployment workflow uploads the APK first, then publishes `releases.json`. It keeps versioned APK files such as `x-tracker-1.0.1.apk` and overwrites only `x-tracker-latest.apk`.
+
+### GitHub Actions APK release
+
+The existing `Deploy XTracker to MonsterASP` workflow:
+
+- Builds and deploys the Angular and ASP.NET Core application as before.
+- Builds a signed APK when `client/**` or the workflow changes on `main`.
+- Allows a controlled release through **Actions → Deploy XTracker to MonsterASP → Run workflow**.
+- Reads the current release from the backend and increments `versionCode` by one.
+- Builds with JDK 17 and Android SDK 36.
+- Generates SHA-256 checksum and release metadata.
+- Uploads the APK to `/wwwroot/releases/android/` before metadata.
+
+Configure these repository secrets:
+
+```text
+ANDROID_KEYSTORE_BASE64
+ANDROID_KEYSTORE_PASSWORD
+ANDROID_KEY_ALIAS
+ANDROID_KEY_PASSWORD
+```
+
+`ANDROID_KEYSTORE_BASE64` is the base64-encoded existing release keystore. The existing `FTP_SERVER`, `FTP_USERNAME`, and `FTP_PASSWORD` secrets remain unchanged. Never commit the keystore or passwords.
+
+For a manual release, enter the desired `version_name`, release notes, minimum supported version code, and mandatory-update flag. The workflow always derives the next monotonic `versionCode`; it does not use commit hashes.
+
+If an APK upload fails, the prior metadata remains published and the previous APK remains available. Re-run the workflow after correcting the FTP or signing issue. If the APK upload succeeds but metadata upload fails, re-run the metadata publication or restore the prior metadata before retrying; do not overwrite the latest metadata with an incomplete release.
+
+### Android update testing
+
+1. Install the first signed APK on a device and sign in.
+2. Publish a newer release with a larger `versionCode`.
+3. Open the app; the dashboard shows release notes and **Update now** / **Later**.
+4. Confirm that the package installer opens only after pressing **Update now**.
+5. Verify that an incorrect checksum is rejected and that Android's "unknown app" permission is requested when required.
+6. On Android Chrome, open the website and confirm **Install app** appears only when the PWA is not installed. A PWA or native app does not show the browser install prompt.
+
+### iOS Shortcut testing
+
+1. Open X-Tracker in Safari or an installed iOS PWA and sign in.
+2. Open **More**. The Shortcut setup card appears only on iPhone/iPad.
+3. Confirm that no token is generated until **Generate Shortcut token** is pressed.
+4. Generate, copy, and paste the token into the shared Shortcut's `Authorization` header.
+5. Reload **More** and confirm the existing token status is reused; the plain token is not displayed again.
+6. Use **Regenerate token** only when a fresh token is required. Regeneration revokes the previous token.
 
 ## Production checklist
 

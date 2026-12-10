@@ -99,6 +99,47 @@
     min-width: 0;
 }
 
+.app-release-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+    padding: 18px 20px;
+}
+
+.app-release-card h2 {
+    margin: 6px 0 4px;
+    font-size: 1.15rem;
+}
+
+.app-release-card p,
+.app-release-card small {
+    display: block;
+    margin: 0;
+    color: var(--app-muted-color);
+    line-height: 1.45;
+}
+
+.app-release-card small {
+    margin-top: 8px;
+    color: var(--app-primary-color);
+}
+
+.release-action {
+    flex: 0 0 auto;
+    margin: 0;
+    --background: var(--app-primary-color);
+    --border-radius: 12px;
+    font-weight: 700;
+}
+
+.release-error {
+    margin: 0 0 18px;
+    color: var(--app-muted-color);
+    font-size: .82rem;
+}
+
 
 @media (max-width: 560px) {
     .welcome {
@@ -333,6 +374,15 @@
 
     .summary-card strong {
         font-size: 1.35rem;
+    }
+
+    .app-release-card {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .release-action {
+        align-self: flex-start;
     }
 
     .quick-actions ion-button {
