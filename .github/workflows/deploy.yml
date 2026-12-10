@@ -212,7 +212,7 @@ jobs:
             --arg versionName "$VERSION_NAME" \
             --argjson versionCode "$VERSION_CODE" \
             --arg releaseNotes "$RELEASE_NOTES" \
-            --arg apkDownloadUrl "https://x-tracker.runasp.net/releases/android/x-tracker-latest.apk" \
+            --arg apkDownloadUrl "https://x-tracker.runasp.net/api/app/releases/download" \
             --argjson apkSizeBytes "$size" \
             --arg sha256Checksum "$checksum" \
             --argjson minimumSupportedVersionCode "$MINIMUM_SUPPORTED" \
