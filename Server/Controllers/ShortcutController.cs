@@ -215,7 +215,11 @@ public sealed class ShortcutController : BaseController
             DateTime.UtcNow,
             "India Standard Time"
         );
-        var timestamp = request.Timestamp ?? indiaTime;
+        var indiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+
+        var timestamp = request.Timestamp.HasValue
+            ? TimeZoneInfo.ConvertTime(request.Timestamp.Value, indiaTimeZone).DateTime
+            : indiaTime;
         var duplicate = await FindRecentDuplicate(userId, title, request.Amount, timestamp);
         if (duplicate is not null)
         {
