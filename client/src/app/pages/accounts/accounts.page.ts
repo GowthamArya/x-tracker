@@ -28,6 +28,7 @@ import { AccountsService } from '../../services/accounts.service';
 import { AccountInvitesService } from '../../services/account-invites.service';
 import { ShareService } from '../../services/share.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-accounts',
@@ -219,7 +220,7 @@ export class AccountsPage {
     if (!account || account.accountType !== 'joint') return;
     this.accountInvites.create(account.id).subscribe({
       next: async invite => {
-        const url = `${window.location.origin}/join/account/${invite.token}`;
+        const url = `${environment.appUrl}/join/account/${invite.token}`;
         const result = await this.shareService.shareOrCopy(url, `Join ${account.name}`, `Join our shared account “${account.name}” on X-Tracker.`);
         this.showToast(result === 'shared' ? 'Share sheet opened.' : 'Invite link copied.');
       },

@@ -36,6 +36,16 @@ public class AuthController : ControllerBase
         // a valid X-Tracker session.
         if (User.Identity?.IsAuthenticated == true)
         {
+            if (NativeAuthCodeStore.IsNativeCallback(returnUrl))
+            {
+                if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                {
+                    return Unauthorized("The current session does not contain a valid user ID.");
+                }
+
+                return RedirectToNativeCallback(returnUrl, userId);
+            }
+
             return Redirect(
                 string.IsNullOrWhiteSpace(returnUrl)
                     ? "/tabs/dashboard"
@@ -174,14 +184,19 @@ public class AuthController : ControllerBase
         {
             if (NativeAuthCodeStore.IsNativeCallback(returnUrl))
             {
-                var code = _nativeAuthCodes.Create(user.Id);
-                return Redirect($"{returnUrl}?code={Uri.EscapeDataString(code)}");
+                return RedirectToNativeCallback(returnUrl, user.Id);
             }
 
             return Redirect(returnUrl);
         }
         string dashboardUrl = Environment.GetEnvironmentVariable("DASHBOARD_URL") ?? "/tabs/dashboard";
         return Redirect(dashboardUrl);
+    }
+
+    private IActionResult RedirectToNativeCallback(string returnUrl, int userId)
+    {
+        var code = _nativeAuthCodes.Create(userId);
+        return Redirect($"{returnUrl}?code={Uri.EscapeDataString(code)}");
     }
 
     [HttpPost("exchange")]

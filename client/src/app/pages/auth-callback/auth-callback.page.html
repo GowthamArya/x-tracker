@@ -2,11 +2,13 @@
 
   <div class="callback-container">
 
-    <ion-spinner></ion-spinner>
-
-    <p>
-      Signing you in...
-    </p>
+    @if (errorMessage) {
+      <p>{{ errorMessage }}</p>
+      <ion-button routerLink="/login">Try again</ion-button>
+    } @else {
+      <ion-spinner></ion-spinner>
+      <p>Signing you in...</p>
+    }
 
   </div>
 

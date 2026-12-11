@@ -26,6 +26,6 @@ export class JoinAccountPage implements OnInit {
     this.invites.get(this.token).subscribe({ next: invite => { this.invite = invite; this.loading = false; this.auth.isLoggedIn().subscribe(v => this.isLoggedIn = v); }, error: () => { this.error = 'This invite is no longer available.'; this.loading = false; } });
   }
 
-  login(): void { window.location.href = `/login?returnUrl=${encodeURIComponent(window.location.href)}`; }
+  login(): void { void this.router.navigate(['/login'], { queryParams: { returnUrl: window.location.href } }); }
   join(): void { this.joining = true; this.invites.join(this.token).subscribe({ next: result => this.router.navigate(['/tabs/accounts']), error: () => { this.error = 'Unable to join this account. Please try again.'; this.joining = false; } }); }
 }

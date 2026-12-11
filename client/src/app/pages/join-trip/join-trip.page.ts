@@ -57,7 +57,7 @@ export class JoinTripPage implements OnInit {
 
   login(): void {
     const returnUrl = window.location.href;
-    window.location.href = `/login?returnUrl=${encodeURIComponent(returnUrl)}`;
+    void this.router.navigate(['/login'], { queryParams: { returnUrl } });
   }
 
   join(): void {

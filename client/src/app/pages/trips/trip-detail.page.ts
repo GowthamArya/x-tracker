@@ -32,6 +32,7 @@ import {
   AlertController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
+import { environment } from '../../../environments/environment';
 import {
   addOutline,
   shareOutline,
@@ -494,7 +495,7 @@ export class TripDetailPage implements OnInit {
     try {
       this.invitesService.createInvite(this.tripId).subscribe({
         next: async (invite) => {
-          const joinUrl = `${window.location.origin}/join/trip/${invite.token}`;
+          const joinUrl = `${environment.appUrl}/join/trip/${invite.token}`;
           await this.shareService.shareOrCopy(joinUrl, 'Join my trip on X-Tracker', `Join ${this.trip?.name || 'my trip'} on X-Tracker.`);
           const toast = await this.toastCtrl.create({
             message: 'Trip invite link copied to clipboard!',
@@ -505,7 +506,7 @@ export class TripDetailPage implements OnInit {
           await toast.present();
         },
         error: async () => {
-          const url = `${window.location.origin}/tabs/trips/${this.tripId}`;
+          const url = `${environment.appUrl}/tabs/trips/${this.tripId}`;
           await this.shareService.shareOrCopy(url, this.trip?.name || 'Trip', 'Open this trip in X-Tracker.');
           const toast = await this.toastCtrl.create({ message: 'Trip link copied', duration: 1500, position: 'bottom' });
           await toast.present();

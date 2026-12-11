@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { IonContent, IonSpinner } from '@ionic/angular/standalone';
+import { ActivatedRoute, Router } from '@angular/router';
+import { IonButton, IonContent, IonSpinner } from '@ionic/angular/standalone';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -10,20 +11,31 @@ import { AuthService } from '../../services/auth.service';
   imports: [
     IonContent,
     IonSpinner,
+    IonButton,
+    RouterLink,
   ],
 })
 export class AuthCallbackPage implements OnInit {
+  errorMessage = '';
 
   constructor(
+    private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly auth: AuthService
   ) {}
 
   ngOnInit(): void {
-    const code = new URLSearchParams(window.location.search).get('code');
+    const code = this.route.snapshot.queryParamMap.get('code');
+    const providerError = this.route.snapshot.queryParamMap.get('error');
 
     if (!code) {
-      void this.router.navigate(['/login']);
+      console.warn('Native OAuth callback did not include an authorization code.', {
+        providerError,
+        queryKeys: [...this.route.snapshot.queryParamMap.keys],
+      });
+      this.errorMessage = providerError
+        ? 'Google sign-in was not completed. Please try again.'
+        : 'The sign-in server returned to the app without an authorization code. The server update may be missing; please try again after it is deployed.';
       return;
     }
 
@@ -31,11 +43,19 @@ export class AuthCallbackPage implements OnInit {
       next: ({ token }) => {
         localStorage.setItem('xtracker_token', token);
         localStorage.removeItem('xtracker_return_url');
-        void this.router.navigate(['/tabs/dashboard']);
+        const returnPath = localStorage.getItem('xtracker_post_login_path');
+        localStorage.removeItem('xtracker_post_login_path');
+        void this.router.navigateByUrl(returnPath?.startsWith('/') && !returnPath.startsWith('//')
+          ? returnPath
+          : '/tabs/dashboard');
       },
-      error: () => {
+      error: (error) => {
+        console.warn('Native sign-in code exchange failed.', {
+          status: error?.status,
+          url: error?.url,
+        });
         localStorage.removeItem('xtracker_return_url');
-        void this.router.navigate(['/login']);
+        this.errorMessage = 'X-Tracker could not finish signing you in. Please try again.';
       },
     });
   }

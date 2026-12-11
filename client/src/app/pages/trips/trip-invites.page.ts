@@ -7,6 +7,7 @@ import { IonBackButton, IonButtons, IonContent, IonButton, IonHeader, IonModal, 
 import { ToastController } from '@ionic/angular';
 import { ShareService } from '../../services/share.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-trip-invites',
@@ -36,7 +37,7 @@ export class TripInvitesPage implements OnInit {
 
   private setInvite(i: TripInvite): void {
     this.invite = i;
-    this.inviteUrl = `${window.location.origin}/join/trip/${i.token}`;
+    this.inviteUrl = `${environment.appUrl}/join/trip/${i.token}`;
     this.qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(this.inviteUrl)}`;
   }
 

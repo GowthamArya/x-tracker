@@ -52,8 +52,12 @@ export class LoginPage {
 
         // Only resume navigation within this installed/web app. This prevents a
         // stale or hostile query parameter from redirecting a signed-in user away.
-        if (!this.platform.isNativeApp && target.origin === window.location.origin) {
-          returnUrl = target.toString();
+        if (target.origin === window.location.origin) {
+          if (this.platform.isNativeApp) {
+            localStorage.setItem('xtracker_post_login_path', `${target.pathname}${target.search}${target.hash}`);
+          } else {
+            returnUrl = target.toString();
+          }
         }
       } catch {
         // A malformed return URL should never prevent sign-in.
