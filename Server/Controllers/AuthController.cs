@@ -220,32 +220,50 @@ public class AuthController : ControllerBase
     }
 
     [HttpGet("me")]
-    public IActionResult Me()
+    public async Task<IActionResult> Me()
     {
-        Console.WriteLine("========== ME ENDPOINT HIT ==========");
-        if (!User.Identity?.IsAuthenticated ?? true)
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized();
         }
 
-        return Ok(new
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(x => x.Id == userId)
+            .Select(x => new { x.Id, x.Name, x.Email })
+            .FirstOrDefaultAsync();
+
+        if (user is null)
         {
-            Id = User.FindFirstValue(
-                ClaimTypes.NameIdentifier
-            ),
+            return Unauthorized();
+        }
 
-            Name = User.FindFirstValue(
-                ClaimTypes.Name
-            ),
+        return Ok(new { user.Id, user.Name, user.Email, PhotoUrl = User.FindFirstValue("picture") });
+    }
 
-            Email = User.FindFirstValue(
-                ClaimTypes.Email
-            ),
+    [HttpPut("me")]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return BadRequest("Name cannot be empty.");
+        }
 
-            PhotoUrl = User.FindFirstValue(
-                "picture"
-            )
-        });
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == userId);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        user.Name = request.Name.Trim();
+        await _context.SaveChangesAsync();
+
+        return Ok(new { user.Id, user.Name, user.Email, PhotoUrl = User.FindFirstValue("picture") });
     }
 
     [HttpPost("logout")]
@@ -379,3 +397,8 @@ public class AuthController : ControllerBase
 }
 
 public sealed record NativeAuthExchangeRequest(string Code);
+
+public sealed record UpdateProfileRequest(
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(100, MinimumLength = 1)]
+    string Name);

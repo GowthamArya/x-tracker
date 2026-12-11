@@ -12,7 +12,7 @@ import {
 } from '@ionic/angular/standalone';
 import { AlertController } from '@ionic/angular/standalone';
 
-import { addOutline, airplaneOutline, arrowUpOutline, logOutOutline, syncCircleOutline } from 'ionicons/icons';
+import { addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline } from 'ionicons/icons';
 
 import { DashboardService } from '../../services/dashboard.service';
 import { AuthService } from '../../services/auth.service';
@@ -62,7 +62,7 @@ export class DashboardPage {
     private readonly appUpdate: AppUpdateService,
     private readonly alerts: AlertController
   ) {
-    addIcons({ addOutline, airplaneOutline, arrowUpOutline, logOutOutline, syncCircleOutline });
+    addIcons({ addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline });
     this.setGreeting();
   }
 

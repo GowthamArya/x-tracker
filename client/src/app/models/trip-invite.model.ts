@@ -6,4 +6,5 @@ export interface TripInvite {
   expiresAt?: string | null;
   isActive: boolean;
   tripName?: string | null;
+  isCurrentUserMember?: boolean;
 }

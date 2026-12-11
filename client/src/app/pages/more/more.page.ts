@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar, ToastController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline } from 'ionicons/icons';
+import { walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline } from 'ionicons/icons';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { TransactionsService } from '../../services/transactions.service';
 import { TripsService } from '../../services/trips.service';
@@ -14,6 +14,8 @@ import { PageRefresherComponent } from '../../components/page-refresher/page-ref
 import { PlatformService } from '../../services/platform.service';
 import { ShortcutService, ShortcutTokenStatus } from '../../services/shortcut.service';
 import { environment } from '../../../environments/environment';
+import { AppRelease, AppReleaseCheck } from '../../services/app-release.service';
+import { AppUpdateService } from '../../services/app-update.service';
 
 
 import { ActivatedRoute } from '@angular/router';
@@ -36,6 +38,10 @@ export class MorePage implements OnInit {
   generatingShortcutToken = false;
   shortcutTokenOnce: string | null = null;
   shortcutTokenCopied = false;
+  appRelease: AppRelease | null = null;
+  appUpdateAvailable = false;
+  appReleaseLoading = false;
+  appInstallLoading = false;
 
   constructor(
     private readonly auth: AuthService, 
@@ -47,10 +53,11 @@ export class MorePage implements OnInit {
     private readonly theme: ThemeService, 
     private readonly gmail: GmailService,
     private readonly route: ActivatedRoute,
-    private readonly platform: PlatformService,
-    private readonly shortcut: ShortcutService) {
+    readonly platform: PlatformService,
+    private readonly shortcut: ShortcutService,
+    private readonly appUpdate: AppUpdateService) {
     this.isIosShortcutSection = this.platform.isIos;
-    addIcons({ walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline });
+    addIcons({ walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline });
   }
 
   ngAfterViewInit(): void {
@@ -71,6 +78,7 @@ export class MorePage implements OnInit {
     this.currency = localStorage.getItem('xtracker-currency') || '₹';
     this.theme.initialize();
     this.auth.getCurrentUser().subscribe(user => this.user = user);
+    if (this.platform.isAndroidApp || this.platform.showAndroidInstall) this.loadAndroidRelease();
     const saved = localStorage.getItem('xtracker-notifications');
     if (saved) {
       try { this.notifications = JSON.parse(saved); } catch { /* reset invalid local data */ }
@@ -150,8 +158,77 @@ export class MorePage implements OnInit {
   openNotifications(): void { this.notificationsOpen = true; this.notifications = this.notifications.map(item => ({ ...item, read: true })); localStorage.setItem('xtracker-notifications', JSON.stringify(this.notifications)); }
 
   async editProfile(): Promise<void> {
-    const alert = await this.alerts.create({ header: 'Profile', message: `${this.user?.email || 'Signed-in user'}\nProfile editing is managed by your account provider.`, buttons: ['Close'] });
+    const alert = await this.alerts.create({
+      header: 'Edit profile',
+      message: this.user?.email || 'Update the name shown to people you share trips with.',
+      inputs: [{
+        name: 'name',
+        type: 'text',
+        value: this.user?.name ?? '',
+        placeholder: 'Your name',
+        attributes: { maxlength: 100, autocomplete: 'name' }
+      }],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Save',
+          handler: (values) => {
+            const name = String(values?.name ?? '').trim();
+            if (!name || name.length > 100) {
+              this.showToast('Enter a name between 1 and 100 characters.');
+              return false;
+            }
+            this.auth.updateProfile(name).subscribe({
+              next: user => {
+                this.user = user;
+                this.showToast('Profile name updated.');
+              },
+              error: () => this.showToast('Unable to update your profile name.')
+            });
+            return true;
+          }
+        }
+      ]
+    });
     await alert.present();
+  }
+
+  private async loadAndroidRelease(): Promise<void> {
+    this.appReleaseLoading = true;
+    try {
+      const result = await this.appUpdate.load();
+      if (result && 'updateAvailable' in result) {
+        const check = result as AppReleaseCheck;
+        this.appRelease = check.latest;
+        this.appUpdateAvailable = check.updateAvailable;
+      } else {
+        this.appRelease = result as AppRelease | null;
+      }
+    } catch (error) {
+      console.error('Unable to load Android app release information', error);
+    } finally {
+      this.appReleaseLoading = false;
+    }
+  }
+
+  async installOrUpdateAndroid(): Promise<void> {
+    if (!this.appRelease) {
+      await this.loadAndroidRelease();
+    }
+    if (!this.appRelease) {
+      this.showToast('Android app information is unavailable right now.');
+      return;
+    }
+
+    this.appInstallLoading = true;
+    try {
+      await this.appUpdate.installUpdate(this.appRelease);
+      if (this.platform.isAndroidApp) this.showToast('Android installer opened.');
+    } catch (error) {
+      this.showToast(error instanceof Error ? error.message : 'Unable to start the Android download.');
+    } finally {
+      this.appInstallLoading = false;
+    }
   }
 
   get profileAvatar(): string | null {

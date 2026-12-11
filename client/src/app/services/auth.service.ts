@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Capacitor } from '@capacitor/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -32,16 +33,21 @@ export class AuthService {
           this.currentUser = user;
         }),
         catchError(error => {
-          this.currentUser = null;
+          if (error?.status === 401 && Capacitor.isNativePlatform()) {
+            localStorage.removeItem('xtracker_token');
+            this.currentUser = null;
+          } else if (Capacitor.isNativePlatform()) {
+            this.currentUser = this.readNativeUser();
+          } else {
+            this.currentUser = null;
+          }
 
-          // Keep authentication failures visible while diagnosing deployed
-          // environments. The route guard still safely returns to login.
           console.warn('Unable to restore the X-Tracker session.', {
             status: error?.status,
             url: error?.url,
           });
 
-          return of(null);
+          return of(this.currentUser);
         })
       );
   }
@@ -54,6 +60,14 @@ export class AuthService {
 
   getUser(): CurrentUser | null {
     return this.currentUser;
+  }
+
+  updateProfile(name: string): Observable<CurrentUser> {
+    return this.http.put<CurrentUser>(
+      `${this.apiUrl}/auth/me`,
+      { name },
+      { withCredentials: true }
+    ).pipe(tap(user => this.currentUser = user));
   }
 
   exchangeNativeCode(code: string): Observable<{ token: string }> {
@@ -92,5 +106,22 @@ export class AuthService {
           localStorage.removeItem('xtracker_token');
         })
       );
+  }
+
+  private readNativeUser(): CurrentUser | null {
+    const token = localStorage.getItem('xtracker_token');
+    if (!token) return null;
+
+    try {
+      const encodedPayload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(atob(encodedPayload.padEnd(Math.ceil(encodedPayload.length / 4) * 4, '=')));
+      const id = payload.nameid ?? payload.sub ?? payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
+      const name = payload.unique_name ?? payload.name ?? payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'];
+      const email = payload.email ?? payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'];
+      if (!id || !email) return null;
+      return { id: String(id), name: String(name ?? email), email: String(email) };
+    } catch {
+      return null;
+    }
   }
 }

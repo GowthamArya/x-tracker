@@ -41,7 +41,10 @@ export class JoinTripPage implements OnInit {
     this.invites.getInvite(this.token).subscribe({
       next: (i) => {
         this.invite = i;
-        this.loading = false;
+        if (i.isCurrentUserMember) {
+          void this.router.navigate(['/tabs/trips', i.tripId]);
+          return;
+        }
         this.checkAuth();
       },
       error: (err) => {
@@ -52,7 +55,12 @@ export class JoinTripPage implements OnInit {
   }
 
   private checkAuth(): void {
-    this.auth.isLoggedIn().subscribe({ next: (v) => (this.isLoggedIn = v) });
+    this.auth.isLoggedIn().subscribe({
+      next: (isLoggedIn) => {
+        this.isLoggedIn = isLoggedIn;
+        this.loading = false;
+      }
+    });
   }
 
   login(): void {

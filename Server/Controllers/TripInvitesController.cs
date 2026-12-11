@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using XTracker.Api.Data;
 using XTracker.Api.DTOs;
 using XTracker.Api.Models;
@@ -86,6 +87,10 @@ public class TripInvitesController : BaseController
     [HttpGet("{token}")]
     public async Task<ActionResult<TripInviteDto>> GetInvite(string token)
     {
+        int? currentUserId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedUserId)
+            ? parsedUserId
+            : null;
+
         var invite = await _context.TripInvites
             .AsNoTracking()
             .Where(i => i.Token == token && i.IsActive && (!i.ExpiresAt.HasValue || i.ExpiresAt > DateTime.UtcNow))
@@ -97,7 +102,9 @@ public class TripInvitesController : BaseController
                 CreatedAt = i.CreatedAt,
                 ExpiresAt = i.ExpiresAt,
                 IsActive = i.IsActive,
-                TripName = i.Trip != null ? i.Trip.Name : null
+                TripName = i.Trip != null ? i.Trip.Name : null,
+                IsCurrentUserMember = currentUserId.HasValue && _context.TripMembers
+                    .Any(m => m.TripId == i.TripId && m.UserId == currentUserId.Value)
             })
             .FirstOrDefaultAsync();
 

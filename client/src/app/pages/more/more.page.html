@@ -46,6 +46,54 @@
           <h2>iPhone Shortcut</h2>
           <p>Set up transaction alerts and manage your token</p>
         </ion-label></ion-item>
+      @if (platform.isAndroidApp || platform.showAndroidInstall) {
+        <section class="shortcut-card app-card" aria-labelledby="android-card-title">
+          <span class="eyebrow">ANDROID APP</span>
+
+          <h2 id="android-card-title">X-Tracker for Android</h2>
+
+          <p>
+            Install X-Tracker for a better experience and automatic
+            transaction tracking.
+          </p>
+
+          @if (appReleaseLoading) {
+            <small>Checking app version…</small>
+          } @else if (appInstallLoading) {
+            <small>Preparing download…</small>
+          } @else if (appUpdateAvailable) {
+            <div class="shortcut-status">
+              <strong>New version available</strong>
+              <span>Version {{ appRelease?.versionName }} is ready</span>
+            </div>
+          } @else if (platform.isAndroidApp) {
+            <div class="shortcut-status">
+              <strong>App is up to date</strong>
+              <span>Version {{ appRelease?.versionName }}</span>
+            </div>
+          } @else {
+            <div class="shortcut-status">
+              <strong>Android installation available</strong>
+              <span>Install X-Tracker on your device</span>
+            </div>
+          }
+
+          <ion-button
+            expand="block"
+            [disabled]="appReleaseLoading || appInstallLoading ||
+              (platform.isAndroidApp && appRelease && !appUpdateAvailable)"
+            (click)="installOrUpdateAndroid()">
+
+            <ion-icon
+              [name]="appUpdateAvailable ? 'refresh-outline' : 'download-outline'"
+              slot="start">
+            </ion-icon>
+
+            {{ appUpdateAvailable ? 'Update Android App' :
+              platform.isAndroidApp ? 'App Installed' : 'Install Android App' }}
+          </ion-button>
+        </section>
+      }
       <ion-item button detail="true" (click)="openNotifications()"><ion-icon name="notifications-outline"
           slot="start"></ion-icon><ion-label>
           <h2>Notifications</h2>

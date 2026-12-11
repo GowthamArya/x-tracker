@@ -32,10 +32,11 @@ public class JwtService
                 "JWT audience is not configured."
             );
 
-        var expirationMinutes =
-            _configuration.GetValue<int>(
-                "Jwt:ExpirationMinutes"
-            );
+        var expirationMinutes = _configuration.GetValue<int?>("Jwt:ExpirationMinutes");
+        if (expirationMinutes is null or <= 0)
+        {
+            expirationMinutes = 60 * 24 * 30;
+        }
 
         var claims = new List<Claim>
         {
@@ -75,9 +76,7 @@ public class JwtService
             issuer: issuer,
             audience: audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(
-                expirationMinutes
-            ),
+            expires: DateTime.UtcNow.AddMinutes(expirationMinutes.Value),
             signingCredentials: credentials
         );
 

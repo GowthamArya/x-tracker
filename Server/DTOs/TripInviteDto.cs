@@ -16,4 +16,6 @@ public class TripInviteDto
 
     // Optional, non-sensitive trip information for invite previews
     public string? TripName { get; set; }
+
+    public bool IsCurrentUserMember { get; set; }
 }
