@@ -55,7 +55,7 @@ export class AuthCallbackPage implements OnInit {
           url: error?.url,
         });
         localStorage.removeItem('xtracker_return_url');
-        this.errorMessage = 'X-Tracker could not finish signing you in. Please try again.';
+        this.errorMessage = 'X-Tracker could not finish signing you in. Please try again.' + (error?.message ? `Error - ${error.message}` : '');
       },
     });
   }
