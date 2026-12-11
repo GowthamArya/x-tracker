@@ -1,5 +1,10 @@
 ion-content { --background: var(--ion-background-color); }
-.home-header .brand-lockup { display: flex; align-items: center; gap: 10px; padding-left: 10px; font-weight: 750; letter-spacing: -.02em; }
+.home-header .brand-lockup { 
+    display: flex; 
+    align-items: center; 
+    gap: 10px; padding-left: 10px; font-weight: 750; letter-spacing: -.02em; 
+    text-decoration: none; cursor: pointer; color: whitesmoke;
+}
 .app-logo { width: 32px; height: 32px; border-radius: 10px; object-fit: contain; }
 .home-header ion-button { margin: 0; font-weight: 700; }
 .home-page { width: min(100%, 1080px); min-height: 100%; margin: 0 auto; padding: 64px 24px 32px; color: var(--ion-text-color); }
