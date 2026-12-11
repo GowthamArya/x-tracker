@@ -216,7 +216,52 @@ public class AuthController : ControllerBase
             return Unauthorized();
         }
 
+        await SignInNativeCookie(user);
         return Ok(new { token = _jwtService.GenerateToken(user) });
+    }
+
+    [HttpPost("refresh")]
+    public async Task<IActionResult> RefreshNativeSession()
+    {
+        var result = await HttpContext.AuthenticateAsync("XTrackerCookie");
+        if (!result.Succeeded || result.Principal is null ||
+            !int.TryParse(result.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == userId);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        await SignInNativeCookie(user);
+        return Ok(new { token = _jwtService.GenerateToken(user) });
+    }
+
+    private Task SignInNativeCookie(User user)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Name, user.Name),
+            new(ClaimTypes.Email, user.Email),
+            new("picture", string.Empty)
+        };
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "XTrackerCookie"));
+
+        return HttpContext.SignInAsync(
+            "XTrackerCookie",
+            principal,
+            new AuthenticationProperties
+            {
+                IsPersistent = true,
+                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(30),
+                AllowRefresh = true
+            });
     }
 
     [HttpGet("me")]

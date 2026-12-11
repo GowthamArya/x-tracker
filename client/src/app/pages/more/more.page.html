@@ -139,6 +139,13 @@
       </section>
     }
     <ion-list inset="true"><ion-list-header><ion-label>Data & security</ion-label></ion-list-header>
+      <ion-item button detail="true" [disabled]="refreshingAppFiles" (click)="refreshAppFiles()">
+        <ion-icon name="refresh-outline" slot="start"></ion-icon>
+        <ion-label>
+          <h2>Refresh app files</h2>
+          <p>{{ refreshingAppFiles ? 'Clearing cached files…' : 'Clear cached pages and reload the latest version' }}</p>
+        </ion-label>
+      </ion-item>
       <ion-item button (click)="exportData('csv')"><ion-icon name="download-outline" slot="start"></ion-icon><ion-label>
           <h2>Export CSV</h2>
           <p>Download your transactions</p>

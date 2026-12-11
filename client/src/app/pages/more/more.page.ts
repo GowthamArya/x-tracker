@@ -42,6 +42,7 @@ export class MorePage implements OnInit {
   appUpdateAvailable = false;
   appReleaseLoading = false;
   appInstallLoading = false;
+  refreshingAppFiles = false;
 
   constructor(
     private readonly auth: AuthService, 
@@ -228,6 +229,35 @@ export class MorePage implements OnInit {
       this.showToast(error instanceof Error ? error.message : 'Unable to start the Android download.');
     } finally {
       this.appInstallLoading = false;
+    }
+  }
+
+  async refreshAppFiles(): Promise<void> {
+    if (this.refreshingAppFiles) return;
+    this.refreshingAppFiles = true;
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map(registration => registration.unregister()));
+      }
+
+      if ('caches' in window) {
+        const cacheNames = await window.caches.keys();
+        await Promise.all(cacheNames.map(cacheName => window.caches.delete(cacheName)));
+      }
+
+      const toast = await this.toast.create({
+        message: 'Cached app files cleared. Reloading…',
+        duration: 1600,
+        position: 'bottom'
+      });
+      await toast.present();
+      window.setTimeout(() => window.location.reload(), 250);
+    } catch (error) {
+      console.error('Unable to clear cached app files', error);
+      this.refreshingAppFiles = false;
+      this.showToast('Unable to refresh app files. Please reload the page.');
     }
   }
 

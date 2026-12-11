@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Capacitor } from '@capacitor/core';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface CurrentUser {
@@ -34,9 +34,22 @@ export class AuthService {
         }),
         catchError(error => {
           if (error?.status === 401 && Capacitor.isNativePlatform()) {
-            localStorage.removeItem('xtracker_token');
-            this.currentUser = null;
-          } else if (Capacitor.isNativePlatform()) {
+            return this.refreshNativeSession().pipe(
+              switchMap(() => this.http.get<CurrentUser>(`${this.apiUrl}/auth/me`, { withCredentials: true })),
+              tap(user => this.currentUser = user),
+              catchError(refreshError => {
+                if (refreshError?.status === 401) {
+                  localStorage.removeItem('xtracker_token');
+                  this.currentUser = null;
+                } else {
+                  this.currentUser = this.readNativeUser();
+                }
+                return of(this.currentUser);
+              })
+            );
+          }
+
+          if (Capacitor.isNativePlatform()) {
             this.currentUser = this.readNativeUser();
           } else {
             this.currentUser = null;
@@ -75,7 +88,15 @@ export class AuthService {
       `${this.apiUrl}/auth/exchange`,
       { code },
       { withCredentials: true }
-    );
+    ).pipe(tap(({ token }) => localStorage.setItem('xtracker_token', token)));
+  }
+
+  private refreshNativeSession(): Observable<{ token: string }> {
+    return this.http.post<{ token: string }>(
+      `${this.apiUrl}/auth/refresh`,
+      {},
+      { withCredentials: true }
+    ).pipe(tap(({ token }) => localStorage.setItem('xtracker_token', token)));
   }
 
   logout(): Observable<void> {

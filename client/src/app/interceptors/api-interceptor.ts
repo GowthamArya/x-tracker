@@ -11,7 +11,8 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   if (req.url.startsWith(apiUrl)) {
     const loading = inject(LoadingService);
     loading.start();
-    const token = Capacitor.isNativePlatform()
+    const isNativeRefresh = req.url.endsWith('/auth/refresh');
+    const token = Capacitor.isNativePlatform() && !isNativeRefresh
       ? localStorage.getItem('xtracker_token')
       : null;
 
