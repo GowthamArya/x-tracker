@@ -3,6 +3,7 @@ import { AsyncPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { IonApp, IonRouterOutlet, IonSpinner } from '@ionic/angular/standalone';
 import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { addIcons } from 'ionicons';
@@ -62,6 +63,7 @@ export class AppComponent {
         callback.hostname === 'oauth' &&
         callback.pathname === '/callback'
       ) {
+        void Browser.close();
         void this.router.navigate(['/auth/callback'], {
           queryParams: { code: callback.searchParams.get('code') },
         });

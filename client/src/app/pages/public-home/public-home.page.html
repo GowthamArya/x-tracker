@@ -13,7 +13,26 @@
       <p class="eyebrow">Personal finance and shared trips</p>
       <h1 id="home-title">Know where your money goes, together.</h1>
       <p class="hero-copy">X-Tracker brings everyday spending, shared accounts, and trip expenses into one clear view—so balances are easier to understand and manage.</p>
-      <div class="hero-actions"><ion-button routerLink="/login">Get started <ion-icon name="arrow-forward-outline" slot="end"></ion-icon></ion-button><a routerLink="/login">Log in to your account</a></div>
+      <div class="hero-actions">
+        <ion-button routerLink="/login">Get started <ion-icon name="arrow-forward-outline" slot="end"></ion-icon></ion-button>
+        @if ((platform.isAndroidApp || platform.showAndroidInstall) && !appIsUpToDate) {
+          <ion-button
+            class="android-install-button"
+            fill="outline"
+            [disabled]="appReleaseLoading || appInstallLoading"
+            (click)="installAndroidApp()">
+            <ion-icon [name]="appUpdateAvailable ? 'refresh-outline' : 'download-outline'" slot="start"></ion-icon>
+            {{ appReleaseLoading ? 'Checking Android app…' :
+              appInstallLoading ? 'Preparing…' :
+              appUpdateAvailable ? 'Update Android app' :
+              platform.isAndroidApp ? 'Check for updates' : 'Download Android app' }}
+          </ion-button>
+        }
+        <a routerLink="/login">Log in to your account</a>
+      </div>
+      @if (appInstallMessage) {
+        <p class="android-install-message" role="status">{{ appInstallMessage }}</p>
+      }
     </section>
     <section class="feature-section" aria-labelledby="features-title">
       <div class="section-intro"><p class="eyebrow">Built for the day-to-day</p><h2 id="features-title">The details that make a balance useful.</h2></div>

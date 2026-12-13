@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { IonButton, IonContent, IonIcon, IonTabButton, IonLabel, IonText, IonCard, IonCardContent } from '@ionic/angular/standalone';
 import { RouterLink } from '@angular/router';
+import { Browser } from '@capacitor/browser';
 import { addIcons } from 'ionicons';
 
 import {
@@ -67,8 +68,11 @@ export class LoginPage {
     localStorage.setItem('xtracker_return_url', returnUrl);
     const url = `${environment.apiUrl}/auth/google?returnUrl=${encodeURIComponent(returnUrl)}`;
 
-    // Use a top-level navigation for Google OAuth. This also works in Safari's
-    // standalone PWA mode, where popup-based sign-in is unreliable.
+    if (this.platform.isNativeApp) {
+      void Browser.open({ url });
+      return;
+    }
+
     window.location.assign(url);
   }
 }
