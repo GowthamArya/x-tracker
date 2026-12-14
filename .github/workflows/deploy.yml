@@ -147,7 +147,15 @@ jobs:
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
           echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
           echo "minimum_supported=$minimum_supported" >> "$GITHUB_OUTPUT"
-          echo "release_notes=$release_notes" >> "$GITHUB_OUTPUT"
+          delimiter="GITHUB_OUTPUT_$(openssl rand -hex 16)"
+          while grep -Fqx -- "$delimiter" <<< "$release_notes"; do
+            delimiter="GITHUB_OUTPUT_$(openssl rand -hex 16)"
+          done
+          {
+            printf 'release_notes<<%s\n' "$delimiter"
+            printf '%s\n' "$release_notes"
+            printf '%s\n' "$delimiter"
+          } >> "$GITHUB_OUTPUT"
           echo "Android release: $version_name ($version_code)"
 
 
