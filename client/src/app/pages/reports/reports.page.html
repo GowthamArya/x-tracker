@@ -23,15 +23,21 @@
                     <p>{{ trendDescription }}</p>
                 </div>
                 <div class="chart-period" role="group" aria-label="Chart period">
+                    @if (chartPeriod === 'week') {
+                    <ion-button size="small" fill="clear" aria-label="Previous week" (click)="changeWeek(-1)"><ion-icon name="chevron-back-outline"></ion-icon></ion-button>
+                    }
                     <ion-button size="small" [fill]="chartPeriod === 'week' ? 'solid' : 'outline'" (click)="selectChartPeriod('week')">Week</ion-button>
                     <ion-button size="small" [fill]="chartPeriod === 'month' ? 'solid' : 'outline'" (click)="selectChartPeriod('month')">Month</ion-button>
+                    @if (chartPeriod === 'week') {
+                    <ion-button size="small" fill="clear" aria-label="Next week" [disabled]="!canGoToNextWeek" (click)="changeWeek(1)"><ion-icon name="chevron-forward-outline"></ion-icon></ion-button>
+                    }
                 </div>
             </div>
 
             @if (trend.length) {
             <app-report-trend-chart [buckets]="trend" [period]="chartPeriod"></app-report-trend-chart>
             <div class="spending-list">
-                @for (item of trend; track item.date) {
+                @for (item of trendRows; track item.date) {
                 <div class="spending-row">
                     <div class="spending-row-header">
                         <span class="spending-period">
