@@ -29,6 +29,8 @@ export class AppComponent {
     private readonly androidSms: AndroidSmsService
   ) {
     addIcons({ refreshOutline });
+    this.loading.start();
+    void this.releaseInitialLoading();
     if (this.platform.isAndroidApp) {
       window.addEventListener('xtracker-sms-shared', () => void this.consumeSharedSms());
     }
@@ -37,6 +39,13 @@ export class AppComponent {
 
   reload(): void {
     window.location.reload();
+  }
+
+  private async releaseInitialLoading(): Promise<void> {
+    await firstValueFrom(
+      this.appRef.isStable.pipe(filter(Boolean), take(1), timeout(4000))
+    ).catch(() => undefined);
+    this.loading.stop();
   }
 
   private async initializeNative(): Promise<void> {

@@ -3,9 +3,10 @@
   "configurations": [
     {
       "name": "API",
-      "type": "dotnet",
+      "type": "node-terminal",
       "request": "launch",
-      "projectPath": "${workspaceFolder}/server/server.csproj"
+      "command": "dotnet run --project \"${workspaceFolder}/Server/server.csproj\" --launch-profile XTracker.Api",
+      "cwd": "${workspaceFolder}"
     },
     {
       "name": "Client",

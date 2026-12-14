@@ -193,11 +193,7 @@ export class ReportsPage {
   get trend(): ReportBucket[] {
     if (!this.summary) return [];
 
-    if (this.chartPeriod === 'week') {
-      return this.summary.dailyTotals;
-    }
-
-    return this.summary.weeklyTotals;
+    return this.summary.dailyTotals;
   }
 
   get trendTitle(): string {
@@ -205,9 +201,7 @@ export class ReportsPage {
   }
 
   get trendDescription(): string {
-    return this.chartPeriod === 'week'
-      ? 'Daily income and spending'
-      : 'Weekly income and spending';
+    return 'Daily income and spending';
   }
 
   get maxTrend(): number {
@@ -232,16 +226,10 @@ export class ReportsPage {
       });
     }
 
-    const end = new Date(start);
-    end.setDate(end.getDate() + 6);
-
-    return `${start.toLocaleDateString('en-IN', {
+    return start.toLocaleDateString('en-IN', {
       day: 'numeric',
       month: 'short'
-    })} – ${end.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short'
-    })}`;
+    });
   }
 
   formatAmount(amount: number): string {
