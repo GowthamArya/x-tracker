@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar, ToastController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline } from 'ionicons/icons';
+import { walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline, chatbubbleEllipsesOutline } from 'ionicons/icons';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { TransactionsService } from '../../services/transactions.service';
 import { TripsService } from '../../services/trips.service';
@@ -58,7 +58,7 @@ export class MorePage implements OnInit {
     private readonly shortcut: ShortcutService,
     private readonly appUpdate: AppUpdateService) {
     this.isIosShortcutSection = this.platform.isIos;
-    addIcons({ walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline });
+    addIcons({ walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline, chatbubbleEllipsesOutline });
   }
 
   ngAfterViewInit(): void {

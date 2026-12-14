@@ -115,6 +115,50 @@
     font-size: .82rem;
 }
 
+.gold-panel {
+    margin: 14px 0 22px;
+    padding: 18px;
+    border-radius: 14px;
+}
+
+.gold-heading,
+.gold-history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gold-heading h2 { margin: 4px 0 0; color: var(--app-heading-color); font-size: 1.15rem; }
+.gold-heading small,
+.gold-history-heading span,
+.gold-prices small { color: var(--app-muted-color); font-size: .72rem; }
+.gold-18k { margin: -10px 0 18px; color: var(--app-muted-color); font-size: .78rem; }
+
+.gold-prices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0 20px;
+}
+
+.gold-prices > div { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: var(--app-surface-strong); }
+.gold-prices span { color: var(--app-muted-color); font-size: .75rem; }
+.gold-prices strong { color: var(--app-heading-color); font-size: 1.15rem; }
+.gold-prices small { font-size: .7rem; }
+.gold-history-heading { margin-bottom: 8px; color: var(--app-heading-color); font-size: .85rem; }
+.gold-empty,
+.gold-disclaimer { color: var(--app-muted-color); font-size: .72rem; line-height: 1.5; }
+.gold-disclaimer { margin: 10px 0 0; }
+.gold-disclaimer a { color: var(--app-primary-color); }
+
+@media (max-width: 420px) {
+    .gold-panel { padding: 14px; }
+    .gold-heading { align-items: flex-start; flex-direction: column; }
+    .gold-prices { gap: 8px; }
+    .gold-prices strong { font-size: 1rem; }
+}
+
 
 @media (max-width: 560px) {
     .welcome {
@@ -123,6 +167,8 @@
 }
 
 .balance-card {
+    --balance-accent: #178456;
+    --balance-accent-rgb: 23, 132, 86;
     position: relative;
     overflow: hidden;
     padding: 26px 28px;
@@ -130,6 +176,11 @@
     color: #fff;
     background: linear-gradient(135deg, rgba(var(--app-card-bg), 0.2) 20%, rgba(var(--app-card-bg), 0.1) 10%);
     box-shadow: 1px 3px 3px 0px var(--app-card-border);
+}
+
+.balance-card.negative {
+    --balance-accent: #c84b54;
+    --balance-accent-rgb: 200, 75, 84;
 }
 
 .balance-card::after {
@@ -140,7 +191,7 @@
     right: -80px;
     top: -90px;
     border-radius: 50%;
-    background: rgba(var(--app-primary-rgb), 0.18);
+    background: rgba(var(--balance-accent-rgb), .18);
 }
 
 .balance-topline,
@@ -156,7 +207,7 @@
 }
 
 .balance-foot ion-icon {
-    color: #f6a0a0;
+    color: #fff;
     font-size: 1.1rem;
 }
 
@@ -171,7 +222,7 @@
     font-size: clamp(2.5rem, 8vw, 4.4rem);
     letter-spacing: -0.07em;
     line-height: 0.95;
-    color: #c86b6b;
+    color: var(--balance-accent);
 }
 
 .summary-grid {

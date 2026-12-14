@@ -1,0 +1,39 @@
+<ion-header class="app-header">
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/dashboard" text=""></ion-back-button></ion-buttons>
+    <ion-title>Review SMS transaction</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content [fullscreen]="true">
+  <main class="sms-import-page">
+    @if (message) {
+      <section class="sms-review app-card">
+        <p class="eyebrow">CHECK BEFORE SAVING</p>
+        <h1>Import bank alert</h1>
+        <p class="privacy-note">Only this message is shared. X-Tracker does not read your inbox.</p>
+        <blockquote>{{ message }}</blockquote>
+        <ion-item>
+          <ion-label position="stacked">Transaction title</ion-label>
+          <ion-input [(ngModel)]="title" maxlength="200" autocomplete="off"></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-label position="stacked">Amount (₹)</ion-label>
+          <ion-input [(ngModel)]="amount" type="number" min="0.01" step="0.01" inputmode="decimal"></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-label position="stacked">Transaction date and time</ion-label>
+          <ion-input [(ngModel)]="transactionDate" type="datetime-local"></ion-input>
+        </ion-item>
+        @if (error) { <p class="error" role="alert">{{ error }}</p> }
+        <ion-button expand="block" [disabled]="saving || !title.trim() || !amount || amount <= 0 || !transactionDate" (click)="save()">
+          {{ saving ? 'Saving…' : 'Save transaction' }}
+        </ion-button>
+      </section>
+    } @else {
+      <section class="sms-review app-card">
+        <h1>No shared message</h1>
+        <p>Open a bank alert in your SMS app, choose Share, then select X-Tracker.</p>
+      </section>
+    }
+  </main>
+</ion-content>

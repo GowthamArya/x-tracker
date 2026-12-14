@@ -170,6 +170,10 @@
 
 .spending-card {
   .section-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
     margin-bottom: 20px;
 
     h2 {
@@ -182,6 +186,21 @@
       color: var(--ion-color-medium);
     }
   }
+}
+
+.chart-period {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 6px;
+}
+
+.chart-period ion-button {
+    margin: 0;
+    --border-radius: 8px;
+}
+
+@media (max-width: 420px) {
+    .spending-card .section-heading { flex-wrap: wrap; }
 }
 
 .spending-list {

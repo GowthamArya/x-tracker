@@ -1,0 +1,16 @@
+namespace XTracker.Api.DTOs;
+
+public sealed class HyderabadGoldRateDto
+{
+    public string UpdatedAt { get; set; } = string.Empty;
+    public decimal Price18K { get; set; }
+    public decimal Price22K { get; set; }
+    public decimal Price24K { get; set; }
+    public List<HyderabadGoldRatePointDto> History { get; set; } = [];
+}
+
+public sealed class HyderabadGoldRatePointDto
+{
+    public string Date { get; set; } = string.Empty;
+    public decimal Price24K { get; set; }
+}

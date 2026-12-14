@@ -29,6 +29,8 @@ import { PlatformService } from '../../services/platform.service';
 ],
 })
 export class LoginPage {
+  loginError = '';
+
   constructor(private readonly platform: PlatformService) {
     addIcons({
       'logo-google': logoGoogle,
@@ -40,7 +42,8 @@ export class LoginPage {
     });
   }
 
-  loginWithGoogle(): void {
+  async loginWithGoogle(): Promise<void> {
+    this.loginError = '';
     const params = new URLSearchParams(window.location.search);
     const requestedReturnUrl = params.get('returnUrl');
     let returnUrl = this.platform.isNativeApp
@@ -69,7 +72,12 @@ export class LoginPage {
     const url = `${environment.apiUrl}/auth/google?returnUrl=${encodeURIComponent(returnUrl)}`;
 
     if (this.platform.isNativeApp) {
-      void Browser.open({ url });
+      try {
+        await Browser.open({ url });
+      } catch (error) {
+        console.warn('Unable to open the native sign-in browser.', error);
+        this.loginError = 'Could not open sign-in. Update Chrome or your browser app, then try again.';
+      }
       return;
     }
 

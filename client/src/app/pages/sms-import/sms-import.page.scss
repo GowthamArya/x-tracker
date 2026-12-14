@@ -1,0 +1,54 @@
+.sms-import-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.sms-review {
+  padding: 22px;
+  border-radius: 12px;
+}
+
+.sms-review h1 {
+  margin: 0 0 8px;
+  color: var(--app-heading-color);
+  font-size: 1.45rem;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--app-primary-color);
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+.privacy-note,
+.sms-review blockquote {
+  color: var(--app-muted-color);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.sms-review blockquote {
+  max-height: 220px;
+  overflow: auto;
+  margin: 18px 0;
+  padding: 14px;
+  border-left: 3px solid var(--app-primary-color);
+  background: var(--app-surface-strong);
+  overflow-wrap: anywhere;
+}
+
+.sms-review ion-item {
+  margin-bottom: 10px;
+  --border-radius: 8px;
+}
+
+.sms-review ion-button {
+  margin-top: 20px;
+}
+
+.error {
+  color: var(--ion-color-danger);
+  font-size: .88rem;
+}

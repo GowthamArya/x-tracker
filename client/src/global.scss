@@ -140,7 +140,7 @@ ion-header.app-header ion-toolbar ion-button.header-action ion-icon {
 
 .app-card {
   background: var(--app-card-bg);
-  border: 1px solid var(--app-card-border);
+  border: 0;
   border-radius: var(--app-radius-lg);
 }
 
@@ -205,9 +205,9 @@ ion-app {
   padding: 7px 11px;
   border: 1px solid var(--app-card-border);
   border-radius: 12px;
-  color: var(--app-heading-color);
-  background: var(--app-card-bg);
-  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.12);
+  color: #fff;
+  background: var(--app-primary-color);
+  box-shadow: 0 5px 16px rgba(var(--app-primary-rgb), 0.24);
   font-size: 0.72rem;
   font-weight: 650;
   pointer-events: none;
@@ -218,7 +218,7 @@ ion-app {
   flex: 0 0 14px;
   width: 14px;
   height: 14px;
-  color: var(--app-primary-color);
+  color: #fff;
 }
 
 @keyframes app-loading-in {

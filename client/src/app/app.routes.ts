@@ -10,6 +10,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/shortcut-setup/shortcut-setup.component').then(m => m.ShortcutSetupComponent)
   },
   {
+    path: 'sms-import',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/sms-import/sms-import.page').then(m => m.SmsImportPage)
+  },
+  {
     path: 'add-transaction',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/add-transaction-form/add-transaction.component').then(m => m.AddTransactionComponent)

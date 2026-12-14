@@ -31,6 +31,21 @@ export interface ShortcutNotificationPreferences {
   emailEnabled: boolean;
 }
 
+export interface ShortcutIngestRequest {
+  source: string;
+  title: string;
+  body?: string;
+  amount: number;
+  timestamp?: string;
+}
+
+export interface ShortcutIngestResult {
+  accepted: boolean;
+  duplicate: boolean;
+  reason?: string | null;
+  id?: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ShortcutService {
   private readonly baseUrl = `${environment.apiUrl}/shortcut`;
@@ -59,5 +74,9 @@ export class ShortcutService {
 
   saveNotificationPreferences(preferences: ShortcutNotificationPreferences): Observable<ShortcutNotificationPreferences> {
     return this.http.put<ShortcutNotificationPreferences>(`${this.baseUrl}/notifications`, preferences);
+  }
+
+  ingest(request: ShortcutIngestRequest): Observable<ShortcutIngestResult> {
+    return this.http.post<ShortcutIngestResult>(`${this.baseUrl}/ingest`, request);
   }
 }

@@ -1,6 +1,9 @@
 package com.gowthamarya.xtracker;
 
 import android.os.Bundle;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.webkit.CookieManager;
 import android.graphics.Color;
 import androidx.core.view.WindowCompat;
@@ -11,7 +14,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppUpdatePlugin.class);
+        registerPlugin(SmsImportPlugin.class);
         super.onCreate(savedInstanceState);
+        storeSharedMessage(getIntent());
         CookieManager.getInstance().setAcceptThirdPartyCookies(
             getBridge().getWebView(),
             true);
@@ -22,5 +27,25 @@ public class MainActivity extends BridgeActivity {
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         controller.setAppearanceLightStatusBars(false);
         controller.setAppearanceLightNavigationBars(true);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        storeSharedMessage(intent);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                "window.dispatchEvent(new Event('xtracker-sms-shared'))",
+                null);
+        }
+    }
+
+    private void storeSharedMessage(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        if (text == null || text.trim().isEmpty()) return;
+        SharedPreferences preferences = getSharedPreferences("sms_import", Context.MODE_PRIVATE);
+        preferences.edit().putString("pending_message", text.trim()).apply();
     }
 }

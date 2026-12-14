@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { DecimalPipe, SlicePipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonModal, IonIcon, IonBackButton } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { calendarOutline, checkmarkOutline, chevronBackOutline, chevronForwardOutline, optionsOutline, refreshOutline } from 'ionicons/icons';
@@ -7,16 +7,33 @@ import { ReportsService, CategoryReport, ReportBucket, ReportSummary, ReportTran
 import { FilterValue } from '../../models/filter.model';
 import { FilterPage } from '../filters/filters.page';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
+import { ReportTrendChartComponent } from './report-trend-chart.component';
 interface CalendarDay { date: string; day: number; income: number; expense: number; isToday: boolean; hasData: boolean; }
-@Component({ selector: 'app-reports', templateUrl: './reports.page.html', styleUrls: ['./reports.page.scss'], imports: [IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonModal, IonIcon, DecimalPipe, FilterPage, PageRefresherComponent, IonBackButton] })
+@Component({ selector: 'app-reports', templateUrl: './reports.page.html', styleUrls: ['./reports.page.scss'], imports: [IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonModal, IonIcon, DecimalPipe, FilterPage, PageRefresherComponent, ReportTrendChartComponent, IonBackButton] })
 export class ReportsPage {
-  filter: FilterValue | null = null; summary: ReportSummary | null = null; loading = false; error = ''; filtersOpen = false; displayedMonth = new Date(); calendarWeeks: Array<Array<CalendarDay | null>> = []; selectedDate = ''; selectedTransactions: ReportTransaction[] = [];
+  filter: FilterValue | null = null; summary: ReportSummary | null = null; loading = false; error = ''; filtersOpen = false; chartPeriod: 'week' | 'month' = 'month'; displayedMonth = new Date(); calendarWeeks: Array<Array<CalendarDay | null>> = []; selectedDate = ''; selectedTransactions: ReportTransaction[] = [];
   constructor(private readonly reports: ReportsService) {
     addIcons({ calendarOutline, checkmarkOutline, chevronBackOutline, chevronForwardOutline, optionsOutline, refreshOutline });
   }
   ionViewWillEnter(): void { if (!this.filter) { const now = new Date(), from = new Date(now.getFullYear(), now.getMonth(), 1), to = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59); this.filter = { preset: 'thisMonth', dateRange: { from: from.toISOString(), to: to.toISOString() }, categoryId: null, categoryType: null }; } this.load(); }
-  onFilterChange(filter: FilterValue): void { this.filter = filter; this.load(); }
+  onFilterChange(filter: FilterValue): void { this.filter = filter; this.chartPeriod = filter.preset === 'thisWeek' ? 'week' : 'month'; this.load(); }
   openFilters(): void { this.filtersOpen = true; }
+  selectChartPeriod(period: 'week' | 'month'): void {
+    this.chartPeriod = period;
+    const now = new Date();
+    const from = period === 'week'
+      ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+      : new Date(now.getFullYear(), now.getMonth(), 1);
+    const to = period === 'week'
+      ? new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6)
+      : new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    this.filter = {
+      ...(this.filter ?? { categoryId: null, categoryType: null }),
+      preset: period === 'week' ? 'thisWeek' : 'thisMonth',
+      dateRange: { from: this.toUtcIso(from), to: this.toUtcIso(to, true) },
+    };
+    this.load();
+  }
   get monthLabel(): string { return this.displayedMonth.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }); }
   get categories(): CategoryReport[] { return this.summary?.expenseCategories ?? []; }
   previousMonth(): void { this.setCalendarMonth(-1); }
@@ -176,30 +193,27 @@ export class ReportsPage {
   get trend(): ReportBucket[] {
     if (!this.summary) return [];
 
-    if (this.filter?.preset === 'thisWeek') {
+    if (this.chartPeriod === 'week') {
       return this.summary.dailyTotals;
     }
 
-    return this.summary.weeklyTotals.length
-      ? this.summary.weeklyTotals
-      : this.summary.dailyTotals;
+    return this.summary.weeklyTotals;
   }
 
   get trendTitle(): string {
-    return this.filter?.preset === 'thisWeek'
-      ? 'Daily spending'
-      : 'Weekly spending';
+    return this.chartPeriod === 'week' ? 'Weekly trend' : 'Monthly trend';
   }
 
   get trendDescription(): string {
-    return this.filter?.preset === 'thisWeek'
-      ? 'See how much you spent each day'
-      : 'See how your spending is distributed across the weeks';
+    return this.chartPeriod === 'week'
+      ? 'Daily income and spending'
+      : 'Weekly income and spending';
   }
 
   get maxTrend(): number {
     return Math.max(
       1,
+      ...this.trend.map(item => item.income),
       ...this.trend.map(item => item.expenses)
     );
   }

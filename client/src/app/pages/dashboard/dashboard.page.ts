@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
@@ -23,6 +23,9 @@ import { PageRefresherComponent } from '../../components/page-refresher/page-ref
 import { AppRelease, AppReleaseCheck } from '../../services/app-release.service';
 import { AppUpdateService } from '../../services/app-update.service';
 import { PlatformService } from '../../services/platform.service';
+import { GoldPrice, GoldPriceService } from '../../services/gold-price.service';
+import { Subscription, interval } from 'rxjs';
+import { GoldHistoryChartComponent } from './gold-history-chart.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -37,9 +40,10 @@ import { PlatformService } from '../../services/platform.service';
     IonButton,
     IonIcon,
     IonButtons,
+    GoldHistoryChartComponent,
   ],
 })
-export class DashboardPage {
+export class DashboardPage implements OnDestroy {
 
   transactions: Transaction[] = [];
 
@@ -55,12 +59,15 @@ export class DashboardPage {
   appIsUpToDate = false;
   appInstallLoading = false;
   appInstallMessage = '';
+  goldPrice: GoldPrice | null = null;
+  private goldPriceSubscription?: Subscription;
   constructor(
     private readonly dashboardService: DashboardService,
     private readonly authService: AuthService,
     readonly platform: PlatformService,
     private readonly appUpdate: AppUpdateService,
-    private readonly alerts: AlertController
+    private readonly alerts: AlertController,
+    private readonly gold: GoldPriceService
   ) {
     addIcons({ addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline });
     this.setGreeting();
@@ -68,6 +75,19 @@ export class DashboardPage {
 
   ionViewWillEnter(): void {
     this.checkAuthentication();
+    if (!this.goldPriceSubscription) {
+      this.loadGoldPrice();
+      this.goldPriceSubscription = interval(300000).subscribe(() => this.loadGoldPrice());
+    }
+  }
+
+  ngOnDestroy(): void { this.goldPriceSubscription?.unsubscribe(); }
+
+  private loadGoldPrice(): void {
+    this.gold.getSpotPrice().subscribe({
+      next: price => this.goldPrice = price,
+      error: error => console.warn('Live gold price is temporarily unavailable.', error),
+    });
   }
 
   private checkAuthentication(): void {

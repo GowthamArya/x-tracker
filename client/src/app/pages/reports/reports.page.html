@@ -22,9 +22,14 @@
                     <h2>{{ trendTitle }}</h2>
                     <p>{{ trendDescription }}</p>
                 </div>
+                <div class="chart-period" role="group" aria-label="Chart period">
+                    <ion-button size="small" [fill]="chartPeriod === 'week' ? 'solid' : 'outline'" (click)="selectChartPeriod('week')">Week</ion-button>
+                    <ion-button size="small" [fill]="chartPeriod === 'month' ? 'solid' : 'outline'" (click)="selectChartPeriod('month')">Month</ion-button>
+                </div>
             </div>
 
             @if (trend.length) {
+            <app-report-trend-chart [buckets]="trend" [period]="chartPeriod"></app-report-trend-chart>
             <div class="spending-list">
                 @for (item of trend; track item.date) {
                 <div class="spending-row">

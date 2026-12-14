@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ApplicationRef, Component } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { IonApp, IonRouterOutlet, IonSpinner } from '@ionic/angular/standalone';
@@ -8,8 +8,10 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { addIcons } from 'ionicons';
 import { refreshOutline } from 'ionicons/icons';
+import { filter, firstValueFrom, take, timeout } from 'rxjs';
 import { LoadingService } from './services/loading.service';
 import { PlatformService } from './services/platform.service';
+import { AndroidSmsService } from './services/android-sms.service';
 
 @Component({
   selector: 'app-root',
@@ -22,9 +24,14 @@ export class AppComponent {
   constructor(
     private readonly loading: LoadingService,
     private readonly platform: PlatformService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly appRef: ApplicationRef,
+    private readonly androidSms: AndroidSmsService
   ) {
     addIcons({ refreshOutline });
+    if (this.platform.isAndroidApp) {
+      window.addEventListener('xtracker-sms-shared', () => void this.consumeSharedSms());
+    }
     void this.initializeNative();
   }
 
@@ -51,8 +58,20 @@ export class AppComponent {
     } catch (error) {
       console.error('Failed to initialize native app integration', error);
     } finally {
+      await firstValueFrom(
+        this.appRef.isStable.pipe(filter(Boolean), take(1), timeout(4000))
+      ).catch(() => undefined);
       await SplashScreen.hide();
+      if (this.platform.isAndroidApp) void this.consumeSharedSms();
     }
+  }
+
+  private async consumeSharedSms(): Promise<void> {
+    const message = await this.androidSms.consumeSharedMessage();
+    if (!message) return;
+    sessionStorage.setItem('xtracker_pending_sms', message);
+    localStorage.setItem('xtracker_post_login_path', '/sms-import');
+    await this.router.navigateByUrl('/sms-import');
   }
 
   private handleOAuthCallback(url: string): void {
