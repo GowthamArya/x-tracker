@@ -556,4 +556,47 @@ export class TripDetailPage implements OnInit {
     if (d.includes('ticket') || d.includes('movie')) return 'ticket-outline';
     return 'receipt-outline';
   }
+
+  async markTripCompleted(): Promise<void> {
+    if (!this.trip || this.debts.length > 0 || !this.isOrganizer) return;
+
+    const alert = await this.alertCtrl.create({
+      header: 'Mark trip completed?',
+      message: `All balances in “${this.trip.name}” are settled. Move this trip to Completed?`,
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Complete trip', role: 'confirm', handler: () => {
+          this.tripsService.updateStatus(this.tripId, false).subscribe({
+            next: async trip => {
+              this.trip = trip;
+              const toast = await this.toastCtrl.create({ message: 'Trip marked as completed.', duration: 1800, color: 'success' });
+              await toast.present();
+            },
+            error: async error => {
+              const message = typeof error?.error === 'string' ? error.error : 'Unable to complete this trip.';
+              const toast = await this.toastCtrl.create({ message, duration: 2200, color: 'danger' });
+              await toast.present();
+            }
+          });
+        }}
+      ]
+    });
+    await alert.present();
+  }
+
+  async reactivateTrip(): Promise<void> {
+    if (!this.trip || !this.isOrganizer) return;
+    this.tripsService.updateStatus(this.tripId, true).subscribe({
+      next: async trip => {
+        this.trip = trip;
+        const toast = await this.toastCtrl.create({ message: 'Trip moved back to Active.', duration: 1800, color: 'success' });
+        await toast.present();
+      },
+      error: async error => {
+        const message = typeof error?.error === 'string' ? error.error : 'Unable to reactivate this trip.';
+        const toast = await this.toastCtrl.create({ message, duration: 2200, color: 'danger' });
+        await toast.present();
+      }
+    });
+  }
 }

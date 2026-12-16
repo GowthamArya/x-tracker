@@ -22,8 +22,8 @@ export class TripInvitesService {
     return this.http.get<TripInvite>(`${this.apiBase}/TripInvites/trip/${tripId}`, { withCredentials: true });
   }
 
-  joinInvite(token: string): Observable<void> {
-    return this.http.post<void>(`${this.apiBase}/TripInvites/${token}/join`, {}, { withCredentials: true });
+  joinInvite(token: string, guestMemberId?: number): Observable<void> {
+    return this.http.post<void>(`${this.apiBase}/TripInvites/${token}/join`, { guestMemberId }, { withCredentials: true });
   }
 
   revokeInvite(token: string): Observable<void> {

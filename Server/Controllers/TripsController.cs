@@ -115,24 +115,19 @@ public class TripsController : BaseController
         // Compute simplified debts (Splitwise debt minimization algorithm)
         var debts = new List<TripDebtDto>();
 
-        var debtors = result
+        var debtorList = result
             .Where(b => b.Balance < -0.01m)
-            .Select(b => new { MemberId = b.TripMemberId, Name = b.Name, Amount = -b.Balance, b.IsCurrentUser })
+            .Select(b => new MutableDebtNode { MemberId = b.TripMemberId, Name = b.Name, Amount = -b.Balance, IsCurrentUser = b.IsCurrentUser })
             .OrderByDescending(d => d.Amount)
             .ToList();
 
-        var creditors = result
+        var creditorList = result
             .Where(b => b.Balance > 0.01m)
-            .Select(b => new { MemberId = b.TripMemberId, Name = b.Name, Amount = b.Balance, b.IsCurrentUser })
+            .Select(b => new MutableDebtNode { MemberId = b.TripMemberId, Name = b.Name, Amount = b.Balance, IsCurrentUser = b.IsCurrentUser })
             .OrderByDescending(c => c.Amount)
             .ToList();
 
-        var debtorState = debtors.Select(d => new { d.MemberId, d.Name, Amount = d.Amount, d.IsCurrentUser }).ToList();
-        var creditorState = creditors.Select(c => new { c.MemberId, c.Name, Amount = c.Amount, c.IsCurrentUser }).ToList();
-
         int iIdx = 0, jIdx = 0;
-        var debtorList = debtorState.Select(d => new MutableDebtNode { MemberId = d.MemberId, Name = d.Name, Amount = d.Amount, IsCurrentUser = d.IsCurrentUser }).ToList();
-        var creditorList = creditorState.Select(c => new MutableDebtNode { MemberId = c.MemberId, Name = c.Name, Amount = c.Amount, IsCurrentUser = c.IsCurrentUser }).ToList();
 
         while (iIdx < debtorList.Count && jIdx < creditorList.Count)
         {
@@ -244,6 +239,7 @@ public class TripsController : BaseController
             EndDate = trip.EndDate,
             CreatedByUserId = trip.CreatedByUserId,
             CreatedAt = trip.CreatedAt,
+            IsActive = trip.IsActive,
             MemberCount = 1,
             ExpenseCount = 0
         });
@@ -346,5 +342,64 @@ public class TripsController : BaseController
         _context.Trips.Remove(trip);
         await _context.SaveChangesAsync();
         return NoContent();
+    }
+
+    // PATCH: api/Trips/{id}/status
+    [HttpPatch("{id:int}/status")]
+    public async Task<ActionResult<TripDto>> UpdateStatus(int id, [FromBody] TripStatusRequestDto request)
+    {
+        var trip = await _context.Trips
+            .Include(t => t.Members)
+            .Include(t => t.Expenses)
+                .ThenInclude(e => e.Participants)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (trip is null) return NotFound();
+
+        var isMember = await _context.TripMembers
+            .AnyAsync(m => m.TripId == id && m.UserId == CurrentUserId);
+        if (!isMember) return Forbid();
+
+        var isOwner = await _context.TripMembers
+            .AnyAsync(m => m.TripId == id && m.UserId == CurrentUserId && m.IsOwner);
+        if (!isOwner) return Forbid();
+
+        if (!request.IsActive)
+        {
+            var balances = GetSettlementBalances(trip);
+            if (balances.Any(balance => Math.Abs(balance) > 0.01m))
+                return BadRequest("Complete every outstanding settlement before marking the trip as completed.");
+        }
+
+        trip.IsActive = request.IsActive;
+        await _context.SaveChangesAsync();
+        var memberIds = await _context.TripMembers
+            .Where(m => m.TripId == id && m.UserId.HasValue)
+            .Select(m => m.UserId!.Value)
+            .Distinct()
+            .ToListAsync();
+        foreach (var memberId in memberIds) _cache.InvalidateUser(memberId);
+
+        return Ok(ToTripDto(trip, CurrentUserId));
+    }
+
+    private static List<decimal> GetSettlementBalances(Trip trip)
+    {
+        var balances = trip.Members.ToDictionary(member => member.Id, _ => 0m);
+        foreach (var expense in trip.Expenses.Where(expense =>
+                     !expense.Description.StartsWith("Settlement:") &&
+                     !(expense.Notes?.Contains("Settlement") ?? false)))
+        {
+            balances[expense.PaidByTripMemberId] += expense.Amount;
+            var explicitSum = expense.Participants.Where(p => p.ShareAmount.HasValue).Sum(p => p.ShareAmount!.Value);
+            var noShareCount = expense.Participants.Count(p => !p.ShareAmount.HasValue);
+            var remaining = expense.Amount - explicitSum;
+            var perPerson = noShareCount > 0 ? decimal.Round(remaining / noShareCount, 2) : 0m;
+            foreach (var participant in expense.Participants)
+            {
+                balances[participant.TripMemberId] -= participant.ShareAmount ?? perPerson;
+            }
+        }
+        return balances.Values.ToList();
     }
 }

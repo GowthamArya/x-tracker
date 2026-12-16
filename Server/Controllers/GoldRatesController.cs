@@ -39,10 +39,11 @@ public sealed class GoldRatesController : ControllerBase
             finally { limit.Release(); }
         });
         var rates = (await Task.WhenAll(requests)).Where(rate => rate is not null).Select(rate => rate!).ToList();
-        var latest = rates.LastOrDefault(rate => rate.Date == today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        var latest = rates.LastOrDefault(rate => rate.Date == today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+            ?? rates.OrderByDescending(rate => rate.Date).FirstOrDefault();
         if (latest is null)
         {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Hyderabad gold rates are temporarily unavailable." });
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Hyderabad metal rates are temporarily unavailable." });
         }
 
         return Ok(new HyderabadGoldRateDto
@@ -51,7 +52,15 @@ public sealed class GoldRatesController : ControllerBase
             Price18K = latest.Price18K,
             Price22K = latest.Price22K,
             Price24K = latest.Price24K,
-            History = rates.Select(rate => new HyderabadGoldRatePointDto { Date = rate.Date, Price24K = rate.Price24K }).ToList()
+            PriceSilverPerGram = latest.PriceSilverPerGram ?? 0m,
+            History = rates
+                .Select(rate => new HyderabadGoldRatePointDto
+                {
+                    Date = rate.Date,
+                    Price24K = rate.Price24K,
+                    PriceSilverPerKg = rate.PriceSilverPerGram.HasValue ? rate.PriceSilverPerGram.Value * 1000 : null
+                })
+                .ToList()
         });
     }
 
@@ -81,7 +90,8 @@ public sealed class GoldRatesController : ControllerBase
                     root.GetProperty("current_date").GetString() ?? keyDate,
                     ParsePrice(root.GetProperty("gold_price_18K").GetString()),
                     ParsePrice(root.GetProperty("gold_price_22K").GetString()),
-                    ParsePrice(root.GetProperty("gold_price_24K").GetString()));
+                    ParsePrice(root.GetProperty("gold_price_24K").GetString()),
+                    ParseOptionalSilver(root));
             }
             catch (Exception error) when (error is HttpRequestException or JsonException or KeyNotFoundException or FormatException)
             {
@@ -97,5 +107,26 @@ public sealed class GoldRatesController : ControllerBase
         return decimal.Parse(digits, NumberStyles.Number, CultureInfo.InvariantCulture);
     }
 
-    private sealed record RateDay(string Date, string UpdatedAt, decimal Price18K, decimal Price22K, decimal Price24K);
+    private static decimal? ParseOptionalSilver(JsonElement root)
+    {
+        foreach (var key in new[] { "silver_price_1kg", "silver_price", "silver_price_per_kg", "silver_price_per_gm" })
+        {
+            if (!root.TryGetProperty(key, out var element)) continue;
+            decimal parsed;
+            if (element.ValueKind == JsonValueKind.Number)
+                parsed = element.GetDecimal();
+            else if (element.ValueKind == JsonValueKind.String)
+            {
+                var text = element.GetString();
+                var digits = Regex.Replace(text ?? string.Empty, "[^0-9.,]", string.Empty).Replace(",", string.Empty);
+                if (!decimal.TryParse(digits, NumberStyles.Number, CultureInfo.InvariantCulture, out parsed)) continue;
+            }
+            else continue;
+
+            return key.Contains("_gm") ? parsed : parsed / 1000m;
+        }
+        return null;
+    }
+
+    private sealed record RateDay(string Date, string UpdatedAt, decimal Price18K, decimal Price22K, decimal Price24K, decimal? PriceSilverPerGram);
 }

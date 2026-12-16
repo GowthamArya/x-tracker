@@ -113,6 +113,15 @@ public class TripInvitesController : BaseController
             return NotFound();
         }
 
+        if (currentUserId.HasValue)
+        {
+            invite.GuestOptions = await _context.TripMembers
+                .AsNoTracking()
+                .Where(m => m.TripId == invite.TripId && m.UserId == null)
+                .Select(m => new TripInviteGuestDto { Id = m.Id, Name = m.Name, Email = m.Email })
+                .ToListAsync();
+        }
+
         return Ok(invite);
     }
 
@@ -137,7 +146,7 @@ public class TripInvitesController : BaseController
 
     // POST: api/TripInvites/{token}/join
     [HttpPost("{token}/join")]
-    public async Task<IActionResult> JoinInvite(string token)
+    public async Task<IActionResult> JoinInvite(string token, [FromBody] TripInviteJoinRequestDto? request)
     {
         var invite = await _context.TripInvites
             .FirstOrDefaultAsync(i => i.Token == token && i.IsActive);
@@ -164,6 +173,22 @@ public class TripInvitesController : BaseController
         }
 
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == currentUserId);
+
+        if (request?.GuestMemberId.HasValue == true)
+        {
+            var selectedGuest = await _context.TripMembers.FirstOrDefaultAsync(m =>
+                m.Id == request.GuestMemberId.Value && m.TripId == invite.TripId && m.UserId == null);
+
+            if (selectedGuest is null)
+                return BadRequest("The selected guest member is no longer available.");
+
+            selectedGuest.UserId = currentUserId;
+            selectedGuest.Name = user?.Name ?? selectedGuest.Name;
+            selectedGuest.Email = user?.Email ?? selectedGuest.Email;
+            selectedGuest.JoinedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return Ok();
+        }
 
         // If there's an unlinked TripMember with the same email, link it instead of creating a duplicate
         if (user != null)

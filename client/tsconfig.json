@@ -34,7 +34,9 @@
 
     "skipLibCheck": true,
 
-    "useDefineForClassFields": false
+    "useDefineForClassFields": false,
+
+    "resolveJsonModule": true
   },
 
   "angularCompilerOptions": {

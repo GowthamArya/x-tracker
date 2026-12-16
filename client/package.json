@@ -1,6 +1,6 @@
 {
   "name": "client",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "scripts": {
@@ -9,6 +9,8 @@
     "build": "ng build",
     "build:development": "ng build --configuration development",
     "build:android": "npm run build && npx cap sync android",
+    "android:run": "npm run build:android && npx cap run android --no-sync",
+    "apk:debug": "npm run build:android && cd android && ./gradlew assembleDebug",
     "cap:sync": "npm run build && npx cap sync",
     "cap:sync:android": "npm run build && npx cap sync android",
     "cap:open:ios": "npx cap open ios",

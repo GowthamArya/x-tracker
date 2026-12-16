@@ -198,13 +198,32 @@ public sealed class GmailEmailService : IEmailService
           var shareText = string.Join(Environment.NewLine, shares.Select(share =>
             $"{share.MemberName}: {share.ShareAmount.ToString("N2", CultureInfo.InvariantCulture)}"));
           var amountText = amount.ToString("N2", CultureInfo.InvariantCulture);
-          var subject = $"X-Tracker: {tripName} expense added";
-          var text = $"A new expense was added to {tripName}.\n\n{description}\nTotal: {amountText}\nPaid by: {paidByMemberName}\nDate: {expenseDate:dd MMM yyyy}\n\nShares:\n{shareText}";
+          var subject = $"New expense in {tripName}: {description}";
+          var text = $"A new expense was added to {tripName}.\n\n{description}\nTotal: ₹{amountText}\nPaid by: {paidByMemberName}\nDate: {expenseDate:dd MMM yyyy}\n\nTrip split:\n{shareText}";
           var html = $"""
-            <!doctype html><html><body style="font-family:Arial,sans-serif;color:#172033">
-            <h2>{safeTrip}: expense added</h2><p><strong>{safeDescription}</strong></p>
-            <p>Total: <strong>{amountText}</strong><br>Paid by: {safePayer}<br>Date: {expenseDate:dd MMM yyyy}</p>
-            <h3>Split</h3><table>{safeShares}</table>
+            <!doctype html>
+            <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+            <body style="margin:0;background:#f5f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#20242c">
+              <div style="max-width:600px;margin:0 auto;padding:32px 16px">
+                <div style="background:#a95860;border-radius:18px 18px 0 0;padding:22px 28px;color:#fff">
+                  <div style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.88">X-Tracker · Shared Trip</div>
+                  <h1 style="margin:7px 0 0;font-size:24px;line-height:1.25">{safeTrip}</h1>
+                </div>
+                <div style="background:#fff;border:1px solid #ebecef;border-top:0;border-radius:0 0 18px 18px;padding:28px">
+                  <div style="font-size:13px;color:#7a808a;text-transform:uppercase;letter-spacing:.08em;font-weight:700">Expense added</div>
+                  <h2 style="margin:8px 0 18px;font-size:20px;line-height:1.35">{safeDescription}</h2>
+                  <div style="background:#faf7f7;border:1px solid #f0dddd;border-radius:14px;padding:16px;margin-bottom:22px">
+                    <div style="font-size:13px;color:#777c85">Total amount</div>
+                    <div style="font-size:30px;font-weight:800;color:#a95860;margin-top:3px">₹{amountText}</div>
+                    <div style="margin-top:12px;font-size:14px;color:#555b65">Paid by <strong style="color:#20242c">{safePayer}</strong> · {expenseDate:dd MMM yyyy}</div>
+                  </div>
+                  <div style="font-size:15px;font-weight:800;margin:0 0 8px">Trip split</div>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px">
+                    {safeShares}
+                  </table>
+                  <div style="margin-top:26px;padding-top:18px;border-top:1px solid #eceef2;text-align:center;color:#969aa3;font-size:12px">X-Tracker · Simple shared expenses</div>
+                </div>
+              </div>
             </body></html>
             """;
           try

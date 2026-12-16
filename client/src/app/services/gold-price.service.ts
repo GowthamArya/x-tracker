@@ -8,10 +8,11 @@ export interface GoldPrice {
   price18K: number;
   price22K: number;
   price24K: number;
+  priceSilverPerGram: number;
   history: GoldRatePoint[];
 }
 
-export interface GoldRatePoint { date: string; price24K: number; }
+export interface GoldRatePoint { date: string; price24K: number; priceSilverPerKg?: number; }
 
 @Injectable({ providedIn: 'root' })
 export class GoldPriceService {

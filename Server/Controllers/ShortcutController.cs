@@ -36,7 +36,7 @@ public sealed class ShortcutController : BaseController
     }
 
     [HttpGet("rules")]
-    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt")]
     public async Task<ActionResult<ShortcutRulesDto>> GetRules()
     {
         var stored = await _context.UserShortcutRules
@@ -62,7 +62,7 @@ public sealed class ShortcutController : BaseController
     }
 
     [HttpPut("rules")]
-    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt")]
     public async Task<ActionResult<ShortcutRulesDto>> SaveRules(ShortcutRulesDto rules)
     {
         if (!ShortcutRuleEvaluator.TryNormalize(rules, out var error))
@@ -85,7 +85,7 @@ public sealed class ShortcutController : BaseController
     }
 
     [HttpPost("token/refresh")]
-    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt")]
     public async Task<ActionResult<ShortcutTokenCreatedDto>> RefreshToken()
     {
         return Ok(await CreateTokenAsync(CurrentUserId, "shortcut"));
@@ -139,14 +139,14 @@ public sealed class ShortcutController : BaseController
     }
 
     [HttpPost("android/token/refresh")]
-    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt")]
     public async Task<ActionResult<ShortcutTokenCreatedDto>> RefreshAndroidToken()
     {
         return Ok(await CreateTokenAsync(CurrentUserId, "android-notification"));
     }
 
     [HttpPost("android/token/revoke")]
-    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt")]
     public async Task<IActionResult> RevokeAndroidToken()
     {
         var now = DateTime.UtcNow;
@@ -163,7 +163,7 @@ public sealed class ShortcutController : BaseController
     }
 
     [HttpGet("notifications")]
-    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt")]
     public async Task<ActionResult<ShortcutNotificationPreferencesDto>> GetNotificationPreferences()
     {
         var emailEnabled = await _context.UserNotificationPreferences
@@ -175,7 +175,7 @@ public sealed class ShortcutController : BaseController
     }
 
     [HttpPut("notifications")]
-    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt")]
     public async Task<ActionResult<ShortcutNotificationPreferencesDto>> SaveNotificationPreferences(
         ShortcutNotificationPreferencesDto preferences)
     {
@@ -194,7 +194,7 @@ public sealed class ShortcutController : BaseController
     }
 
     [HttpPost("ingest")]
-    [Authorize(AuthenticationSchemes = "XTrackerCookie,ShortcutToken")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt,ShortcutToken")]
     public async Task<ActionResult<ShortcutIngestResultDto>> Ingest(ShortcutIngestRequestDto request)
     {
         var source = request.Source.Trim().ToLowerInvariant();

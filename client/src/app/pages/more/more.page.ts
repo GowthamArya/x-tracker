@@ -19,6 +19,7 @@ import { AppRelease, AppReleaseCheck } from '../../services/app-release.service'
 import { AppUpdateService } from '../../services/app-update.service';
 import { App } from '@capacitor/app';
 import { PluginListenerHandle } from '@capacitor/core';
+import appPackage from '../../../../package.json';
 
 
 import { ActivatedRoute } from '@angular/router';
@@ -59,6 +60,7 @@ export class MorePage implements OnInit, OnDestroy {
   appUpdateAvailable = false;
   appReleaseLoading = false;
   appInstallLoading = false;
+  appVersion = appPackage.version;
   refreshingAppFiles = false;
   private appStateListener?: PluginListenerHandle;
 
@@ -104,6 +106,7 @@ export class MorePage implements OnInit, OnDestroy {
     this.theme.initialize();
     this.auth.getCurrentUser().subscribe(user => this.user = user);
     if (this.platform.isAndroidApp || this.platform.showAndroidInstall) this.loadAndroidRelease();
+    void this.loadInstalledAppVersion();
     const saved = localStorage.getItem('xtracker-notifications');
     if (saved) {
       try { this.notifications = JSON.parse(saved); } catch { /* reset invalid local data */ }
@@ -175,28 +178,27 @@ export class MorePage implements OnInit, OnDestroy {
   async enableAutomaticNotificationTracking(): Promise<void> {
     if (this.notificationTrackingBusy) return;
     this.notificationTrackingBusy = true;
+    let newTokenCreated = false;
     try {
       const currentStatus = await this.androidSms.getNotificationTrackingStatus();
       this.notificationTrackingStatus = currentStatus;
       if (currentStatus.configured && currentStatus.expiresAt > Date.now()) {
-        const notificationPermission = await this.androidSms.requestReviewNotificationPermission();
+        if (!currentStatus.accessEnabled) {
+          await this.androidSms.openNotificationAccessSettings();
+          await this.showToast('Enable X-Tracker in Android Notification access, then return to X-Tracker.');
+          return;
+        }
+
         const rules = await firstValueFrom(this.shortcut.getRules());
         this.notificationRules = rules;
         await this.androidSms.updateNotificationTrackingRules(rules);
-        if (!currentStatus.accessEnabled) {
-          await this.androidSms.openNotificationAccessSettings();
-          await this.showToast('Enable X-Tracker in Android Notification access to finish setup.');
-        } else if (notificationPermission.granted === false) {
-          await this.showToast('Tracking is on. Allow notifications in Android app settings to receive category and type review prompts.');
-        } else {
-          await this.showToast('Automatic notification tracking is on.');
-        }
+        await this.showToast('Automatic notification tracking is on.');
         return;
       }
 
       const consent = await this.alerts.create({
         header: 'Enable automatic tracking?',
-        message: 'Android Notification access can expose notifications from other apps. X-Tracker checks them on this device and sends only transaction alerts matching your selected sources and filters. Matching transaction details are used to create a transaction; the notification body is not retained. You can turn tracking off at any time.',
+        message: 'Android Notification access lets X-Tracker process new incoming notifications from your selected sources. It does not read your SMS inbox or import old message history. Only transaction details matching your filters are sent to your account; the original notification body is not retained. You can turn tracking off at any time.',
         buttons: [
           { text: 'Not now', role: 'cancel' },
           { text: 'Continue', role: 'confirm' },
@@ -206,10 +208,13 @@ export class MorePage implements OnInit, OnDestroy {
       const { role } = await consent.onDidDismiss();
       if (role !== 'confirm') return;
 
-      const notificationPermission = await this.androidSms.requestReviewNotificationPermission();
+      if (!currentStatus.accessEnabled) {
+        await this.androidSms.openNotificationAccessSettings();
+      }
 
       const rules = await firstValueFrom(this.shortcut.getRules());
       const token = await firstValueFrom(this.shortcut.refreshAndroidToken());
+      newTokenCreated = true;
       await this.androidSms.saveNotificationTrackingConfig({
         token: token.token,
         endpoint: this.shortcut.ingestEndpoint,
@@ -219,15 +224,22 @@ export class MorePage implements OnInit, OnDestroy {
       });
       this.notificationRules = rules;
       await this.loadAndroidNotificationTracking();
-      await this.androidSms.openNotificationAccessSettings();
-      await this.showToast(notificationPermission.granted === false
-        ? 'Enable Notification access in Settings. Review reminders also need Android notification permission.'
-        : 'Enable X-Tracker in Android Notification access to finish setup.');
+      await this.showToast(currentStatus.accessEnabled
+        ? 'Automatic tracking is configured.'
+        : 'Enable X-Tracker in Android Notification access, then return to X-Tracker.');
     } catch (error) {
       console.error('Unable to enable Android notification tracking', error);
-      await this.androidSms.clearNotificationTrackingConfig().catch(() => undefined);
-      this.shortcut.revokeAndroidToken().subscribe({ error: () => undefined });
-      await this.showToast('Could not set up automatic tracking. Check your connection and try again.');
+      if (newTokenCreated) {
+        await this.androidSms.clearNotificationTrackingConfig().catch(() => undefined);
+        this.shortcut.revokeAndroidToken().subscribe({ error: () => undefined });
+      }
+      const reason = this.describeSetupError(error);
+      this.showToast(
+        reason
+          ? `Could not set up automatic tracking: ${reason}`
+          : 'Automatic tracking setup failed. Please retry; if it continues, contact support.',
+        4500
+      );
     } finally {
       this.notificationTrackingBusy = false;
     }
@@ -392,6 +404,35 @@ export class MorePage implements OnInit, OnDestroy {
     }
   }
 
+  private async loadInstalledAppVersion(): Promise<void> {
+    if (!this.platform.isNativeApp) return;
+    try {
+      const info = await App.getInfo();
+      this.appVersion = info.version;
+    } catch (error) {
+      console.warn('Unable to read installed app version', error);
+      this.appVersion = 'Unavailable';
+    }
+  }
+
+  private describeSetupError(error: unknown): string | null {
+    if (typeof error === 'string') return error.trim() || null;
+    if (error instanceof Error) return error.message.trim() || null;
+    if (!error || typeof error !== 'object') return null;
+
+    const candidate = error as { message?: unknown; error?: unknown };
+    if (typeof candidate.message === 'string' && candidate.message.trim()) {
+      return candidate.message.trim();
+    }
+    if (typeof candidate.error === 'string' && candidate.error.trim()) {
+      return candidate.error.trim();
+    }
+    if (candidate.error instanceof Error && candidate.error.message.trim()) {
+      return candidate.error.message.trim();
+    }
+    return null;
+  }
+
   async installOrUpdateAndroid(): Promise<void> {
     if (!this.appRelease) {
       await this.loadAndroidRelease();
@@ -488,5 +529,5 @@ export class MorePage implements OnInit, OnDestroy {
   }
 
   private download(content: string, filename: string, type: string): void { const blob = new Blob([content], { type }); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url); }
-  private showToast(message: string): void { this.toast.create({ message, duration: 1800, position: 'bottom' }).then(toast => toast.present()); }
+  private showToast(message: string, duration = 1800): void { this.toast.create({ message, duration, position: 'bottom' }).then(toast => toast.present()); }
 }

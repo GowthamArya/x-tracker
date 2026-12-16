@@ -118,7 +118,23 @@ npm ci
 npm run cap:sync:android
 ```
 
-Open or run Android:
+For free device testing, install Android SDK Platform 36 and create an emulator in Android Studio → Device Manager (a Pixel image is fine). Start the emulator, then from the repository root run:
+
+```bash
+npm --prefix client run android:run
+```
+
+This builds the web app, syncs Capacitor, installs the debug app, and launches it on the running emulator or USB-connected Android device. The native development build uses the hosted API, so use a test account while exercising transactions. To debug native Java/Kotlin code, open `client/android` in Android Studio and use the `app` run configuration.
+
+To build a debug APK from the repository root:
+
+```bash
+npm --prefix client run apk:debug
+```
+
+The APK is written to `client/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Open or run from the command line:
 
 ```bash
 npm run cap:open:android

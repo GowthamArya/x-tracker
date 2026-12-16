@@ -39,4 +39,8 @@ export class TripsService {
   getBalances(tripId: number): Observable<TripBalancesSummary> {
     return this.http.get<TripBalancesSummary>(`${this.apiUrl}/${tripId}/balances`, { withCredentials: true });
   }
+
+  updateStatus(tripId: number, isActive: boolean): Observable<Trip> {
+    return this.http.patch<Trip>(`${this.apiUrl}/${tripId}/status`, { isActive }, { withCredentials: true });
+  }
 }

@@ -52,6 +52,23 @@
 
   <div class="page-container">
 
+    <!-- TRIP STATUS BANNER -->
+    @if (trip) {
+      <div class="trip-status-banner" [class.completed]="trip.isActive === false">
+        <div>
+          <span>{{ trip.isActive === false ? 'Completed trip' : 'Active trip' }}</span>
+          @if (trip.isActive === false) { <small>This trip is archived and no new expenses should be added.</small> }
+          @else if (debts.length === 0) { <small>All balances are settled.</small> }
+          @else { <small>{{ debts.length }} outstanding {{ debts.length === 1 ? 'balance' : 'balances' }}.</small> }
+        </div>
+        @if (isOrganizer && debts.length === 0 && trip.isActive !== false) {
+          <ion-button size="small" fill="solid" color="danger" shape="round" (click)="markTripCompleted()">Complete</ion-button>
+        } @else if (isOrganizer && trip.isActive === false) {
+          <ion-button size="small" fill="outline" shape="round" (click)="reactivateTrip()">Reactivate</ion-button>
+        }
+      </div>
+    }
+
     <!-- EXPENSES -->
     @if (activeSegment === 'expenses') {
       <div class="expenses-tab">
@@ -312,6 +329,13 @@
               <p>
                 Everyone in this trip is completely settled up!
               </p>
+
+              @if (isOrganizer && trip?.isActive !== false) {
+                <ion-button fill="solid" color="danger" shape="round" (click)="markTripCompleted()">
+                  <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+                  Mark trip completed
+                </ion-button>
+              }
 
             </div>
           }

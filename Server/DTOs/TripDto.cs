@@ -23,4 +23,11 @@ public class TripDto
     public decimal TotalPaid { get; set; }
 
     public decimal YourShare { get; set; }
+
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class TripStatusRequestDto
+{
+    public bool IsActive { get; set; }
 }

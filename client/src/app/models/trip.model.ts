@@ -11,4 +11,5 @@ export interface Trip {
   // optional UI helpers
   totalPaid?: number;
   yourShare?: number;
+  isActive: boolean;
 }

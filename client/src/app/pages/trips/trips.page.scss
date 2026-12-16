@@ -330,3 +330,31 @@
     }
   }
 }
+
+/* Trip status filter */
+.trip-status-filter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--ion-card-background, #fff);
+  border: 1px solid var(--ion-color-step-150, #e8eaef);
+
+  button {
+    min-height: 42px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--app-muted-color);
+    font-weight: 700;
+    cursor: pointer;
+
+    &.active {
+      background: var(--app-primary-color, #a95860);
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(var(--app-primary-rgb), .22);
+    }
+  }
+}

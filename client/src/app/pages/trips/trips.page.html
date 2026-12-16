@@ -76,6 +76,13 @@
       </ion-searchbar>
     </div>
 
+    <!-- Trip Status Filter -->
+    <div class="trip-status-filter" role="group" aria-label="Filter trips by status">
+      <button type="button" [class.active]="statusFilter === 'all'" (click)="setStatusFilter('all')">All</button>
+      <button type="button" [class.active]="statusFilter === 'active'" (click)="setStatusFilter('active')">Active</button>
+      <button type="button" [class.active]="statusFilter === 'completed'" (click)="setStatusFilter('completed')">Completed</button>
+    </div>
+
     <!-- Empty State -->
     @if (filteredTrips.length === 0) {
       <div class="empty-state-card">
@@ -111,8 +118,8 @@
               <div class="trip-title-area">
                 <div class="title-row">
                   <h3>{{ trip.name }}</h3>
-                  <ion-badge color="primary" class="splitwise-badge">
-                    Splitwise Active
+                  <ion-badge [color]="trip.isActive === false ? 'medium' : 'primary'" class="splitwise-badge">
+                    {{ trip.isActive === false ? 'Completed' : 'Active' }}
                   </ion-badge>
                 </div>
                 @if (trip.description) {

@@ -59,26 +59,53 @@
       <div class="summary-card expense-card"><span class="label">Expenses</span><strong>₹{{ totalExpenses |
           number:'1.0-0' }}</strong><span class="summary-note">Money out</span></div>
     </section>
-    @if (goldPrice) {
-      <section class="gold-panel app-card" aria-label="Hyderabad gold rate estimate">
-        <div class="gold-heading">
-          <div><span class="eyebrow">HYDERABAD · GOODRETURNS</span><h2>Gold rate</h2></div>
-          <small>Updated {{ goldPrice.updatedAt }}</small>
+    <section class="gold-panel app-card" aria-label="Hyderabad metal rates">
+      <div class="gold-heading">
+        <div><span class="eyebrow">HYDERABAD · METAL RATES</span><h2>Gold & Silver</h2></div>
+        @if (goldPrice) { <small>Updated {{ goldPrice.updatedAt }}</small> }
+      </div>
+
+      @if (goldPriceLoading) {
+        <p class="gold-empty">Loading live metal rates…</p>
+      } @else if (goldPriceError) {
+        <p class="gold-empty" role="status">{{ goldPriceError }}</p>
+      } @else if (goldPrice) {
+        <div class="metal-switch" role="group" aria-label="Choose metal">
+          <button type="button" [class.active]="selectedMetal === 'gold'" (click)="setSelectedMetal('gold')">Gold</button>
+          <button type="button" [class.active]="selectedMetal === 'silver'" (click)="setSelectedMetal('silver')">Silver</button>
         </div>
-        <div class="gold-prices">
-          <div><span>22K · per gram</span><strong>₹{{ goldPrice.price22K | number:'1.0-0' }}</strong><small>₹{{ goldPrice.price22K * 10 | number:'1.0-0' }} / 10g</small></div>
-          <div><span>24K · per gram</span><strong>₹{{ goldPrice.price24K | number:'1.0-0' }}</strong><small>₹{{ goldPrice.price24K * 10 | number:'1.0-0' }} / 10g</small></div>
-        </div>
-        <p class="gold-18k">18K: ₹{{ goldPrice.price18K | number:'1.0-0' }} / g</p>
-        <div class="gold-history-heading"><strong>30-day 24K trend</strong><span>{{ goldPrice.history.length }} daily quotes</span></div>
-        @if (goldPrice.history.length > 1) {
-          <app-gold-history-chart [points]="goldPrice.history"></app-gold-history-chart>
+
+        @if (selectedMetal === 'gold') {
+          <div class="gold-prices">
+            <div><span>22K · per gram</span><strong>₹{{ goldPrice.price22K | number:'1.0-0' }}</strong><small>₹{{ goldPrice.price22K * 10 | number:'1.0-0' }} / 10g</small></div>
+            <div><span>24K · per gram</span><strong>₹{{ goldPrice.price24K | number:'1.0-0' }}</strong><small>₹{{ goldPrice.price24K * 10 | number:'1.0-0' }} / 10g</small></div>
+          </div>
+          <p class="gold-18k">18K: ₹{{ goldPrice.price18K | number:'1.0-0' }} / g</p>
         } @else {
-          <p class="gold-empty">History starts today; new daily rates will appear here over the next month.</p>
+          <div class="gold-prices silver-prices">
+            @if (goldPrice.priceSilverPerGram > 0) {
+              <div><span>Silver · per gram</span><strong>₹{{ goldPrice.priceSilverPerGram | number:'1.0-2' }}</strong><small>₹{{ goldPrice.priceSilverPerGram * 1000 | number:'1.0-0' }} / kg</small></div>
+            } @else {
+              <div><span>Silver · Hyderabad</span><strong>Unavailable</strong><small>Live silver quote could not be loaded</small></div>
+            }
+          </div>
         }
-        <p class="gold-disclaimer">Published Hyderabad rates from Goodreturns. Confirm the final rate with your jeweller. <a href="https://www.goodreturns.in/gold-rates/hyderabad.html" target="_blank" rel="noopener noreferrer">View source</a></p>
-      </section>
-    }
+
+        <div class="gold-history-heading">
+          <strong>{{ selectedMetal === 'gold' ? '24K gold trend' : 'Silver trend' }}</strong>
+          <div class="range-switch" role="group" aria-label="Choose chart range">
+            <button type="button" [class.active]="selectedMetalRange === 'week'" (click)="setSelectedMetalRange('week')">Week</button>
+            <button type="button" [class.active]="selectedMetalRange === 'month'" (click)="setSelectedMetalRange('month')">Month</button>
+          </div>
+        </div>
+        @if (metalHistory.length > 1) {
+          <app-gold-history-chart [points]="metalHistory" [metal]="selectedMetal"></app-gold-history-chart>
+        } @else {
+          <p class="gold-empty">History starts today; new daily rates will appear here as quotes are collected.</p>
+        }
+        <p class="gold-disclaimer">Published Hyderabad rates. Confirm the final rate with your jeweller.</p>
+      }
+    </section>
     <section class="quick-actions" aria-label="Quick actions"><ion-button class="primary-action"
         routerLink="/tabs/add-transaction"><ion-icon name="add-outline" slot="start"></ion-icon>Add
         transaction</ion-button><ion-button fill="outline" routerLink="/tabs/trips/create"><ion-icon

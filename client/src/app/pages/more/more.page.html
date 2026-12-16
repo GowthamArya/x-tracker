@@ -98,7 +98,7 @@
         <section class="shortcut-card app-card" aria-labelledby="android-tracking-title">
           <span class="eyebrow">ANDROID NOTIFICATION ACCESS</span>
           <h2 id="android-tracking-title">Track transaction alerts automatically</h2>
-          <p>After you enable Android Notification access, X-Tracker checks notifications on this device. Only alerts that look like transactions and match your selected sources and filters are sent to your account. Each tracked expense can notify you to review its inferred type and category.</p>
+          <p>Android Notification access lets X-Tracker process new incoming SMS, bank, and payment notifications that match your filters. It does not read your SMS inbox or import old message history. Matching transaction details are sent to your account for review.</p>
 
           <div class="shortcut-status">
             @if (notificationTrackingStatus.configured && !notificationTokenExpired && notificationTrackingStatus.accessEnabled) {
@@ -144,7 +144,7 @@
               Manage Android notification access
             </ion-button>
           }
-          <small>Notification access can expose other apps’ notifications to Android services. X-Tracker filters on-device; the notification body is not stored with your transaction. You can also revoke access in Android Settings.</small>
+          <small>Notification access can expose other apps’ notifications to Android services. X-Tracker filters on-device; the notification body is not stored with your transaction. You can revoke access in Android Settings. If Android blocks access for a sideloaded app, open Settings → Apps → X-Tracker → Allow restricted settings, then enable X-Tracker under Notification access. This is notification access, not SMS inbox permission.</small>
         </section>
       }
       <ion-item button detail="true" (click)="openNotifications()"><ion-icon name="notifications-outline"
@@ -249,7 +249,7 @@
     </nav>
     <ion-button expand="block" (click)="logout()"><ion-icon name="log-out-outline" slot="start"></ion-icon>Sign
       out</ion-button>
-    <div class="app-version">X-Tracker · v1.0.0</div>
+    <div class="app-version">X-Tracker · v{{ appVersion }}</div>
     <ion-modal [isOpen]="notificationsOpen" (didDismiss)="notificationsOpen = false"><ng-template><ion-header
           class="app-header"><ion-toolbar><ion-title>Notifications</ion-title><ion-buttons slot="end"><ion-button
                 (click)="notificationsOpen = false">Done</ion-button></ion-buttons></ion-toolbar></ion-header><ion-content><ion-list><ion-item

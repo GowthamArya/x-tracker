@@ -23,7 +23,7 @@ import { PageRefresherComponent } from '../../components/page-refresher/page-ref
 import { AppRelease, AppReleaseCheck } from '../../services/app-release.service';
 import { AppUpdateService } from '../../services/app-update.service';
 import { PlatformService } from '../../services/platform.service';
-import { GoldPrice, GoldPriceService } from '../../services/gold-price.service';
+import { GoldPrice, GoldPriceService, GoldRatePoint } from '../../services/gold-price.service';
 import { Subscription, interval } from 'rxjs';
 import { GoldHistoryChartComponent } from './gold-history-chart.component';
 
@@ -60,6 +60,10 @@ export class DashboardPage implements OnDestroy {
   appInstallLoading = false;
   appInstallMessage = '';
   goldPrice: GoldPrice | null = null;
+  goldPriceLoading = false;
+  goldPriceError = '';
+  selectedMetal: 'gold' | 'silver' = 'gold';
+  selectedMetalRange: 'week' | 'month' = 'week';
   private goldPriceSubscription?: Subscription;
   constructor(
     private readonly dashboardService: DashboardService,
@@ -83,10 +87,30 @@ export class DashboardPage implements OnDestroy {
 
   ngOnDestroy(): void { this.goldPriceSubscription?.unsubscribe(); }
 
+  setSelectedMetal(metal: 'gold' | 'silver'): void { this.selectedMetal = metal; }
+  setSelectedMetalRange(range: 'week' | 'month'): void { this.selectedMetalRange = range; }
+
+  get metalHistory(): GoldRatePoint[] {
+    if (!this.goldPrice) return [];
+    return this.selectedMetalRange === 'week'
+      ? this.goldPrice.history.slice(-7)
+      : this.goldPrice.history;
+  }
+
   private loadGoldPrice(): void {
+    this.goldPriceLoading = true;
     this.gold.getSpotPrice().subscribe({
-      next: price => this.goldPrice = price,
-      error: error => console.warn('Live gold price is temporarily unavailable.', error),
+      next: price => {
+        this.goldPrice = price;
+        this.goldPriceError = '';
+        this.goldPriceLoading = false;
+      },
+      error: error => {
+        this.goldPrice = null;
+        this.goldPriceError = 'Live metal rates are temporarily unavailable.';
+        this.goldPriceLoading = false;
+        console.warn('Live gold price is temporarily unavailable.', error);
+      },
     });
   }
 

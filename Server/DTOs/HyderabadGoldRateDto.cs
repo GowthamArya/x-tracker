@@ -6,6 +6,7 @@ public sealed class HyderabadGoldRateDto
     public decimal Price18K { get; set; }
     public decimal Price22K { get; set; }
     public decimal Price24K { get; set; }
+    public decimal PriceSilverPerGram { get; set; }
     public List<HyderabadGoldRatePointDto> History { get; set; } = [];
 }
 
@@ -13,4 +14,5 @@ public sealed class HyderabadGoldRatePointDto
 {
     public string Date { get; set; } = string.Empty;
     public decimal Price24K { get; set; }
+    public decimal? PriceSilverPerKg { get; set; }
 }

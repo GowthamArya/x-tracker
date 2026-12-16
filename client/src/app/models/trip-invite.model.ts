@@ -7,4 +7,5 @@ export interface TripInvite {
   isActive: boolean;
   tripName?: string | null;
   isCurrentUserMember?: boolean;
+  guestOptions?: Array<{ id: number; name: string; email?: string | null }>;
 }

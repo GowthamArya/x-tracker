@@ -10,6 +10,7 @@ import { GoldRatePoint } from '../../services/gold-price.service';
 })
 export class GoldHistoryChartComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() points: GoldRatePoint[] = [];
+  @Input() metal: 'gold' | 'silver' = 'gold';
   @ViewChild('canvas') canvas!: ElementRef<HTMLCanvasElement>;
   private chart?: Chart<'line'>;
 
@@ -30,8 +31,10 @@ export class GoldHistoryChartComponent implements AfterViewInit, OnChanges, OnDe
           return new Date(year, month - 1, day).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
         }),
         datasets: [{
-          label: '24K per gram',
-          data: this.points.map(point => point.price24K),
+          label: this.metal === 'gold' ? '24K per gram' : 'Silver per kg',
+          data: this.points.map(point => this.metal === 'gold'
+            ? point.price24K
+            : (point.priceSilverPerKg ?? 0)),
           borderColor: color,
           backgroundColor: color + '20',
           fill: true,
@@ -46,7 +49,7 @@ export class GoldHistoryChartComponent implements AfterViewInit, OnChanges, OnDe
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: { callbacks: { label: item => rupees.format(Number(item.raw)) + ' / g' } },
+          tooltip: { callbacks: { label: item => rupees.format(Number(item.raw)) + (this.metal === 'gold' ? ' / g' : ' / kg') } },
         },
         scales: {
           x: { grid: { display: false }, ticks: { maxTicksLimit: 6, maxRotation: 0 } },

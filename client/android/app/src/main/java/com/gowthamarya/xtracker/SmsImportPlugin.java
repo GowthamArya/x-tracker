@@ -15,7 +15,12 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 
-@CapacitorPlugin(name = "SmsImport")
+@CapacitorPlugin(
+    name = "SmsImport",
+    permissions = {
+        @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notificationPrompt")
+    }
+)
 public class SmsImportPlugin extends Plugin {
     private static final String PREFERENCES = "notification_tracking";
 
@@ -40,11 +45,12 @@ public class SmsImportPlugin extends Plugin {
         call.resolve(result);
     }
 
-    @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notificationPrompt")
     @PluginMethod
     public void requestReviewNotificationPermission(PluginCall call) {
         if (Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            call.resolve();
+            JSObject result = new JSObject();
+            result.put("granted", true);
+            call.resolve(result);
             return;
         }
         requestPermissionForAlias("notificationPrompt", call, "reviewNotificationPermissionResult");

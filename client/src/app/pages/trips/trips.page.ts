@@ -69,6 +69,7 @@ export class TripsPage implements OnInit {
   trips: Trip[] = [];
   filteredTrips: Trip[] = [];
   searchQuery = '';
+  statusFilter: 'all' | 'active' | 'completed' = 'active';
   loading = false;
   totalExpensesCount = 0;
   totalMembersCount = 0;
@@ -127,13 +128,15 @@ export class TripsPage implements OnInit {
 
   applyFilter(): void {
     const q = this.searchQuery.toLowerCase().trim();
-    if (!q) {
-      this.filteredTrips = [...this.trips];
-    } else {
-      this.filteredTrips = this.trips.filter(
-        t => t.name.toLowerCase().includes(q) || (t.description && t.description.toLowerCase().includes(q))
-      );
-    }
+    this.filteredTrips = this.trips.filter(trip => {
+      const matchesStatus = this.statusFilter === 'all'
+        || (this.statusFilter === 'active' && trip.isActive !== false)
+        || (this.statusFilter === 'completed' && trip.isActive === false);
+      const matchesSearch = !q
+        || trip.name.toLowerCase().includes(q)
+        || (trip.description?.toLowerCase().includes(q) ?? false);
+      return matchesStatus && matchesSearch;
+    });
   }
 
   private calculateStats(): void {
@@ -218,5 +221,10 @@ export class TripsPage implements OnInit {
       'linear-gradient(135deg, #a65a67 0%, #cf7b7b 100%)'
     ];
     return gradients[index % gradients.length];
+  }
+
+  setStatusFilter(filter: 'all' | 'active' | 'completed'): void {
+    this.statusFilter = filter;
+    this.applyFilter();
   }
 }

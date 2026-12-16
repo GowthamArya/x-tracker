@@ -6,12 +6,13 @@ import { CommonModule } from '@angular/common';
 import { IonBackButton, IonButtons, IonContent, IonButton, IonHeader, IonIcon, IonLabel, IonSpinner, IonTitle, IonToolbar, IonList, IonItem } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { airplaneOutline, arrowForwardOutline, peopleOutline, shieldCheckmarkOutline } from 'ionicons/icons';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-join-trip',
   templateUrl: './join-trip.page.html',
   styleUrls: ['./join-trip.page.scss'],
-  imports: [CommonModule, IonContent, IonButton, IonSpinner, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonIcon]
+  imports: [CommonModule, FormsModule, IonContent, IonButton, IonSpinner, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonIcon]
 })
 export class JoinTripPage implements OnInit {
   token = '';
@@ -20,6 +21,7 @@ export class JoinTripPage implements OnInit {
   error = '';
   isLoggedIn = false;
   joining = false;
+  selectedGuestMemberId: number | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -71,7 +73,7 @@ export class JoinTripPage implements OnInit {
   join(): void {
     this.joining = true;
     this.error = '';
-    this.invites.joinInvite(this.token).subscribe({
+    this.invites.joinInvite(this.token, this.selectedGuestMemberId ?? undefined).subscribe({
       next: () => this.router.navigate([`/tabs/trips/${this.invite.tripId}`]),
       error: (e) => {
         console.error(e);
