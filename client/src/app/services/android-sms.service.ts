@@ -4,6 +4,8 @@ import { ShortcutMatchRule } from './shortcut.service';
 
 interface SmsImportPlugin {
   consumeSharedMessage(): Promise<{ text: string | null }>;
+  consumePendingTransactionEdit(): Promise<{ transactionId: number | null }>;
+  requestReviewNotificationPermission(): Promise<{ granted?: boolean }>;
   getNotificationTrackingStatus(): Promise<AndroidNotificationTrackingStatus>;
   openNotificationAccessSettings(): Promise<void>;
   saveNotificationTrackingConfig(config: AndroidNotificationTrackingConfig): Promise<void>;
@@ -41,6 +43,14 @@ export class AndroidSmsService {
 
   getNotificationTrackingStatus(): Promise<AndroidNotificationTrackingStatus> {
     return SmsImport.getNotificationTrackingStatus();
+  }
+
+  consumePendingTransactionEdit(): Promise<{ transactionId: number | null }> {
+    return SmsImport.consumePendingTransactionEdit();
+  }
+
+  requestReviewNotificationPermission(): Promise<{ granted?: boolean }> {
+    return SmsImport.requestReviewNotificationPermission();
   }
 
   openNotificationAccessSettings(): Promise<void> {

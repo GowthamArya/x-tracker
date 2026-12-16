@@ -315,6 +315,10 @@ export class TransactionsPage implements OnInit {
     );
   }
 
+  viewTransaction(transaction: Transaction): void {
+    void this.router.navigate(['/tabs/transactions', transaction.id]);
+  }
+
 
   /**
    * Open delete confirmation

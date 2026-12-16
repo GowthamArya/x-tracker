@@ -3,6 +3,9 @@ package com.gowthamarya.xtracker;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.JSArray;
@@ -10,7 +13,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import org.json.JSONException;
+import com.getcapacitor.annotation.Permission;
 
 @CapacitorPlugin(name = "SmsImport")
 public class SmsImportPlugin extends Plugin {
@@ -24,6 +27,33 @@ public class SmsImportPlugin extends Plugin {
 
         JSObject result = new JSObject();
         result.put("text", message);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void consumePendingTransactionEdit(PluginCall call) {
+        SharedPreferences preferences = getContext().getSharedPreferences("sms_import", Context.MODE_PRIVATE);
+        long transactionId = preferences.getLong("pending_transaction_edit", 0L);
+        preferences.edit().remove("pending_transaction_edit").apply();
+        JSObject result = new JSObject();
+        result.put("transactionId", transactionId > 0 ? transactionId : null);
+        call.resolve(result);
+    }
+
+    @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notificationPrompt")
+    @PluginMethod
+    public void requestReviewNotificationPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            call.resolve();
+            return;
+        }
+        requestPermissionForAlias("notificationPrompt", call, "reviewNotificationPermissionResult");
+    }
+
+    @com.getcapacitor.annotation.PermissionCallback
+    private void reviewNotificationPermissionResult(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("granted", Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
         call.resolve(result);
     }
 

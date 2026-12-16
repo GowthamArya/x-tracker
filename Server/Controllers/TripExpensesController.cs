@@ -13,11 +13,13 @@ public class ExpensesController : BaseController
 {
     private readonly XTrackerDbContext _context;
     private readonly AppCache _cache;
+    private readonly IEmailService _emailService;
 
-    public ExpensesController(XTrackerDbContext context, AppCache cache)
+    public ExpensesController(XTrackerDbContext context, AppCache cache, IEmailService emailService)
     {
         _context = context;
         _cache = cache;
+        _emailService = emailService;
     }
 
     // GET: api/trips/{tripId}/expenses
@@ -190,6 +192,9 @@ public class ExpensesController : BaseController
 
         await _context.SaveChangesAsync();
 
+        _cache.InvalidateUser(currentUserId);
+        await SendExpenseNotificationsAsync(tripId, expense.Id);
+
         return CreatedAtAction(nameof(GetExpenses), new { tripId = tripId }, new TripExpenseDto
         {
             Id = expense.Id,
@@ -287,6 +292,8 @@ public class ExpensesController : BaseController
 
         await _context.SaveChangesAsync();
 
+        _cache.InvalidateUser(currentUserId);
+
         return Ok(new TripExpenseDto
         {
             Id = expense.Id,
@@ -329,6 +336,69 @@ public class ExpensesController : BaseController
 
         await _context.SaveChangesAsync();
 
+        _cache.InvalidateUser(currentUserId);
+
         return NoContent();
+    }
+
+    private async Task SendExpenseNotificationsAsync(int tripId, int expenseId)
+    {
+        var expense = await _context.TripExpenses
+            .AsNoTracking()
+            .Where(item => item.Id == expenseId && item.TripId == tripId)
+            .Select(item => new
+            {
+                TripName = item.Trip.Name,
+                item.Description,
+                item.Amount,
+                item.ExpenseDate,
+                PaidBy = item.PaidBy.Name,
+                Participants = item.Participants.Select(participant => new
+                {
+                    participant.TripMember.Name,
+                    participant.ShareAmount
+                }).ToList()
+            })
+            .FirstOrDefaultAsync();
+        if (expense is null) return;
+
+        var shareAmounts = CalculateShares(expense.Amount, expense.Participants
+            .Select(participant => (participant.Name, participant.ShareAmount)).ToList());
+        var recipients = await (from member in _context.TripMembers
+                                join user in _context.Users on member.UserId equals user.Id into memberUsers
+                                from user in memberUsers.DefaultIfEmpty()
+                                where member.TripId == tripId
+                                select member.Email ?? user!.Email)
+            .Where(email => email != null && email != string.Empty)
+            .Distinct()
+            .ToListAsync();
+
+        await Task.WhenAll(recipients.Select(recipient =>
+            _emailService.SendTripExpenseNotificationAsync(
+                recipient!, expense.TripName, expense.Description, expense.Amount, expense.ExpenseDate,
+                expense.PaidBy, shareAmounts)));
+    }
+
+    private static IReadOnlyList<(string MemberName, decimal ShareAmount)> CalculateShares(
+        decimal total,
+        IReadOnlyList<(string Name, decimal? Share)> participants)
+    {
+        if (participants.Count == 0) return Array.Empty<(string, decimal)>();
+        var equalCount = participants.Count(participant => !participant.Share.HasValue);
+        var remainingEqual = Math.Max(0m, total - participants.Sum(participant => participant.Share ?? 0m));
+        var equalShare = equalCount == 0 ? 0m : Math.Floor(remainingEqual / equalCount * 100m) / 100m;
+        var remainingEqualCount = equalCount;
+        var shares = new List<(string MemberName, decimal ShareAmount)>();
+        foreach (var (name, explicitShare) in participants)
+        {
+            var share = explicitShare ?? (remainingEqualCount == 1 ? remainingEqual : equalShare);
+            if (!explicitShare.HasValue)
+            {
+                remainingEqual -= share;
+                remainingEqualCount--;
+            }
+            shares.Add((name, share));
+        }
+        return shares;
     }
 }

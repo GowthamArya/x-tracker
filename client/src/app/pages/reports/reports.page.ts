@@ -209,8 +209,7 @@ export class ReportsPage {
   }
   get trend(): ReportBucket[] {
     if (!this.summary) return [];
-
-    return this.summary.dailyTotals;
+    return this.chartPeriod === 'week' ? this.summary.dailyTotals : this.summary.weeklyTotals;
   }
 
   get trendRows(): ReportBucket[] {
@@ -227,7 +226,7 @@ export class ReportsPage {
   }
 
   get trendDescription(): string {
-    return 'Daily income and spending';
+    return this.chartPeriod === 'week' ? 'Daily income and spending' : 'Weekly income and spending';
   }
 
   get maxTrend(): number {
@@ -254,10 +253,13 @@ export class ReportsPage {
 
     const end = new Date(start);
     end.setDate(end.getDate() + 6);
-    return `${start.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short'
-    })} – ${end.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
+    const first = new Date(`${this.summary?.from ?? ''}T00:00:00`);
+    const index = this.trendRows.findIndex(row => row.date.slice(0, 10) === value) + 1;
+    const rangeStart = start < first ? first : start;
+    const last = new Date(`${this.summary?.to ?? ''}T00:00:00`);
+    const rangeEnd = end > last ? last : end;
+    const dateRange = `${rangeStart.getDate()}–${rangeEnd.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
+    return `Week ${index}: ${dateRange}`;
   }
 
   formatAmount(amount: number): string {

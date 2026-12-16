@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
@@ -17,12 +17,14 @@ import { AndroidNotificationTrackingStatus, AndroidSmsService } from '../../serv
 import { environment } from '../../../environments/environment';
 import { AppRelease, AppReleaseCheck } from '../../services/app-release.service';
 import { AppUpdateService } from '../../services/app-update.service';
+import { App } from '@capacitor/app';
+import { PluginListenerHandle } from '@capacitor/core';
 
 
 import { ActivatedRoute } from '@angular/router';
 
 @Component({ selector: 'app-more', templateUrl: './more.page.html', styleUrls: ['./more.page.scss'], standalone: true, imports: [CommonModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonBackButton, IonList, IonListHeader, IonItem, IonLabel, IonIcon, IonToggle, IonSelect, IonSelectOption, IonButton, IonCheckbox, RouterLink, IonModal, PageRefresherComponent] })
-export class MorePage implements OnInit {
+export class MorePage implements OnInit, OnDestroy {
   user: CurrentUser | null = null;
   darkMode = false;
   currency = '₹';
@@ -58,6 +60,7 @@ export class MorePage implements OnInit {
   appReleaseLoading = false;
   appInstallLoading = false;
   refreshingAppFiles = false;
+  private appStateListener?: PluginListenerHandle;
 
   constructor(
     private readonly auth: AuthService, 
@@ -106,6 +109,15 @@ export class MorePage implements OnInit {
       try { this.notifications = JSON.parse(saved); } catch { /* reset invalid local data */ }
     }
     if (this.isIosShortcutSection) this.loadShortcutTokenStatus();
+    if (this.platform.isAndroidApp) {
+      void App.addListener('appStateChange', state => {
+        if (state.isActive) void this.loadAndroidNotificationTracking();
+      }).then(listener => this.appStateListener = listener);
+    }
+  }
+
+  ngOnDestroy(): void {
+    void this.appStateListener?.remove();
   }
 
   ionViewWillEnter(): void {
@@ -167,12 +179,15 @@ export class MorePage implements OnInit {
       const currentStatus = await this.androidSms.getNotificationTrackingStatus();
       this.notificationTrackingStatus = currentStatus;
       if (currentStatus.configured && currentStatus.expiresAt > Date.now()) {
+        const notificationPermission = await this.androidSms.requestReviewNotificationPermission();
         const rules = await firstValueFrom(this.shortcut.getRules());
         this.notificationRules = rules;
         await this.androidSms.updateNotificationTrackingRules(rules);
         if (!currentStatus.accessEnabled) {
           await this.androidSms.openNotificationAccessSettings();
           await this.showToast('Enable X-Tracker in Android Notification access to finish setup.');
+        } else if (notificationPermission.granted === false) {
+          await this.showToast('Tracking is on. Allow notifications in Android app settings to receive category and type review prompts.');
         } else {
           await this.showToast('Automatic notification tracking is on.');
         }
@@ -191,6 +206,8 @@ export class MorePage implements OnInit {
       const { role } = await consent.onDidDismiss();
       if (role !== 'confirm') return;
 
+      const notificationPermission = await this.androidSms.requestReviewNotificationPermission();
+
       const rules = await firstValueFrom(this.shortcut.getRules());
       const token = await firstValueFrom(this.shortcut.refreshAndroidToken());
       await this.androidSms.saveNotificationTrackingConfig({
@@ -203,7 +220,9 @@ export class MorePage implements OnInit {
       this.notificationRules = rules;
       await this.loadAndroidNotificationTracking();
       await this.androidSms.openNotificationAccessSettings();
-      await this.showToast('Enable X-Tracker in Android Notification access to finish setup.');
+      await this.showToast(notificationPermission.granted === false
+        ? 'Enable Notification access in Settings. Review reminders also need Android notification permission.'
+        : 'Enable X-Tracker in Android Notification access to finish setup.');
     } catch (error) {
       console.error('Unable to enable Android notification tracking', error);
       await this.androidSms.clearNotificationTrackingConfig().catch(() => undefined);

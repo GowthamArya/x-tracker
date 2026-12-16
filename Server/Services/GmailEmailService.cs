@@ -39,7 +39,7 @@ public sealed class GmailEmailService : IEmailService
 
         var publicUrl = (_configuration["XTracker:PublicUrl"] ?? "https://x-tracker.runasp.net")
             .TrimEnd('/');
-        var transactionsUrl = WebUtility.HtmlEncode($"{publicUrl}/transactions");
+        var transactionUrl = WebUtility.HtmlEncode($"{publicUrl}/tabs/transactions/{transaction.Id}");
         var subject = $"X-Tracker: {transaction.Type} recorded";
         var title = WebUtility.HtmlEncode(transaction.Title);
         var type = WebUtility.HtmlEncode(transaction.Type);
@@ -56,7 +56,7 @@ public sealed class GmailEmailService : IEmailService
             Source: {sourceText}
             Date: {timestamp}
 
-            View your transactions: {publicUrl}/transactions
+            View this transaction: {publicUrl}/tabs/transactions/{transaction.Id}
             """;
         var html = $$"""
             <!doctype html>
@@ -128,7 +128,7 @@ public sealed class GmailEmailService : IEmailService
                           <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                             <tr>
                               <td align="center" style="border-radius:10px;background-color:#3157d5;">
-                                <a href="{{transactionsUrl}}" style="display:inline-block;padding:13px 18px;border:1px solid #3157d5;border-radius:10px;color:#ffffff;font-size:13px;font-weight:bold;text-decoration:none;">View transactions&nbsp; &#8594;</a>
+                                <a href="{{transactionUrl}}" style="display:inline-block;padding:13px 18px;border:1px solid #3157d5;border-radius:10px;color:#ffffff;font-size:13px;font-weight:bold;text-decoration:none;">View transaction&nbsp; &#8594;</a>
                               </td>
                             </tr>
                           </table>
@@ -176,4 +176,80 @@ public sealed class GmailEmailService : IEmailService
             _logger.LogWarning(exception, "Transaction confirmation email could not be sent for transaction {TransactionId}.", transaction.Id);
         }
     }
+
+      public async Task SendTripExpenseNotificationAsync(
+        string recipient,
+        string tripName,
+        string description,
+        decimal amount,
+        DateTime expenseDate,
+        string paidByMemberName,
+        IReadOnlyList<(string MemberName, decimal ShareAmount)> shares,
+        CancellationToken cancellationToken = default)
+      {
+        if (!TryCreateSmtpClient(out var client, out var fromAddress)) return;
+        using (client)
+        {
+          var safeTrip = WebUtility.HtmlEncode(tripName);
+          var safeDescription = WebUtility.HtmlEncode(description);
+          var safePayer = WebUtility.HtmlEncode(paidByMemberName);
+          var safeShares = string.Join("", shares.Select(share =>
+            $"<tr><td style=\"padding:6px 0\">{WebUtility.HtmlEncode(share.MemberName)}</td><td align=\"right\">{share.ShareAmount.ToString("N2", CultureInfo.InvariantCulture)}</td></tr>"));
+          var shareText = string.Join(Environment.NewLine, shares.Select(share =>
+            $"{share.MemberName}: {share.ShareAmount.ToString("N2", CultureInfo.InvariantCulture)}"));
+          var amountText = amount.ToString("N2", CultureInfo.InvariantCulture);
+          var subject = $"X-Tracker: {tripName} expense added";
+          var text = $"A new expense was added to {tripName}.\n\n{description}\nTotal: {amountText}\nPaid by: {paidByMemberName}\nDate: {expenseDate:dd MMM yyyy}\n\nShares:\n{shareText}";
+          var html = $"""
+            <!doctype html><html><body style="font-family:Arial,sans-serif;color:#172033">
+            <h2>{safeTrip}: expense added</h2><p><strong>{safeDescription}</strong></p>
+            <p>Total: <strong>{amountText}</strong><br>Paid by: {safePayer}<br>Date: {expenseDate:dd MMM yyyy}</p>
+            <h3>Split</h3><table>{safeShares}</table>
+            </body></html>
+            """;
+          try
+          {
+            using var message = new MailMessage
+            {
+              From = new MailAddress(fromAddress, _configuration["Email:FromName"] ?? "X-Tracker"),
+              Subject = subject,
+              Body = text,
+              IsBodyHtml = false
+            };
+            message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(text, null, "text/plain"));
+            message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, null, "text/html"));
+            message.To.Add(new MailAddress(recipient));
+            await client.SendMailAsync(message, cancellationToken);
+          }
+          catch (Exception exception)
+          {
+            _logger.LogWarning(exception, "Trip expense notification email could not be sent for {TripName}.", tripName);
+          }
+        }
+      }
+
+      private bool TryCreateSmtpClient(out SmtpClient client, out string fromAddress)
+      {
+        var username = _configuration["Email:Username"];
+        var appPassword = _configuration["Email:AppPassword"];
+        fromAddress = _configuration["Email:FromAddress"] ?? username ?? string.Empty;
+        var host = _configuration["Email:SmtpHost"] ?? "smtp.gmail.com";
+        var port = int.TryParse(_configuration["Email:SmtpPort"], out var configuredPort) ? configuredPort : 587;
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(appPassword) || string.IsNullOrWhiteSpace(fromAddress))
+        {
+          _logger.LogWarning("Email was skipped because SMTP settings are incomplete.");
+          client = null!;
+          return false;
+        }
+
+        client = new SmtpClient(host, port)
+        {
+          UseDefaultCredentials = false,
+          Credentials = new NetworkCredential(username, appPassword),
+          EnableSsl = true,
+          DeliveryMethod = SmtpDeliveryMethod.Network,
+          Timeout = 15000
+        };
+        return true;
+      }
 }

@@ -1,0 +1,36 @@
+<ion-header class="app-header">
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/transactions" text=""></ion-back-button></ion-buttons>
+    <ion-title>Transaction</ion-title>
+    @if (transaction) {
+      <ion-buttons slot="end">
+        <ion-button aria-label="Edit transaction" (click)="edit()"><ion-icon name="pencil-outline" slot="icon-only"></ion-icon></ion-button>
+        <ion-button color="danger" aria-label="Delete transaction" (click)="delete()"><ion-icon name="trash-outline" slot="icon-only"></ion-icon></ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  <main class="transaction-detail">
+    @if (loading) {
+      <p class="state">Loading transaction…</p>
+    } @else if (error) {
+      <p class="state error">{{ error }}</p>
+    } @else if (transaction) {
+      <section class="amount-block" [class.income]="transaction.type === 'income'">
+        <span>{{ transaction.type === 'income' ? 'Income' : 'Expense' }}</span>
+        <strong>{{ transaction.type === 'income' ? '+' : '−' }}₹{{ transaction.amount | number:'1.2-2' }}</strong>
+        <h1>{{ transaction.title }}</h1>
+      </section>
+      <dl>
+        <div><dt>Date</dt><dd>{{ transaction.transactionDate | date:'medium' }}</dd></div>
+        <div><dt>Category</dt><dd>{{ transaction.categoryName }}</dd></div>
+        <div><dt>Account</dt><dd>{{ transaction.accountName }}</dd></div>
+        @if (transaction.source) { <div><dt>Added from</dt><dd>{{ transaction.source }}</dd></div> }
+        @if (transaction.addedByName) { <div><dt>Added by</dt><dd>{{ transaction.addedByName }}</dd></div> }
+        @if (transaction.notes) { <div><dt>Notes</dt><dd>{{ transaction.notes }}</dd></div> }
+      </dl>
+      <ion-button expand="block" (click)="edit()"><ion-icon name="pencil-outline" slot="start"></ion-icon>Edit transaction</ion-button>
+    }
+  </main>
+</ion-content>

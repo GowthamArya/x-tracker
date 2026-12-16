@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SmsImportPlugin.class);
         super.onCreate(savedInstanceState);
         storeSharedMessage(getIntent());
+        storePendingTransactionEdit(getIntent());
         CookieManager.getInstance().setAcceptThirdPartyCookies(
             getBridge().getWebView(),
             true);
@@ -34,9 +35,13 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         storeSharedMessage(intent);
+        storePendingTransactionEdit(intent);
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().evaluateJavascript(
                 "window.dispatchEvent(new Event('xtracker-sms-shared'))",
+                null);
+            getBridge().getWebView().evaluateJavascript(
+                "window.dispatchEvent(new Event('xtracker-edit-transaction'))",
                 null);
         }
     }
@@ -47,5 +52,13 @@ public class MainActivity extends BridgeActivity {
         if (text == null || text.trim().isEmpty()) return;
         SharedPreferences preferences = getSharedPreferences("sms_import", Context.MODE_PRIVATE);
         preferences.edit().putString("pending_message", text.trim()).apply();
+    }
+
+    private void storePendingTransactionEdit(Intent intent) {
+        if (intent == null) return;
+        long transactionId = intent.getLongExtra("xtracker_transaction_id", 0L);
+        if (transactionId <= 0) return;
+        SharedPreferences preferences = getSharedPreferences("sms_import", Context.MODE_PRIVATE);
+        preferences.edit().putLong("pending_transaction_edit", transactionId).apply();
     }
 }

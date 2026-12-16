@@ -387,9 +387,13 @@
 
             <h3>Full Group Balance Sheet</h3>
 
-            <span class="member-count-tag">
-              {{ balances.length }} Members
-            </span>
+            <div class="balance-header-actions">
+              <span class="member-count-tag">{{ balances.length }} Members</span>
+              <ion-button fill="outline" size="small" (click)="shareExpenseSummary()">
+                <ion-icon name="share-outline" slot="start"></ion-icon>
+                Share summary
+              </ion-button>
+            </div>
 
           </div>
 

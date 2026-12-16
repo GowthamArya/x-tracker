@@ -33,6 +33,7 @@ export class AppComponent {
     void this.releaseInitialLoading();
     if (this.platform.isAndroidApp) {
       window.addEventListener('xtracker-sms-shared', () => void this.consumeSharedSms());
+      window.addEventListener('xtracker-edit-transaction', () => void this.openTrackedTransaction());
     }
     void this.initializeNative();
   }
@@ -64,6 +65,7 @@ export class AppComponent {
       if (launchUrl?.url) {
         this.handleOAuthCallback(launchUrl.url);
       }
+      if (this.platform.isAndroidApp) void this.openTrackedTransaction();
     } catch (error) {
       console.error('Failed to initialize native app integration', error);
     } finally {
@@ -95,9 +97,25 @@ export class AppComponent {
         void this.router.navigate(['/auth/callback'], {
           queryParams: { code: callback.searchParams.get('code') },
         });
+        return;
+      }
+      if (callback.protocol === 'https:' && callback.hostname === 'x-tracker.runasp.net' &&
+          callback.pathname.startsWith('/tabs/transactions/')) {
+        void this.router.navigateByUrl(`${callback.pathname}${callback.search}${callback.hash}`);
       }
     } catch (error) {
       console.error('Unable to process OAuth callback URL', error);
+    }
+  }
+
+  private async openTrackedTransaction(): Promise<void> {
+    try {
+      const { transactionId } = await this.androidSms.consumePendingTransactionEdit();
+      if (transactionId) {
+        await this.router.navigate(['/tabs/add-transaction'], { queryParams: { edit: transactionId } });
+      }
+    } catch (error) {
+      console.error('Unable to open the tracked transaction for review', error);
     }
   }
 }

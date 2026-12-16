@@ -54,6 +54,10 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'transactions/:id',
+        loadComponent: () => import('./pages/transaction-detail/transaction-detail.page').then(m => m.TransactionDetailPage),
+      },
+      {
         path: 'reports',
         loadComponent: () =>
           import('./pages/reports/reports.page').then(

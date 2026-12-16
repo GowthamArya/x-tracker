@@ -69,10 +69,10 @@
         </section>
         <section class="calendar-card">
             <div class="calendar-heading">
-                <ion-icon name="calendar-outline"></ion-icon>
+                    <ion-icon class="calendar-title-icon" name="calendar-outline"></ion-icon>
                 <h3>{{monthLabel}}</h3>
-                <ion-button fill="outline" shape="round" (click)="resetToCurrentMonth()">
-                    <ion-icon name="refresh-outline"></ion-icon>
+                <ion-button class="calendar-reset" fill="clear" aria-label="Return to current month" title="Return to current month" (click)="resetToCurrentMonth()">
+                    <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
                 </ion-button>
             </div>
             <div class="calendar-nav">

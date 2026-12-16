@@ -1,0 +1,33 @@
+.transaction-detail {
+  width: min(100% - 32px, 620px);
+  margin: 24px auto 48px;
+}
+
+.amount-block {
+  padding: 28px 0 24px;
+  border-bottom: 1px solid var(--app-card-border);
+}
+
+.amount-block > span,
+dt,
+.state {
+  color: var(--app-muted-color);
+  font-size: .86rem;
+}
+
+.amount-block strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--ion-color-danger);
+  font-size: 2rem;
+}
+
+.amount-block.income strong { color: var(--ion-color-success); }
+.amount-block h1 { margin: 16px 0 0; color: var(--app-heading-color); font-size: 1.35rem; }
+
+dl { margin: 4px 0 24px; }
+dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 15px 0; border-bottom: 1px solid var(--app-card-border); }
+dt { flex: 0 0 100px; }
+dd { margin: 0; color: var(--ion-text-color); text-align: right; overflow-wrap: anywhere; }
+.state { padding: 48px 12px; text-align: center; }
+.state.error { color: var(--ion-color-danger); }

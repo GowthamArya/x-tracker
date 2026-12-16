@@ -8,4 +8,14 @@ public interface IEmailService
         string recipient,
         Transaction transaction,
         CancellationToken cancellationToken = default);
+
+    Task SendTripExpenseNotificationAsync(
+        string recipient,
+        string tripName,
+        string description,
+        decimal amount,
+        DateTime expenseDate,
+        string paidByMemberName,
+        IReadOnlyList<(string MemberName, decimal ShareAmount)> shares,
+        CancellationToken cancellationToken = default);
 }

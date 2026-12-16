@@ -17,6 +17,20 @@ export class ShareService {
     return 'copied';
   }
 
+  async shareText(title: string, text: string): Promise<'shared' | 'copied'> {
+    const share = navigator.share;
+    if (typeof share === 'function' && window.isSecureContext) {
+      try {
+        await share.call(navigator, { title, text });
+        return 'shared';
+      } catch {
+        // Fall back to copying when a platform share sheet is unavailable.
+      }
+    }
+    await this.copyText(text);
+    return 'copied';
+  }
+
   private async copyText(value: string): Promise<void> {
     if (navigator.clipboard?.writeText && window.isSecureContext) {
       try {

@@ -30,7 +30,7 @@ export class ReportTrendChartComponent implements AfterViewInit, OnChanges, OnDe
     this.chart = new Chart(this.canvas.nativeElement, {
       type: 'line',
       data: {
-        labels: this.buckets.map(bucket => this.formatDate(bucket.date)),
+        labels: this.buckets.map((bucket, index) => this.formatDate(bucket.date, index)),
         datasets: [
           { label: 'Income', data: this.buckets.map(bucket => bucket.income), borderColor: incomeColor, backgroundColor: incomeColor, tension: 0.35, fill: false, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2.5 },
           { label: 'Expenses', data: this.buckets.map(bucket => bucket.expenses), borderColor: expenseColor, backgroundColor: expenseColor, tension: 0.35, fill: false, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2.5 },
@@ -52,10 +52,9 @@ export class ReportTrendChartComponent implements AfterViewInit, OnChanges, OnDe
     });
   }
 
-  private formatDate(date: string): string {
+  private formatDate(date: string, index: number): string {
+    if (this.period === 'month') return `W${index + 1}`;
     const [year, month, day] = date.slice(0, 10).split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('en-IN', this.period === 'week'
-      ? { weekday: 'short' }
-      : { day: 'numeric', month: 'short' });
+    return new Date(year, month - 1, day).toLocaleDateString('en-IN', { weekday: 'short' });
   }
 }

@@ -518,6 +518,29 @@ export class TripDetailPage implements OnInit {
     }
   }
 
+  async shareExpenseSummary(): Promise<void> {
+    if (!this.trip) return;
+    const money = (amount: number) => `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const lines = [
+      `${this.trip.name} · Expense summary`,
+      '',
+      ...this.balances.map(balance =>
+        `${balance.name}: paid ${money(balance.totalPaid)}, share ${money(balance.totalShare)}, ` +
+        (balance.balance > 0.01 ? `gets back ${money(balance.balance)}` : balance.balance < -0.01 ? `owes ${money(-balance.balance)}` : 'settled')),
+      '',
+      'Suggested settlements:',
+      ...(this.debts.length
+        ? this.debts.map(debt => `${debt.fromTripMemberName} pays ${debt.toTripMemberName} ${money(debt.amount)}`)
+        : ['Everyone is settled.']),
+    ];
+    try {
+      await this.shareService.shareText(`${this.trip.name} expense summary`, lines.join('\n'));
+    } catch {
+      const toast = await this.toastCtrl.create({ message: 'Unable to share the expense summary.', duration: 1800, position: 'bottom' });
+      await toast.present();
+    }
+  }
+
   getMemberName(memberId: number): string {
     const m = this.members.find((x) => x.id === memberId);
     return m ? m.name : `Member #${memberId}`;

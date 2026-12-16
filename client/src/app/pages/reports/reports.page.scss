@@ -52,7 +52,7 @@
 }
 
 .card h2,
-.calendar-heading h2 {
+.calendar-heading h3 {
     margin: 0 0 16px;
     color: var(--app-heading-color);
     font-size: 1.15rem
@@ -74,6 +74,40 @@
 
 .calendar-heading h2 {
     margin: 0
+}
+
+.calendar-heading {
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 40px;
+}
+
+.calendar-heading h3 {
+    margin: 0;
+    color: var(--app-heading-color);
+    font-size: 1.05rem;
+}
+
+.calendar-title-icon {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    color: var(--app-primary-color);
+}
+
+.calendar-reset {
+    width: 38px;
+    height: 38px;
+    margin-left: auto;
+    flex: 0 0 38px;
+    --padding-start: 0;
+    --padding-end: 0;
+    --border-radius: 8px;
+}
+
+.calendar-reset ion-icon {
+    width: 18px;
+    height: 18px;
 }
 
 .weekdays,

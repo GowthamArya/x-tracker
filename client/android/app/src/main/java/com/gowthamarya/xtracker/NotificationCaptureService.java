@@ -1,14 +1,21 @@
 package com.gowthamarya.xtracker;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.os.Bundle;
 import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -91,7 +98,8 @@ public final class NotificationCaptureService extends NotificationListenerServic
             payload.put("body", body);
             payload.put("amount", new java.math.BigDecimal(amount));
             payload.put("timestamp", toIsoTimestamp(postedAt));
-            send(endpoint, token, payload);
+            long transactionId = send(endpoint, token, payload);
+            if (transactionId > 0) showReviewNotification(transactionId, title);
         } catch (Exception ignored) {
             // A malformed notification or unavailable network must not interrupt Android's notification pipeline.
         }
@@ -161,7 +169,7 @@ public final class NotificationCaptureService extends NotificationListenerServic
         return format.format(new Date(timestamp));
     }
 
-    private static void send(String endpoint, String token, JSONObject payload) throws Exception {
+    private long send(String endpoint, String token, JSONObject payload) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
         connection.setRequestMethod("POST");
         connection.setConnectTimeout(10000);
@@ -174,7 +182,44 @@ public final class NotificationCaptureService extends NotificationListenerServic
         try (OutputStream output = connection.getOutputStream()) {
             output.write(body);
         }
-        connection.getResponseCode();
-        connection.disconnect();
+        try {
+            int status = connection.getResponseCode();
+            InputStream response = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+            if (status < 200 || status >= 300 || response == null) return 0;
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[2048];
+            int count;
+            while ((count = response.read(chunk)) != -1) buffer.write(chunk, 0, count);
+            JSONObject result = new JSONObject(new String(buffer.toByteArray(), StandardCharsets.UTF_8));
+            return result.optLong("id", 0L);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private void showReviewNotification(long transactionId, String title) {
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        String channelId = "tracked_expenses_review";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(new NotificationChannel(
+                channelId, "Tracked expenses", NotificationManager.IMPORTANCE_DEFAULT));
+        }
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.setAction("com.gowthamarya.xtracker.EDIT_TRANSACTION");
+        intent.putExtra("xtracker_transaction_id", transactionId);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pendingIntent = PendingIntent.getActivity(this, (int) (transactionId & 0x7fffffff), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, channelId)
+            : new Notification.Builder(this);
+        builder.setSmallIcon(getApplicationInfo().icon)
+            .setContentTitle("Review tracked expense")
+            .setContentText(title + " · Check its type and category")
+            .setStyle(new Notification.BigTextStyle().bigText(title + " was tracked from a notification. Tap to review and update its type or category."))
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true);
+        manager.notify((int) (transactionId & 0x7fffffff), builder.build());
     }
 }
