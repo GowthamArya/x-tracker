@@ -60,6 +60,8 @@ public class XTrackerDbContext : DbContext, IDataProtectionKeyContext
         modelBuilder.Entity<UserApiToken>()
             .HasIndex(x => x.TokenHash).IsUnique();
         modelBuilder.Entity<UserApiToken>()
+            .Property(x => x.Purpose).HasMaxLength(32).HasDefaultValue("shortcut");
+        modelBuilder.Entity<UserApiToken>()
             .HasIndex(x => new { x.UserId, x.ExpiresAt });
 
         modelBuilder.Entity<Transaction>()

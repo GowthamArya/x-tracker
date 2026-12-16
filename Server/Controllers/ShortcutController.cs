@@ -88,38 +88,18 @@ public sealed class ShortcutController : BaseController
     [Authorize(AuthenticationSchemes = "XTrackerCookie")]
     public async Task<ActionResult<ShortcutTokenCreatedDto>> RefreshToken()
     {
-        var now = DateTime.UtcNow;
-        var userId = CurrentUserId;
-        var currentTokens = await _context.UserApiTokens
-            .Where(x => x.UserId == userId && x.RevokedAt == null)
-            .ToListAsync();
-        foreach (var currentToken in currentTokens)
-        {
-            currentToken.RevokedAt = now;
-        }
-
-        var tokenBytes = RandomNumberGenerator.GetBytes(32);
-        var token = Convert.ToBase64String(tokenBytes)
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
-        var expiresAt = now.AddDays(90);
-        _context.UserApiTokens.Add(new UserApiToken
-        {
-            UserId = userId,
-            TokenHash = HashToken(token),
-            CreatedAt = now,
-            ExpiresAt = expiresAt
-        });
-        await _context.SaveChangesAsync();
-
-        return Ok(new ShortcutTokenCreatedDto { Token = token, ExpiresAt = expiresAt });
+        return Ok(await CreateTokenAsync(CurrentUserId, "shortcut"));
     }
 
     [HttpGet("token/status")]
     [AllowAnonymous]
-    public async Task<ActionResult<ShortcutTokenStatusDto>> GetTokenStatus()
+    public async Task<ActionResult<ShortcutTokenStatusDto>> GetTokenStatus([FromQuery] string purpose = "shortcut")
     {
+        if (purpose is not ("shortcut" or "android-notification"))
+        {
+            return BadRequest(new { message = "Unsupported token purpose." });
+        }
+
         var now = DateTime.UtcNow;
         var authorization = Request.Headers.Authorization.ToString();
         if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
@@ -128,7 +108,7 @@ public sealed class ShortcutController : BaseController
             var tokenHash = HashToken(suppliedToken);
             var token = await _context.UserApiTokens
                 .AsNoTracking()
-                .Where(x => x.TokenHash == tokenHash)
+                .Where(x => x.TokenHash == tokenHash && x.Purpose == purpose)
                 .Select(x => new { x.ExpiresAt, x.RevokedAt })
                 .FirstOrDefaultAsync();
 
@@ -146,7 +126,7 @@ public sealed class ShortcutController : BaseController
 
         var latestToken = await _context.UserApiTokens
             .AsNoTracking()
-            .Where(x => x.UserId == CurrentUserId && x.RevokedAt == null)
+            .Where(x => x.UserId == CurrentUserId && x.Purpose == purpose && x.RevokedAt == null)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => new { x.ExpiresAt })
             .FirstOrDefaultAsync();
@@ -156,6 +136,30 @@ public sealed class ShortcutController : BaseController
             Valid = latestToken is not null && latestToken.ExpiresAt > now,
             ExpiresAt = latestToken?.ExpiresAt
         });
+    }
+
+    [HttpPost("android/token/refresh")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    public async Task<ActionResult<ShortcutTokenCreatedDto>> RefreshAndroidToken()
+    {
+        return Ok(await CreateTokenAsync(CurrentUserId, "android-notification"));
+    }
+
+    [HttpPost("android/token/revoke")]
+    [Authorize(AuthenticationSchemes = "XTrackerCookie")]
+    public async Task<IActionResult> RevokeAndroidToken()
+    {
+        var now = DateTime.UtcNow;
+        var tokens = await _context.UserApiTokens
+            .Where(x => x.UserId == CurrentUserId && x.Purpose == "android-notification" && x.RevokedAt == null)
+            .ToListAsync();
+        foreach (var token in tokens)
+        {
+            token.RevokedAt = now;
+        }
+
+        await _context.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpGet("notifications")]
@@ -272,7 +276,7 @@ public sealed class ShortcutController : BaseController
             Type = type,
             Amount = request.Amount,
             TransactionDate = timestamp,
-            Notes = $"Automatically Tracked because of message from {source}: {body}",
+            Notes = $"Automatically tracked from {source} notification.",
             Source = source,
             ExternalId = CreateExternalId(source, title, request.Amount, timestamp),
             CreatedAt = indiaTime,
@@ -385,6 +389,34 @@ public sealed class ShortcutController : BaseController
 
     private static string HashToken(string token) => Convert.ToHexString(
         SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    private async Task<ShortcutTokenCreatedDto> CreateTokenAsync(int userId, string purpose)
+    {
+        var now = DateTime.UtcNow;
+        var currentTokens = await _context.UserApiTokens
+            .Where(x => x.UserId == userId && x.Purpose == purpose && x.RevokedAt == null)
+            .ToListAsync();
+        foreach (var currentToken in currentTokens)
+        {
+            currentToken.RevokedAt = now;
+        }
+
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        var expiresAt = now.AddDays(90);
+        _context.UserApiTokens.Add(new UserApiToken
+        {
+            UserId = userId,
+            TokenHash = HashToken(token),
+            Purpose = purpose,
+            CreatedAt = now,
+            ExpiresAt = expiresAt
+        });
+        await _context.SaveChangesAsync();
+        return new ShortcutTokenCreatedDto { Token = token, ExpiresAt = expiresAt };
+    }
 
     private static ShortcutIngestResultDto ToResult(Transaction transaction, bool duplicate) => new()
     {

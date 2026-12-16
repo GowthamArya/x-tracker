@@ -49,6 +49,7 @@ export interface ShortcutIngestResult {
 @Injectable({ providedIn: 'root' })
 export class ShortcutService {
   private readonly baseUrl = `${environment.apiUrl}/shortcut`;
+  readonly ingestEndpoint = `${this.baseUrl}/ingest`;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -66,6 +67,14 @@ export class ShortcutService {
 
   refreshToken(): Observable<ShortcutTokenCreated> {
     return this.http.post<ShortcutTokenCreated>(`${this.baseUrl}/token/refresh`, {});
+  }
+
+  refreshAndroidToken(): Observable<ShortcutTokenCreated> {
+    return this.http.post<ShortcutTokenCreated>(`${this.baseUrl}/android/token/refresh`, {});
+  }
+
+  revokeAndroidToken(): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/android/token/revoke`, {});
   }
 
   getNotificationPreferences(): Observable<ShortcutNotificationPreferences> {

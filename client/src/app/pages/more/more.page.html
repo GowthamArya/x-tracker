@@ -95,13 +95,57 @@
         </section>
       }
       @if (platform.isAndroidApp) {
-        <ion-item lines="none">
-          <ion-icon name="chatbubble-ellipses-outline" slot="start"></ion-icon>
-          <ion-label>
-            <h2>Track a bank SMS</h2>
-            <p>In your SMS app, open an alert, choose Share, then select X-Tracker. Review it before saving.</p>
-          </ion-label>
-        </ion-item>
+        <section class="shortcut-card app-card" aria-labelledby="android-tracking-title">
+          <span class="eyebrow">ANDROID NOTIFICATION ACCESS</span>
+          <h2 id="android-tracking-title">Track transaction alerts automatically</h2>
+          <p>After you enable Android Notification access, X-Tracker checks notifications on this device. Only alerts that look like transactions and match your selected sources and filters are sent to your account.</p>
+
+          <div class="shortcut-status">
+            @if (notificationTrackingStatus.configured && !notificationTokenExpired && notificationTrackingStatus.accessEnabled) {
+              <strong>Automatic tracking is on</strong>
+              <span>Matching SMS, bank, and email alerts are added without sharing each one.</span>
+            } @else if (notificationTokenExpired) {
+              <strong>Tracking token expired</strong>
+              <span>Reconnect to resume automatic tracking.</span>
+            } @else if (notificationTrackingStatus.configured) {
+              <strong>One setup step remains</strong>
+              <span>Enable X-Tracker in Android Notification access.</span>
+            } @else {
+              <strong>Automatic tracking is off</strong>
+              <span>Nothing is read or sent until you enable it here and in Android Settings.</span>
+            }
+          </div>
+
+          <h3>Notification sources</h3>
+          <div class="notification-source-list">
+            @for (source of notificationSourceOptions; track source.id) {
+              <ion-item lines="none">
+                <ion-checkbox
+                  slot="start"
+                  [checked]="notificationRules.sources.includes(source.id)"
+                  [disabled]="savingNotificationSources || notificationTrackingBusy"
+                  (ionChange)="toggleNotificationSource(source.id, $event.detail.checked)">
+                </ion-checkbox>
+                <ion-label>{{ source.label }}</ion-label>
+              </ion-item>
+            }
+          </div>
+
+          <ion-button expand="block" [disabled]="notificationTrackingBusy || savingNotificationSources" (click)="enableAutomaticNotificationTracking()">
+            {{ notificationTrackingBusy ? 'Updating…' : notificationTrackingStatus.configured && !notificationTokenExpired ? notificationTrackingStatus.accessEnabled ? 'Refresh source filters' : 'Continue setup' : 'Enable automatic tracking' }}
+          </ion-button>
+          @if (notificationTrackingStatus.configured) {
+            <ion-button expand="block" fill="outline" color="danger" [disabled]="notificationTrackingBusy" (click)="disableAutomaticNotificationTracking()">
+              Turn off automatic tracking
+            </ion-button>
+          }
+          @if (notificationTrackingStatus.accessEnabled) {
+            <ion-button expand="block" fill="clear" (click)="openAndroidNotificationSettings()">
+              Manage Android notification access
+            </ion-button>
+          }
+          <small>Notification access can expose other apps’ notifications to Android services. X-Tracker filters on-device; the notification body is not stored with your transaction. You can also revoke access in Android Settings.</small>
+        </section>
       }
       <ion-item button detail="true" (click)="openNotifications()"><ion-icon name="notifications-outline"
           slot="start"></ion-icon><ion-label>

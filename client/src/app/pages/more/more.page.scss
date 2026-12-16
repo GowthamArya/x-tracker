@@ -168,6 +168,27 @@ ion-label p {
   color: var(--ion-color-success);
 }
 
+.notification-source-list {
+  margin: 8px 0 12px;
+}
+
+.notification-source-list ion-item {
+  --min-height: 42px;
+  --padding-start: 0;
+  --inner-padding-end: 0;
+  font-size: .88rem;
+}
+
+.notification-source-list ion-checkbox {
+  margin-inline-end: 12px;
+}
+
+.shortcut-card h3 {
+  margin: 16px 0 4px;
+  color: var(--app-heading-color);
+  font-size: .92rem;
+}
+
 .shortcut-token {
   margin-top: 14px;
   padding-top: 14px;

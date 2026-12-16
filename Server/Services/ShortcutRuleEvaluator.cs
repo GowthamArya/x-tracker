@@ -96,6 +96,11 @@ public static class ShortcutRuleEvaluator
 
     public static bool IsAccepted(ShortcutRulesDto rules, string source, string title, string body)
     {
+        if (!rules.Sources.Contains(source, StringComparer.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         var positiveRules = new List<bool>();
         foreach (var rule in rules.Rules)
         {
