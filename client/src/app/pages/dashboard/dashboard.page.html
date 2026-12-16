@@ -61,7 +61,7 @@
     </section>
     <section class="gold-panel app-card" aria-label="Hyderabad metal rates">
       <div class="gold-heading">
-        <div><span class="eyebrow">HYDERABAD · METAL RATES</span><h2>Gold & Silver</h2></div>
+        <div><span class="eyebrow">{{ goldPrice?.rateSource || (goldPrice?.isSpotReference ? 'LIVE SPOT REFERENCE' : 'HYDERABAD · METAL RATES') }}</span><h2>Gold & Silver</h2></div>
         @if (goldPrice) { <small>Updated {{ goldPrice.updatedAt }}</small> }
       </div>
 
@@ -84,7 +84,7 @@
         } @else {
           <div class="gold-prices silver-prices">
             @if (goldPrice.priceSilverPerGram > 0) {
-              <div><span>Silver · per gram</span><strong>₹{{ goldPrice.priceSilverPerGram | number:'1.0-2' }}</strong><small>₹{{ goldPrice.priceSilverPerGram * 1000 | number:'1.0-0' }} / kg</small></div>
+              <div><span>{{ goldPrice.silverIsSpotReference ? 'Silver spot · per gram' : (goldPrice.isBenchmarkReference ? 'Silver IBJA · per gram' : 'Silver · per gram') }}</span><strong>₹{{ goldPrice.priceSilverPerGram | number:'1.0-2' }}</strong><small>₹{{ goldPrice.priceSilverPerGram * 1000 | number:'1.0-0' }} / kg</small></div>
             } @else {
               <div><span>Silver · Hyderabad</span><strong>Unavailable</strong><small>Live silver quote could not be loaded</small></div>
             }
@@ -92,18 +92,26 @@
         }
 
         <div class="gold-history-heading">
-          <strong>{{ selectedMetal === 'gold' ? '24K gold trend' : 'Silver trend' }}</strong>
-          <div class="range-switch" role="group" aria-label="Choose chart range">
-            <button type="button" [class.active]="selectedMetalRange === 'week'" (click)="setSelectedMetalRange('week')">Week</button>
-            <button type="button" [class.active]="selectedMetalRange === 'month'" (click)="setSelectedMetalRange('month')">Month</button>
-          </div>
+          <strong>{{ showMetalHistory ? (selectedMetal === 'gold' ? (goldPrice.historyIsSpotReference ? '24K gold spot trend' : (goldPrice.isBenchmarkReference ? '24K gold IBJA trend' : '24K gold trend')) : (goldPrice.historyIsSpotReference ? 'Silver spot trend' : (goldPrice.isBenchmarkReference ? 'Silver IBJA trend' : 'Silver trend'))) : 'Rate history' }}</strong>
+          <button type="button" class="history-toggle" [attr.aria-expanded]="showMetalHistory" aria-controls="metal-history" (click)="showMetalHistory = !showMetalHistory">
+            <ion-icon [name]="showMetalHistory ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+            {{ showMetalHistory ? 'Hide trend' : 'Show trend' }}
+          </button>
         </div>
-        @if (metalHistory.length > 1) {
-          <app-gold-history-chart [points]="metalHistory" [metal]="selectedMetal"></app-gold-history-chart>
-        } @else {
-          <p class="gold-empty">History starts today; new daily rates will appear here as quotes are collected.</p>
+        @if (showMetalHistory) {
+          <div id="metal-history">
+            <div class="range-switch" role="group" aria-label="Choose chart range">
+              <button type="button" [class.active]="selectedMetalRange === 'week'" (click)="setSelectedMetalRange('week')">Week</button>
+              <button type="button" [class.active]="selectedMetalRange === 'month'" (click)="setSelectedMetalRange('month')">Month</button>
+            </div>
+            @if (hasMetalHistory && metalHistory.length > 1) {
+              <app-gold-history-chart [points]="metalHistory" [metal]="selectedMetal"></app-gold-history-chart>
+            } @else {
+              <p class="gold-empty">Daily history is not available yet. Add a free Gold-API key to enable spot history.</p>
+            }
+          </div>
         }
-        <p class="gold-disclaimer">Published Hyderabad rates. Confirm the final rate with your jeweller.</p>
+        <p class="gold-disclaimer">{{ goldPrice.isSpotReference || goldPrice.silverIsSpotReference || goldPrice.historyIsSpotReference ? 'Spot reference prices can differ from Hyderabad jeweller rates.' : (goldPrice.isBenchmarkReference ? 'IBJA benchmark rates are before GST and making charges.' : 'Published Hyderabad rates. Confirm the final rate with your jeweller.') }}</p>
       }
     </section>
     <section class="quick-actions" aria-label="Quick actions"><ion-button class="primary-action"

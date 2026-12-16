@@ -9,6 +9,7 @@ ConnectionStrings__DefaultConnection=<sql-server-connection-string>
 Jwt__Key=<long-random-signing-key>
 Authentication__Google__ClientId=<google-client-id>
 Authentication__Google__ClientSecret=<google-client-secret>
+GOLD_API_KEY=<optional-gold-api-history-key>
 ```
 
 Apply database migrations before serving the app:
@@ -46,6 +47,8 @@ https://localhost:7043/api
 ```
 
 Production uses `/api` from `client/src/environments/environment.prod.ts`. Deploy the client behind the same host or configure a reverse proxy to forward `/api` to ASP.NET.
+
+The dashboard reads India Bullion / IBJA benchmark gold and silver rates from Dharun's API, including daily history for both chart series. If that source is unavailable, it falls back to Hyderabad published rates and then live INR spot references. `GOLD_API_KEY` remains optional for the final spot-history fallback.
 
 ## Public home, routing, and SEO
 

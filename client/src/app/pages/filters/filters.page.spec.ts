@@ -1,12 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FiltersPage } from './filters.page';
+import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { FilterPage } from './filters.page';
 
-describe('FiltersPage', () => {
-  let component: FiltersPage;
-  let fixture: ComponentFixture<FiltersPage>;
+describe('FilterPage', () => {
+  let component: FilterPage;
+  let fixture: ComponentFixture<FilterPage>;
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(FiltersPage);
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter([])] });
+    fixture = TestBed.createComponent(FilterPage);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

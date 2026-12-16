@@ -9,6 +9,11 @@ export interface GoldPrice {
   price22K: number;
   price24K: number;
   priceSilverPerGram: number;
+  rateSource: string;
+  isBenchmarkReference: boolean;
+  isSpotReference: boolean;
+  silverIsSpotReference: boolean;
+  historyIsSpotReference: boolean;
   history: GoldRatePoint[];
 }
 

@@ -5,7 +5,7 @@ import { GoldRatePoint } from '../../services/gold-price.service';
 @Component({
   selector: 'app-gold-history-chart',
   standalone: true,
-  template: '<div class="chart-wrap"><canvas #canvas aria-label="30-day Hyderabad 24K gold rate history"></canvas></div>',
+  template: '<div class="chart-wrap"><canvas #canvas aria-label="Metal rate history"></canvas></div>',
   styles: [':host { display: block; } .chart-wrap { position: relative; width: 100%; height: 190px; }'],
 })
 export class GoldHistoryChartComponent implements AfterViewInit, OnChanges, OnDestroy {
@@ -34,7 +34,7 @@ export class GoldHistoryChartComponent implements AfterViewInit, OnChanges, OnDe
           label: this.metal === 'gold' ? '24K per gram' : 'Silver per kg',
           data: this.points.map(point => this.metal === 'gold'
             ? point.price24K
-            : (point.priceSilverPerKg ?? 0)),
+            : (point.priceSilverPerKg ?? null)),
           borderColor: color,
           backgroundColor: color + '20',
           fill: true,

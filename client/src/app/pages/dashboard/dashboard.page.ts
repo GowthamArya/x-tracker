@@ -12,7 +12,7 @@ import {
 } from '@ionic/angular/standalone';
 import { AlertController } from '@ionic/angular/standalone';
 
-import { addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline } from 'ionicons/icons';
+import { addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, chevronDownOutline, chevronUpOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline } from 'ionicons/icons';
 
 import { DashboardService } from '../../services/dashboard.service';
 import { AuthService } from '../../services/auth.service';
@@ -63,7 +63,8 @@ export class DashboardPage implements OnDestroy {
   goldPriceLoading = false;
   goldPriceError = '';
   selectedMetal: 'gold' | 'silver' = 'gold';
-  selectedMetalRange: 'week' | 'month' = 'week';
+  selectedMetalRange: 'week' | 'month' = 'month';
+  showMetalHistory = false;
   private goldPriceSubscription?: Subscription;
   constructor(
     private readonly dashboardService: DashboardService,
@@ -73,7 +74,7 @@ export class DashboardPage implements OnDestroy {
     private readonly alerts: AlertController,
     private readonly gold: GoldPriceService
   ) {
-    addIcons({ addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline });
+    addIcons({ addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, chevronDownOutline, chevronUpOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline });
     this.setGreeting();
   }
 
@@ -92,9 +93,32 @@ export class DashboardPage implements OnDestroy {
 
   get metalHistory(): GoldRatePoint[] {
     if (!this.goldPrice) return [];
-    return this.selectedMetalRange === 'week'
-      ? this.goldPrice.history.slice(-7)
-      : this.goldPrice.history;
+    if (this.selectedMetalRange === 'month') return this.goldPrice.history;
+
+    const today = this.getIndiaDateKey();
+    const startDate = new Date(`${today}T00:00:00Z`);
+    startDate.setUTCDate(startDate.getUTCDate() - 6);
+    const start = startDate.toISOString().slice(0, 10);
+    return this.goldPrice.history.filter(point => point.date >= start && point.date <= today);
+  }
+
+  private getIndiaDateKey(): string {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const year = parts.find(part => part.type === 'year')?.value ?? '';
+    const month = parts.find(part => part.type === 'month')?.value ?? '';
+    const day = parts.find(part => part.type === 'day')?.value ?? '';
+    return `${year}-${month}-${day}`;
+  }
+
+  get hasMetalHistory(): boolean {
+    return this.selectedMetal === 'gold'
+      ? this.metalHistory.some(point => point.price24K > 0)
+      : this.metalHistory.some(point => (point.priceSilverPerKg ?? 0) > 0);
   }
 
   private loadGoldPrice(): void {
