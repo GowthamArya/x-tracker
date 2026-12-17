@@ -61,57 +61,81 @@
     </section>
     <section class="gold-panel app-card" aria-label="Hyderabad metal rates">
       <div class="gold-heading">
-        <div><span class="eyebrow">{{ goldPrice?.rateSource || (goldPrice?.isSpotReference ? 'LIVE SPOT REFERENCE' : 'HYDERABAD · METAL RATES') }}</span><h2>Gold & Silver</h2></div>
-        @if (goldPrice) { <small>Updated {{ goldPrice.updatedAt }}</small> }
+        <div>
+          <span class="eyebrow">{{ goldPrice?.rateSource || 'HYDERABAD · LIVE RETAIL' }}</span>
+          <h2>Gold &amp; Silver Rates</h2>
+        </div>
+        @if (goldPrice) { <small class="updated-pill">Updated {{ goldPrice.updatedAt }}</small> }
       </div>
 
       @if (goldPriceLoading) {
-        <p class="gold-empty">Loading live metal rates…</p>
+        <p class="gold-empty">Loading live Hyderabad metal rates…</p>
       } @else if (goldPriceError) {
         <p class="gold-empty" role="status">{{ goldPriceError }}</p>
       } @else if (goldPrice) {
-        <div class="metal-switch" role="group" aria-label="Choose metal">
-          <button type="button" [class.active]="selectedMetal === 'gold'" (click)="setSelectedMetal('gold')">Gold</button>
-          <button type="button" [class.active]="selectedMetal === 'silver'" (click)="setSelectedMetal('silver')">Silver</button>
-        </div>
-
-        @if (selectedMetal === 'gold') {
-          <div class="gold-prices">
-            <div><span>22K · per gram</span><strong>₹{{ goldPrice.price22K | number:'1.0-0' }}</strong><small>₹{{ goldPrice.price22K * 10 | number:'1.0-0' }} / 10g</small></div>
-            <div><span>24K · per gram</span><strong>₹{{ goldPrice.price24K | number:'1.0-0' }}</strong><small>₹{{ goldPrice.price24K * 10 | number:'1.0-0' }} / 10g</small></div>
+        <div class="metal-grid">
+          <div class="metal-card gold-card">
+            <div class="metal-badge gold">24K</div>
+            <span class="metal-label">Pure Gold · 1g</span>
+            <strong class="metal-value">₹{{ goldPrice.price24K | number:'1.0-0' }}</strong>
+            <small class="metal-sub">₹{{ goldPrice.price24K * 10 | number:'1.0-0' }} / 10g</small>
           </div>
-          <p class="gold-18k">18K: ₹{{ goldPrice.price18K | number:'1.0-0' }} / g</p>
-        } @else {
-          <div class="gold-prices silver-prices">
+
+          <div class="metal-card gold-card">
+            <div class="metal-badge gold">22K</div>
+            <span class="metal-label">Standard Gold · 1g</span>
+            <strong class="metal-value">₹{{ goldPrice.price22K | number:'1.0-0' }}</strong>
+            <small class="metal-sub">₹{{ goldPrice.price22K * 10 | number:'1.0-0' }} / 10g</small>
+          </div>
+
+          <div class="metal-card gold-card">
+            <div class="metal-badge gold">18K</div>
+            <span class="metal-label">18K Gold · 1g</span>
+            <strong class="metal-value">₹{{ goldPrice.price18K | number:'1.0-0' }}</strong>
+            <small class="metal-sub">₹{{ goldPrice.price18K * 10 | number:'1.0-0' }} / 10g</small>
+          </div>
+
+          <div class="metal-card silver-card">
+            <div class="metal-badge silver">AG</div>
+            <span class="metal-label">{{ goldPrice.silverIsSpotReference ? 'Silver Spot · 1g' : 'Silver · 1g' }}</span>
             @if (goldPrice.priceSilverPerGram > 0) {
-              <div><span>{{ goldPrice.silverIsSpotReference ? 'Silver spot · per gram' : (goldPrice.isBenchmarkReference ? 'Silver IBJA · per gram' : 'Silver · per gram') }}</span><strong>₹{{ goldPrice.priceSilverPerGram | number:'1.0-2' }}</strong><small>₹{{ goldPrice.priceSilverPerGram * 1000 | number:'1.0-0' }} / kg</small></div>
+              <strong class="metal-value">₹{{ goldPrice.priceSilverPerGram | number:'1.0-2' }}</strong>
+              <small class="metal-sub">₹{{ goldPrice.priceSilverPerGram * 1000 | number:'1.0-0' }} / kg</small>
             } @else {
-              <div><span>Silver · Hyderabad</span><strong>Unavailable</strong><small>Live silver quote could not be loaded</small></div>
+              <strong class="metal-value">Unavailable</strong>
+              <small class="metal-sub">Live silver quote unavailable</small>
             }
           </div>
-        }
+        </div>
 
         <div class="gold-history-heading">
-          <strong>{{ showMetalHistory ? (selectedMetal === 'gold' ? (goldPrice.historyIsSpotReference ? '24K gold spot trend' : (goldPrice.isBenchmarkReference ? '24K gold IBJA trend' : '24K gold trend')) : (goldPrice.historyIsSpotReference ? 'Silver spot trend' : (goldPrice.isBenchmarkReference ? 'Silver IBJA trend' : 'Silver trend'))) : 'Rate history' }}</strong>
+          <strong>30-day rate trend (including today)</strong>
           <button type="button" class="history-toggle" [attr.aria-expanded]="showMetalHistory" aria-controls="metal-history" (click)="showMetalHistory = !showMetalHistory">
             <ion-icon [name]="showMetalHistory ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
             {{ showMetalHistory ? 'Hide trend' : 'Show trend' }}
           </button>
         </div>
+
         @if (showMetalHistory) {
-          <div id="metal-history">
-            <div class="range-switch" role="group" aria-label="Choose chart range">
-              <button type="button" [class.active]="selectedMetalRange === 'week'" (click)="setSelectedMetalRange('week')">Week</button>
-              <button type="button" [class.active]="selectedMetalRange === 'month'" (click)="setSelectedMetalRange('month')">Month</button>
-            </div>
-            @if (hasMetalHistory && metalHistory.length > 1) {
-              <app-gold-history-chart [points]="metalHistory" [metal]="selectedMetal"></app-gold-history-chart>
-            } @else {
+          <div id="metal-history" class="metal-charts">
+            @if (hasGoldHistory) {
+              <div class="chart-card">
+                <span class="chart-title">24K Gold (per gram)</span>
+                <app-gold-history-chart [points]="metalHistory" metal="gold"></app-gold-history-chart>
+              </div>
+            }
+            @if (hasSilverHistory) {
+              <div class="chart-card">
+                <span class="chart-title">Silver (per kg)</span>
+                <app-gold-history-chart [points]="metalHistory" metal="silver"></app-gold-history-chart>
+              </div>
+            }
+            @if (!hasGoldHistory && !hasSilverHistory) {
               <p class="gold-empty">Daily history is temporarily unavailable.</p>
             }
           </div>
         }
-        <p class="gold-disclaimer">{{ goldPrice.isSpotReference || goldPrice.silverIsSpotReference || goldPrice.historyIsSpotReference ? 'Spot reference prices can differ from Hyderabad jeweller rates.' : (goldPrice.isBenchmarkReference ? 'IBJA benchmark rates are before GST and making charges.' : 'Published Hyderabad rates. Confirm the final rate with your jeweller.') }}</p>
+        <p class="gold-disclaimer">Published Hyderabad rates from GoodReturns. Confirm the final rate with your jeweller.</p>
       }
     </section>
     <section class="quick-actions" aria-label="Quick actions"><ion-button class="primary-action"

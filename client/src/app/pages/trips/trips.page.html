@@ -78,9 +78,9 @@
 
     <!-- Trip Status Filter -->
     <div class="trip-status-filter" role="group" aria-label="Filter trips by status">
-      <button type="button" [class.active]="statusFilter === 'all'" (click)="setStatusFilter('all')">All</button>
-      <button type="button" [class.active]="statusFilter === 'active'" (click)="setStatusFilter('active')">Active</button>
-      <button type="button" [class.active]="statusFilter === 'completed'" (click)="setStatusFilter('completed')">Completed</button>
+      <button type="button" [class.active]="statusFilter === 'active'" (click)="setStatusFilter('active')">Active ({{ activeTripsCount }})</button>
+      <button type="button" [class.active]="statusFilter === 'completed'" (click)="setStatusFilter('completed')">Completed ({{ completedTripsCount }})</button>
+      <button type="button" [class.active]="statusFilter === 'all'" (click)="setStatusFilter('all')">All ({{ trips.length }})</button>
     </div>
 
     <!-- Empty State -->
@@ -93,6 +93,14 @@
           <h3>No matching trips</h3>
           <p>No trips match "{{ searchQuery }}". Try clearing your search.</p>
           <ion-button fill="clear" (click)="searchQuery = ''; applyFilter()">Clear Search</ion-button>
+        } @else if (statusFilter === 'completed') {
+          <h3>No completed trips yet</h3>
+          <p>When a trip ends, mark it as completed so you can keep its history without deleting it.</p>
+          <ion-button fill="clear" (click)="setStatusFilter('active')">View Active Trips</ion-button>
+        } @else if (statusFilter === 'active' && completedTripsCount > 0) {
+          <h3>All trips are completed</h3>
+          <p>You have {{ completedTripsCount }} completed {{ completedTripsCount === 1 ? 'trip' : 'trips' }} archived for viewing anytime.</p>
+          <ion-button fill="outline" shape="round" (click)="setStatusFilter('completed')">View Completed Trips</ion-button>
         } @else {
           <h3>No trips created yet</h3>
           <p>Start your first travel group, invite friends, and split expenses seamlessly!</p>
@@ -170,6 +178,17 @@
                 <ion-icon name="arrow-forward-outline"></ion-icon>
               </span>
 
+              @if (isTripOwner(trip)) {
+                <ion-button
+                  fill="clear"
+                  [color]="trip.isActive === false ? 'primary' : 'success'"
+                  size="small"
+                  [attr.aria-label]="trip.isActive === false ? 'Reactivate trip' : 'Mark trip completed'"
+                  [title]="trip.isActive === false ? 'Move back to Active' : 'Mark as Completed'"
+                  (click)="$event.stopPropagation(); toggleTripStatus(trip)">
+                  <ion-icon [name]="trip.isActive === false ? 'refresh-outline' : 'checkmark-done-outline'" slot="icon-only"></ion-icon>
+                </ion-button>
+              }
               <ion-button
                 fill="clear"
                 size="small"

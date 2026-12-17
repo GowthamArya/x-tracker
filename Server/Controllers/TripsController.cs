@@ -229,6 +229,7 @@ public class TripsController : BaseController
         _context.TripMembers.Add(member);
 
         await _context.SaveChangesAsync();
+        _cache.InvalidateUser(CurrentUserId);
 
         return CreatedAtAction(nameof(GetTrip), new { id = trip.Id }, new TripDto
         {
@@ -308,6 +309,7 @@ public class TripsController : BaseController
             ExpenseCount = trip.Expenses.Count,
             TotalPaid = totalPaid,
             YourShare = yourShare,
+            IsActive = trip.IsActive,
         };
     }
 
@@ -341,11 +343,17 @@ public class TripsController : BaseController
         _context.TripMembers.RemoveRange(members);
         _context.Trips.Remove(trip);
         await _context.SaveChangesAsync();
+        foreach (var memberId in members.Where(m => m.UserId.HasValue).Select(m => m.UserId!.Value).Distinct())
+        {
+            _cache.InvalidateUser(memberId);
+        }
         return NoContent();
     }
 
-    // PATCH: api/Trips/{id}/status
+    // PATCH/POST/PUT: api/Trips/{id}/status
     [HttpPatch("{id:int}/status")]
+    [HttpPost("{id:int}/status")]
+    [HttpPut("{id:int}/status")]
     public async Task<ActionResult<TripDto>> UpdateStatus(int id, [FromBody] TripStatusRequestDto request)
     {
         var trip = await _context.Trips
@@ -356,21 +364,20 @@ public class TripsController : BaseController
 
         if (trip is null) return NotFound();
 
-        var isMember = await _context.TripMembers
-            .AnyAsync(m => m.TripId == id && m.UserId == CurrentUserId);
+        var isMember = trip.Members.Any(m => m.UserId == CurrentUserId);
         if (!isMember) return Forbid();
 
-        var isOwner = await _context.TripMembers
-            .AnyAsync(m => m.TripId == id && m.UserId == CurrentUserId && m.IsOwner);
+        var isOwner = trip.CreatedByUserId == CurrentUserId ||
+                      trip.Members.Any(m => m.UserId == CurrentUserId && m.IsOwner);
         if (!isOwner) return Forbid();
 
         trip.IsActive = request.IsActive;
         await _context.SaveChangesAsync();
-        var memberIds = await _context.TripMembers
-            .Where(m => m.TripId == id && m.UserId.HasValue)
+        var memberIds = trip.Members
+            .Where(m => m.UserId.HasValue)
             .Select(m => m.UserId!.Value)
             .Distinct()
-            .ToListAsync();
+            .ToList();
         foreach (var memberId in memberIds) _cache.InvalidateUser(memberId);
 
         return Ok(ToTripDto(trip, CurrentUserId));

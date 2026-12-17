@@ -45,6 +45,7 @@ import {
   peopleOutline,
   pieChartOutline,
   checkmarkCircleOutline,
+  checkmarkDoneOutline,
   arrowForwardOutline,
   trashOutline,
   checkmarkOutline,
@@ -163,6 +164,7 @@ export class TripDetailPage implements OnInit {
       peopleOutline,
       pieChartOutline,
       checkmarkCircleOutline,
+      checkmarkDoneOutline,
       arrowForwardOutline,
       trashOutline,
       checkmarkOutline,
@@ -341,8 +343,10 @@ export class TripDetailPage implements OnInit {
   }
 
   get isOrganizer(): boolean {
-    return this.members.some(member =>
-      member.isOwner && member.userId === Number(this.currentUser?.id)
+    const uid = Number(this.currentUser?.id);
+    return Boolean(uid) && (
+      this.trip?.createdByUserId === uid ||
+      this.members.some(member => member.isOwner && member.userId === uid)
     );
   }
 
@@ -574,6 +578,7 @@ export class TripDetailPage implements OnInit {
             this.tripsService.updateStatus(this.tripId, false).subscribe({
               next: async trip => {
                 this.trip = trip;
+                this.load();
                 const toast = await this.toastCtrl.create({ message: 'Trip marked as completed.', duration: 1800, color: 'success' });
                 await toast.present();
               },
@@ -595,6 +600,7 @@ export class TripDetailPage implements OnInit {
     this.tripsService.updateStatus(this.tripId, true).subscribe({
       next: async trip => {
         this.trip = trip;
+        this.load();
         const toast = await this.toastCtrl.create({ message: 'Trip moved back to Active.', duration: 1800, color: 'success' });
         await toast.present();
       },

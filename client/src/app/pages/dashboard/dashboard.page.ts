@@ -62,8 +62,6 @@ export class DashboardPage implements OnDestroy {
   goldPrice: GoldPrice | null = null;
   goldPriceLoading = false;
   goldPriceError = '';
-  selectedMetal: 'gold' | 'silver' = 'gold';
-  selectedMetalRange: 'week' | 'month' = 'month';
   showMetalHistory = false;
   private goldPriceSubscription?: Subscription;
   constructor(
@@ -88,37 +86,16 @@ export class DashboardPage implements OnDestroy {
 
   ngOnDestroy(): void { this.goldPriceSubscription?.unsubscribe(); }
 
-  setSelectedMetal(metal: 'gold' | 'silver'): void { this.selectedMetal = metal; }
-  setSelectedMetalRange(range: 'week' | 'month'): void { this.selectedMetalRange = range; }
-
   get metalHistory(): GoldRatePoint[] {
-    if (!this.goldPrice) return [];
-    if (this.selectedMetalRange === 'month') return this.goldPrice.history;
-
-    const today = this.getIndiaDateKey();
-    const startDate = new Date(`${today}T00:00:00Z`);
-    startDate.setUTCDate(startDate.getUTCDate() - 6);
-    const start = startDate.toISOString().slice(0, 10);
-    return this.goldPrice.history.filter(point => point.date >= start && point.date <= today);
+    return this.goldPrice?.history ?? [];
   }
 
-  private getIndiaDateKey(): string {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Kolkata',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date());
-    const year = parts.find(part => part.type === 'year')?.value ?? '';
-    const month = parts.find(part => part.type === 'month')?.value ?? '';
-    const day = parts.find(part => part.type === 'day')?.value ?? '';
-    return `${year}-${month}-${day}`;
+  get hasGoldHistory(): boolean {
+    return this.metalHistory.filter(point => point.price24K > 0).length > 1;
   }
 
-  get hasMetalHistory(): boolean {
-    return this.selectedMetal === 'gold'
-      ? this.metalHistory.some(point => point.price24K > 0)
-      : this.metalHistory.some(point => (point.priceSilverPerKg ?? 0) > 0);
+  get hasSilverHistory(): boolean {
+    return this.metalHistory.filter(point => (point.priceSilverPerKg ?? 0) > 0).length > 1;
   }
 
   private loadGoldPrice(): void {

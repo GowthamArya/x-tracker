@@ -61,8 +61,8 @@ public sealed class JobsController : ControllerBase
             .Include(t => t.Category)
             .Include(t => t.User)
             .Where(t => t.Category != null &&
-                        t.Category.Name == "Shortcut imports" &&
-                        t.TransactionDate >= dayStartUtc &&
+                        t.Category.Name.ToLower() == "shortcut imports" &&
+                        //t.TransactionDate >= dayStartUtc &&
                         t.TransactionDate < dayEndUtc &&
                         t.User != null &&
                         !string.IsNullOrWhiteSpace(t.User.Email))

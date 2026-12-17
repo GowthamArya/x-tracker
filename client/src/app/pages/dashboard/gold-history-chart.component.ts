@@ -21,25 +21,30 @@ export class GoldHistoryChartComponent implements AfterViewInit, OnChanges, OnDe
   private render(): void {
     if (!this.canvas) return;
     this.chart?.destroy();
-    const color = getComputedStyle(document.documentElement).getPropertyValue('--app-primary-color').trim() || '#a95860';
+    const color = this.metal === 'gold'
+      ? '#c88a12'
+      : '#64748b';
     const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+    const filteredPoints = this.points.filter(point => this.metal === 'gold'
+      ? point.price24K > 0
+      : (point.priceSilverPerKg ?? 0) > 0);
     this.chart = new Chart(this.canvas.nativeElement, {
       type: 'line',
       data: {
-        labels: this.points.map(point => {
+        labels: filteredPoints.map(point => {
           const [year, month, day] = point.date.split('-').map(Number);
           return new Date(year, month - 1, day).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
         }),
         datasets: [{
           label: this.metal === 'gold' ? '24K per gram' : 'Silver per kg',
-          data: this.points.map(point => this.metal === 'gold'
+          data: filteredPoints.map(point => this.metal === 'gold'
             ? point.price24K
             : (point.priceSilverPerKg ?? null)),
           borderColor: color,
           backgroundColor: color + '20',
           fill: true,
           tension: 0.35,
-          pointRadius: 2,
+          pointRadius: 2.5,
           pointHoverRadius: 5,
           borderWidth: 2.5,
         }],

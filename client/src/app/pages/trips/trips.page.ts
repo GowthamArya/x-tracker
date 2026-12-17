@@ -35,13 +35,16 @@ import {
   sparklesOutline,
   calendarOutline,
   receiptOutline,
-  trashOutline
+  trashOutline,
+  checkmarkDoneOutline,
+  refreshOutline
 } from 'ionicons/icons';
 
 import { Trip } from '../../models/trip.model';
 import { TripsService } from '../../services/trips.service';
 import { TripInvitesService } from '../../services/trip-invites.service';
 import { ShareService } from '../../services/share.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-trips',
@@ -73,6 +76,7 @@ export class TripsPage implements OnInit {
   loading = false;
   totalExpensesCount = 0;
   totalMembersCount = 0;
+  currentUserId: number | null = null;
 
   constructor(
     private readonly tripsService: TripsService,
@@ -80,7 +84,8 @@ export class TripsPage implements OnInit {
     private readonly router: Router,
     private readonly toastCtrl: ToastController,
     private readonly alertCtrl: AlertController,
-    private readonly shareService: ShareService
+    private readonly shareService: ShareService,
+    private readonly authService: AuthService
   ) {
     addIcons({
       addOutline,
@@ -96,11 +101,17 @@ export class TripsPage implements OnInit {
       sparklesOutline,
       calendarOutline,
       receiptOutline,
-      trashOutline
+      trashOutline,
+      checkmarkDoneOutline,
+      refreshOutline
     });
   }
 
   ngOnInit(): void {
+    this.authService.getCurrentUser().subscribe(user => {
+      const parsed = Number(user?.id);
+      this.currentUserId = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    });
     this.loadTrips();
   }
 
@@ -226,5 +237,59 @@ export class TripsPage implements OnInit {
   setStatusFilter(filter: 'all' | 'active' | 'completed'): void {
     this.statusFilter = filter;
     this.applyFilter();
+  }
+
+  get activeTripsCount(): number {
+    return this.trips.filter(t => t.isActive !== false).length;
+  }
+
+  get completedTripsCount(): number {
+    return this.trips.filter(t => t.isActive === false).length;
+  }
+
+  isTripOwner(trip: Trip): boolean {
+    return this.currentUserId !== null && trip.createdByUserId === this.currentUserId;
+  }
+
+  async toggleTripStatus(trip: Trip): Promise<void> {
+    const nextIsActive = trip.isActive === false;
+    if (!nextIsActive) {
+      const alert = await this.alertCtrl.create({
+        header: 'Mark trip completed?',
+        message: `Move “${trip.name}” to Completed? You can view it anytime under Completed trips or reactivate it later.`,
+        buttons: [
+          { text: 'Cancel', role: 'cancel' },
+          {
+            text: 'Complete trip',
+            role: 'confirm',
+            handler: () => this.applyTripStatus(trip, false)
+          }
+        ]
+      });
+      await alert.present();
+      return;
+    }
+
+    this.applyTripStatus(trip, true);
+  }
+
+  private applyTripStatus(trip: Trip, isActive: boolean): void {
+    this.tripsService.updateStatus(trip.id, isActive).subscribe({
+      next: async updated => {
+        this.trips = this.trips.map(t => (t.id === updated.id ? updated : t));
+        this.applyFilter();
+        const toast = await this.toastCtrl.create({
+          message: isActive ? 'Trip moved back to Active.' : 'Trip marked as completed.',
+          duration: 1800,
+          color: 'success'
+        });
+        await toast.present();
+      },
+      error: async error => {
+        const message = typeof error?.error === 'string' ? error.error : 'Unable to update trip status.';
+        const toast = await this.toastCtrl.create({ message, duration: 2200, color: 'danger' });
+        await toast.present();
+      }
+    });
   }
 }

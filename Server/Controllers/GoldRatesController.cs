@@ -38,11 +38,19 @@ public sealed class GoldRatesController : ControllerBase
     {
         var today = DateTime.UtcNow.AddMinutes(330).Date;
         var days = Enumerable.Range(0, 30).Select(offset => today.AddDays(-29 + offset)).ToArray();
-        using var limit = new SemaphoreSlim(4);
+        using var limit = new SemaphoreSlim(6);
         var requests = days.Select(async date =>
         {
             await limit.WaitAsync(cancellationToken);
-            try { return await GetDayAsync(date, cancellationToken); }
+            try
+            {
+                var goldTask = GetDayAsync(date, cancellationToken);
+                var silverTask = GetHyderabadSilverPerGramAsync(date, cancellationToken);
+                await Task.WhenAll(goldTask, silverTask);
+                var gold = await goldTask;
+                var silver = await silverTask;
+                return gold is null ? null : gold with { PriceSilverPerGram = silver ?? gold.PriceSilverPerGram };
+            }
             finally { limit.Release(); }
         });
         var rates = (await Task.WhenAll(requests)).Where(rate => rate is not null).Select(rate => rate!).ToList();
@@ -59,7 +67,8 @@ public sealed class GoldRatesController : ControllerBase
         }
 
         var useSpotForGold = latest is null;
-        var useSpotForSilver = latest?.PriceSilverPerGram is null;
+        var hyderabadSilverPerGram = latest?.PriceSilverPerGram ?? await GetHyderabadSilverPerGramAsync(today, cancellationToken);
+        var useSpotForSilver = !hyderabadSilverPerGram.HasValue;
         var spot = useSpotForGold || useSpotForSilver ? await GetSpotRatesAsync(cancellationToken) : null;
         if (latest is null && spot?.GoldPerTroyOunce is null)
         {
@@ -69,7 +78,6 @@ public sealed class GoldRatesController : ControllerBase
         var goldPerGram = latest is null
             ? spot!.GoldPerTroyOunce!.Value / GramsPerTroyOunce
             : latest.Price24K;
-        var hyderabadSilverPerGram = latest?.PriceSilverPerGram ?? await GetHyderabadSilverPerGramAsync(today, cancellationToken);
         var silverPerGram = hyderabadSilverPerGram ?? spot?.SilverPerTroyOunce / GramsPerTroyOunce;
         var hasRetailHistory = rates.Count > 0;
         var spotHistory = hasRetailHistory ? null : await GetSpotHistoryAsync(today, cancellationToken);
@@ -345,7 +353,9 @@ public sealed class GoldRatesController : ControllerBase
         var keyDate = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         return await _cache.GetOrCreateAsync("hyderabad-silver:" + keyDate, async entry =>
         {
-            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+            entry.AbsoluteExpirationRelativeToNow = date.Date == DateTime.UtcNow.AddMinutes(330).Date
+                ? TimeSpan.FromMinutes(30)
+                : TimeSpan.FromDays(30);
             try
             {
                 var client = _clients.CreateClient();
@@ -370,21 +380,39 @@ public sealed class GoldRatesController : ControllerBase
 
     private static decimal? ParseOptionalSilver(JsonElement root)
     {
-        foreach (var key in new[] { "silver_price_1kg", "silver_price", "silver_price_per_kg", "silver_price_per_gm" })
-        {
-            if (!root.TryGetProperty(key, out var element)) continue;
-            decimal parsed;
-            if (element.ValueKind == JsonValueKind.Number)
-                parsed = element.GetDecimal();
-            else if (element.ValueKind == JsonValueKind.String)
-            {
-                var text = element.GetString();
-                var digits = Regex.Replace(text ?? string.Empty, "[^0-9.,]", string.Empty).Replace(",", string.Empty);
-                if (!decimal.TryParse(digits, NumberStyles.Number, CultureInfo.InvariantCulture, out parsed)) continue;
-            }
-            else continue;
+        if (root.ValueKind != JsonValueKind.Object) return null;
 
-            return key.Contains("_gm") ? parsed : parsed / 1000m;
+        var preferredKeys = new[]
+        {
+            "silver_price_1KG",
+            "silver_price_1kg",
+            "silver_price",
+            "silver_price_per_kg",
+            "silver_price_1G",
+            "silver_price_per_gm"
+        };
+
+        foreach (var key in preferredKeys)
+        {
+            foreach (var prop in root.EnumerateObject())
+            {
+                if (!string.Equals(prop.Name, key, StringComparison.OrdinalIgnoreCase)) continue;
+                var element = prop.Value;
+                decimal parsed;
+                if (element.ValueKind == JsonValueKind.Number)
+                    parsed = element.GetDecimal();
+                else if (element.ValueKind == JsonValueKind.String)
+                {
+                    var text = element.GetString();
+                    var digits = Regex.Replace(text ?? string.Empty, "[^0-9.,]", string.Empty).Replace(",", string.Empty);
+                    if (!decimal.TryParse(digits, NumberStyles.Number, CultureInfo.InvariantCulture, out parsed)) continue;
+                }
+                else continue;
+
+                var isPerGram = prop.Name.EndsWith("_1G", StringComparison.OrdinalIgnoreCase)
+                    || prop.Name.Contains("_gm", StringComparison.OrdinalIgnoreCase);
+                return isPerGram ? parsed : parsed / 1000m;
+            }
         }
         return null;
     }

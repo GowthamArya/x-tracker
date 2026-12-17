@@ -41,6 +41,6 @@ export class TripsService {
   }
 
   updateStatus(tripId: number, isActive: boolean): Observable<Trip> {
-    return this.http.patch<Trip>(`${this.apiUrl}/${tripId}/status`, { isActive }, { withCredentials: true });
+    return this.http.post<Trip>(`${this.apiUrl}/${tripId}/status`, { isActive }, { withCredentials: true });
   }
 }
