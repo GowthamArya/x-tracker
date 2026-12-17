@@ -303,7 +303,7 @@ public sealed class GmailEmailService : IEmailService
                               <span style="display:inline-block;padding:6px 10px;border-radius:20px;background-color:#eef2ff;color:#3157d5;font-size:11px;font-weight:bold;letter-spacing:0.5px;text-transform:uppercase;">Daily Review</span>
                             </div>
                             <h1 style="margin:0 0 8px;color:#172033;font-size:22px;line-height:1.3;letter-spacing:-0.4px;">Transactions to review today</h1>
-                            <p style="margin:0 0 20px;color:#687386;font-size:14px;line-height:1.6;">These {{transactions.Count}} transaction(s) from today are still in the <strong>Shortcut imports</strong> category. Open X-Tracker to update their category or type.</p>
+                            <p style="margin:0 0 20px;color:#687386;font-size:14px;line-height:1.6;">These {{transactions.Count}} transaction(s) are still in the <strong>Shortcut imports</strong> category. Open X-Tracker to update their category or type.</p>
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid #e8edf5;border-radius:12px;background-color:#f8faff;">
                               <tr style="text-align:left;color:#7a8495;font-size:12px;">
                                 <th style="padding:10px 12px;">Date</th>
