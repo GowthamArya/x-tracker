@@ -364,13 +364,6 @@ public class TripsController : BaseController
             .AnyAsync(m => m.TripId == id && m.UserId == CurrentUserId && m.IsOwner);
         if (!isOwner) return Forbid();
 
-        if (!request.IsActive)
-        {
-            var balances = GetSettlementBalances(trip);
-            if (balances.Any(balance => Math.Abs(balance) > 0.01m))
-                return BadRequest("Complete every outstanding settlement before marking the trip as completed.");
-        }
-
         trip.IsActive = request.IsActive;
         await _context.SaveChangesAsync();
         var memberIds = await _context.TripMembers

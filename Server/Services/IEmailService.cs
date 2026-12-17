@@ -18,4 +18,9 @@ public interface IEmailService
         string paidByMemberName,
         IReadOnlyList<(string MemberName, decimal ShareAmount)> shares,
         CancellationToken cancellationToken = default);
+
+    Task SendShortcutImportReminderAsync(
+        string recipient,
+        IReadOnlyList<Transaction> transactions,
+        CancellationToken cancellationToken = default);
 }

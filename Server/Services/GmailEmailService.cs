@@ -247,6 +247,108 @@ public sealed class GmailEmailService : IEmailService
         }
       }
 
+      public async Task SendShortcutImportReminderAsync(
+          string recipient,
+          IReadOnlyList<Transaction> transactions,
+          CancellationToken cancellationToken = default)
+      {
+        if (transactions.Count == 0 || !TryCreateSmtpClient(out var client, out var fromAddress)) return;
+
+        using (client)
+        {
+          var publicUrl = (_configuration["XTracker:PublicUrl"] ?? "https://x-tracker.runasp.net").TrimEnd('/');
+          var reviewUrl = WebUtility.HtmlEncode($"{publicUrl}/tabs/transactions");
+          var rows = string.Join(string.Empty, transactions.Select(t =>
+          {
+            var date = WebUtility.HtmlEncode(t.TransactionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture));
+            var title = WebUtility.HtmlEncode(t.Title);
+            var type = WebUtility.HtmlEncode(t.Type);
+            var amount = WebUtility.HtmlEncode($"₹{t.Amount.ToString("N2", CultureInfo.InvariantCulture)}");
+            return $"""
+                <tr>
+                  <td style="padding:10px 12px;border-top:1px solid #e8edf5;color:#687386;font-size:12px;">{date}</td>
+                  <td style="padding:10px 12px;border-top:1px solid #e8edf5;color:#172033;font-size:13px;font-weight:bold;">{title}</td>
+                  <td style="padding:10px 12px;border-top:1px solid #e8edf5;color:#475569;font-size:12px;text-transform:capitalize;">{type}</td>
+                  <td align="right" style="padding:10px 12px;border-top:1px solid #e8edf5;color:#172033;font-size:13px;font-weight:bold;">{amount}</td>
+                </tr>
+                """;
+          }));
+
+          var html = $$"""
+              <!doctype html>
+              <html lang="en">
+              <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>Transactions to review · X-Tracker</title>
+              </head>
+              <body style="margin:0;padding:0;background-color:#f3f6fb;font-family:Arial,Helvetica,sans-serif;color:#172033;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f3f6fb;">
+                  <tr>
+                    <td align="center" style="padding:36px 16px;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:580px;">
+                        <tr>
+                          <td style="padding:0 4px 18px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                              <tr>
+                                <td width="38" height="38" align="center" valign="middle" style="width:38px;height:38px;border-radius:12px;background-color:#3157d5;color:#ffffff;font-size:19px;font-weight:bold;">X</td>
+                                <td style="padding-left:11px;color:#172033;font-size:16px;font-weight:bold;letter-spacing:-0.3px;">X-Tracker</td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:32px;background-color:#ffffff;border:1px solid #e5eaf2;border-radius:18px;">
+                            <div style="margin-bottom:18px;">
+                              <span style="display:inline-block;padding:6px 10px;border-radius:20px;background-color:#eef2ff;color:#3157d5;font-size:11px;font-weight:bold;letter-spacing:0.5px;text-transform:uppercase;">Daily Review</span>
+                            </div>
+                            <h1 style="margin:0 0 8px;color:#172033;font-size:22px;line-height:1.3;letter-spacing:-0.4px;">Transactions to review today</h1>
+                            <p style="margin:0 0 20px;color:#687386;font-size:14px;line-height:1.6;">These {{transactions.Count}} transaction(s) from today are still in the <strong>Shortcut imports</strong> category. Open X-Tracker to update their category or type.</p>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid #e8edf5;border-radius:12px;background-color:#f8faff;">
+                              <tr style="text-align:left;color:#7a8495;font-size:12px;">
+                                <th style="padding:10px 12px;">Date</th>
+                                <th style="padding:10px 12px;">Transaction</th>
+                                <th style="padding:10px 12px;">Type</th>
+                                <th align="right" style="padding:10px 12px;">Amount</th>
+                              </tr>
+                              {{rows}}
+                            </table>
+                            <div style="margin-top:24px;text-align:center;">
+                              <a href="{{reviewUrl}}" style="display:inline-block;background-color:#3157d5;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 26px;border-radius:999px;">Review in X-Tracker</a>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:18px 8px 0;text-align:center;font-size:12px;color:#7a8495;">
+                            Sent by <a href="{{WebUtility.HtmlEncode(publicUrl)}}" style="color:#3157d5;text-decoration:none;font-weight:bold;">X-Tracker</a> · You can manage your transactions anytime.
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </body>
+              </html>
+              """;
+
+          using var message = new MailMessage(fromAddress, recipient)
+          {
+            Subject = $"X-Tracker: {transactions.Count} transaction(s) need review",
+            Body = html,
+            IsBodyHtml = true
+          };
+
+          try
+          {
+            await client.SendMailAsync(message, cancellationToken);
+          }
+          catch (Exception exception)
+          {
+            _logger.LogWarning(exception, "Shortcut import reminder email could not be sent to {Recipient}.", recipient);
+          }
+        }
+      }
+
       private bool TryCreateSmtpClient(out SmtpClient client, out string fromAddress)
       {
         var username = _configuration["Email:Username"];

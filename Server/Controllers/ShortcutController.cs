@@ -224,13 +224,13 @@ public sealed class ShortcutController : BaseController
         var timestamp = request.Timestamp.HasValue
             ? TimeZoneInfo.ConvertTime(request.Timestamp.Value, indiaTimeZone).DateTime
             : indiaTime;
-        var duplicate = await FindRecentDuplicate(userId, title, request.Amount, timestamp);
+        var type = InferType(title, body);
+        var duplicate = await FindRecentDuplicate(userId, type, request.Amount, timestamp);
         if (duplicate is not null)
         {
             return Ok(ToResult(duplicate, duplicate: true));
         }
 
-        var type = InferType(title, body);
         var account = await _context.Accounts
             .Where(x => x.UserId == userId && x.Name == "Shortcut imports")
             .OrderBy(x => x.CreatedAt)
@@ -266,7 +266,7 @@ public sealed class ShortcutController : BaseController
             _context.Categories.Add(category);
             await _context.SaveChangesAsync();
         }
-        
+
         var transaction = new Transaction
         {
             UserId = userId,
@@ -291,7 +291,7 @@ public sealed class ShortcutController : BaseController
         catch (DbUpdateException)
         {
             _context.ChangeTracker.Clear();
-            duplicate = await FindRecentDuplicate(userId, title, request.Amount, timestamp);
+            duplicate = await FindRecentDuplicate(userId, type, request.Amount, timestamp);
             if (duplicate is null)
             {
                 throw;
@@ -306,12 +306,12 @@ public sealed class ShortcutController : BaseController
         return Created($"/api/transactions/{transaction.Id}", result);
     }
 
-    private async Task<Transaction?> FindRecentDuplicate(int userId, string title, decimal amount, DateTime timestamp)
+    private async Task<Transaction?> FindRecentDuplicate(int userId, string type, decimal amount, DateTime timestamp)
     {
-        var from = timestamp.AddMinutes(-5);
-        var to = timestamp.AddMinutes(5);
+        var from = timestamp.AddMinutes(-10);
+        var to = timestamp.AddMinutes(10);
         return await _context.Transactions
-            .Where(x => x.UserId == userId && x.Source != null && x.Title == title &&
+            .Where(x => x.UserId == userId && x.Source != null && x.Type == type &&
                 x.Amount == amount && x.TransactionDate >= from && x.TransactionDate <= to)
             .OrderByDescending(x => x.TransactionDate)
             .FirstOrDefaultAsync();

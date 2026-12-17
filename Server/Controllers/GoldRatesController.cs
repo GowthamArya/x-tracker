@@ -17,6 +17,7 @@ public sealed class GoldRatesController : ControllerBase
 {
     private static readonly Uri DharunApi = new("https://api.dharun.dev/v1/bullion");
     private static readonly Uri SourcePage = new("https://www.goodreturns.in/gold-rates/hyderabad.html");
+    private static readonly Uri SilverSourcePage = new("https://www.goodreturns.in/silver-rates/hyderabad.html");
     private static readonly Uri SpotApi = new("https://api.gold-api.com/price/");
     private const decimal GramsPerTroyOunce = 31.1034768m;
     private readonly IHttpClientFactory _clients;
@@ -35,12 +36,6 @@ public sealed class GoldRatesController : ControllerBase
     [HttpGet("hyderabad")]
     public async Task<ActionResult<HyderabadGoldRateDto>> GetHyderabadRates(CancellationToken cancellationToken)
     {
-        var dharunRates = await GetDharunRatesAsync(cancellationToken);
-        if (dharunRates is not null)
-        {
-            return Ok(dharunRates);
-        }
-
         var today = DateTime.UtcNow.AddMinutes(330).Date;
         var days = Enumerable.Range(0, 30).Select(offset => today.AddDays(-29 + offset)).ToArray();
         using var limit = new SemaphoreSlim(4);
@@ -52,7 +47,17 @@ public sealed class GoldRatesController : ControllerBase
         });
         var rates = (await Task.WhenAll(requests)).Where(rate => rate is not null).Select(rate => rate!).ToList();
         var todayKey = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var latest = rates.LastOrDefault(rate => rate.Date == todayKey);
+        var latest = rates.LastOrDefault(rate => rate.Date == todayKey) ?? rates.LastOrDefault();
+
+        if (latest is null)
+        {
+            var dharunRates = await GetDharunRatesAsync(cancellationToken);
+            if (dharunRates is not null)
+            {
+                return Ok(dharunRates);
+            }
+        }
+
         var useSpotForGold = latest is null;
         var useSpotForSilver = latest?.PriceSilverPerGram is null;
         var spot = useSpotForGold || useSpotForSilver ? await GetSpotRatesAsync(cancellationToken) : null;
@@ -64,8 +69,10 @@ public sealed class GoldRatesController : ControllerBase
         var goldPerGram = latest is null
             ? spot!.GoldPerTroyOunce!.Value / GramsPerTroyOunce
             : latest.Price24K;
-        var silverPerGram = latest?.PriceSilverPerGram ?? spot?.SilverPerTroyOunce / GramsPerTroyOunce;
-        var spotHistory = await GetSpotHistoryAsync(today, cancellationToken);
+        var hyderabadSilverPerGram = latest?.PriceSilverPerGram ?? await GetHyderabadSilverPerGramAsync(today, cancellationToken);
+        var silverPerGram = hyderabadSilverPerGram ?? spot?.SilverPerTroyOunce / GramsPerTroyOunce;
+        var hasRetailHistory = rates.Count > 0;
+        var spotHistory = hasRetailHistory ? null : await GetSpotHistoryAsync(today, cancellationToken);
 
         return Ok(new HyderabadGoldRateDto
         {
@@ -74,19 +81,21 @@ public sealed class GoldRatesController : ControllerBase
             Price22K = latest?.Price22K ?? goldPerGram * 22m / 24m,
             Price24K = goldPerGram,
             PriceSilverPerGram = silverPerGram ?? 0m,
-            RateSource = useSpotForGold ? "LIVE SPOT REFERENCE" : "HYDERABAD · METAL RATES",
+            RateSource = useSpotForGold ? "LIVE SPOT REFERENCE" : "HYDERABAD · LIVE RETAIL",
             IsBenchmarkReference = false,
             IsSpotReference = useSpotForGold,
-            SilverIsSpotReference = latest?.PriceSilverPerGram is null && silverPerGram.HasValue,
-            HistoryIsSpotReference = spotHistory is not null,
-            History = spotHistory ?? rates
-                .Select(rate => new HyderabadGoldRatePointDto
-                {
-                    Date = rate.Date,
-                    Price24K = rate.Price24K,
-                    PriceSilverPerKg = rate.PriceSilverPerGram.HasValue ? rate.PriceSilverPerGram.Value * 1000 : null
-                })
-                .ToList()
+            SilverIsSpotReference = !hyderabadSilverPerGram.HasValue && silverPerGram.HasValue,
+            HistoryIsSpotReference = !hasRetailHistory && spotHistory is not null,
+            History = hasRetailHistory
+                ? rates
+                    .Select(rate => new HyderabadGoldRatePointDto
+                    {
+                        Date = rate.Date,
+                        Price24K = rate.Price24K,
+                        PriceSilverPerKg = (rate.PriceSilverPerGram ?? hyderabadSilverPerGram) is decimal s ? s * 1000m : null
+                    })
+                    .ToList()
+                : (spotHistory ?? [])
         });
     }
 
@@ -329,6 +338,34 @@ public sealed class GoldRatesController : ControllerBase
     {
         var digits = Regex.Replace(value ?? string.Empty, "[^0-9.,]", string.Empty).Replace(",", string.Empty);
         return decimal.Parse(digits, NumberStyles.Number, CultureInfo.InvariantCulture);
+    }
+
+    private async Task<decimal?> GetHyderabadSilverPerGramAsync(DateTime date, CancellationToken cancellationToken)
+    {
+        var keyDate = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return await _cache.GetOrCreateAsync("hyderabad-silver:" + keyDate, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+            try
+            {
+                var client = _clients.CreateClient();
+                using var request = new HttpRequestMessage(HttpMethod.Get,
+                    new Uri(SilverSourcePage + "?gr_db_dynamic_content=metal_past_price&date=" + keyDate));
+                request.Headers.Referrer = SilverSourcePage;
+                request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (compatible; XTracker/1.0)");
+                request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+                request.Headers.Add("X-OIGT-Header", "GITPL");
+                using var response = await client.SendAsync(request, cancellationToken);
+                response.EnsureSuccessStatusCode();
+                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+                return ParseOptionalSilver(json.RootElement);
+            }
+            catch (Exception error) when (error is HttpRequestException or JsonException or FormatException)
+            {
+                _logger.LogWarning("Unable to load Hyderabad silver rate for {Date}: {Message}", keyDate, error.Message);
+                return null;
+            }
+        });
     }
 
     private static decimal? ParseOptionalSilver(JsonElement root)

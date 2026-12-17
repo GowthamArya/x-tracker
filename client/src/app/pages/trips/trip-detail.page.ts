@@ -558,27 +558,33 @@ export class TripDetailPage implements OnInit {
   }
 
   async markTripCompleted(): Promise<void> {
-    if (!this.trip || this.debts.length > 0 || !this.isOrganizer) return;
+    if (!this.trip || !this.isOrganizer) return;
+
+    const message = this.debts.length > 0
+      ? `There are still ${this.debts.length} outstanding ${this.debts.length === 1 ? 'balance' : 'balances'} in “${this.trip.name}”. Mark it as completed anyway? You can view it under Completed trips or reactivate it anytime.`
+      : `All balances in “${this.trip.name}” are settled. Move this trip to Completed? You can still view it anytime.`;
 
     const alert = await this.alertCtrl.create({
       header: 'Mark trip completed?',
-      message: `All balances in “${this.trip.name}” are settled. Move this trip to Completed?`,
+      message,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
-        { text: 'Complete trip', role: 'confirm', handler: () => {
-          this.tripsService.updateStatus(this.tripId, false).subscribe({
-            next: async trip => {
-              this.trip = trip;
-              const toast = await this.toastCtrl.create({ message: 'Trip marked as completed.', duration: 1800, color: 'success' });
-              await toast.present();
-            },
-            error: async error => {
-              const message = typeof error?.error === 'string' ? error.error : 'Unable to complete this trip.';
-              const toast = await this.toastCtrl.create({ message, duration: 2200, color: 'danger' });
-              await toast.present();
-            }
-          });
-        }}
+        {
+          text: 'Complete trip', role: 'confirm', handler: () => {
+            this.tripsService.updateStatus(this.tripId, false).subscribe({
+              next: async trip => {
+                this.trip = trip;
+                const toast = await this.toastCtrl.create({ message: 'Trip marked as completed.', duration: 1800, color: 'success' });
+                await toast.present();
+              },
+              error: async error => {
+                const message = typeof error?.error === 'string' ? error.error : 'Unable to complete this trip.';
+                const toast = await this.toastCtrl.create({ message, duration: 2200, color: 'danger' });
+                await toast.present();
+              }
+            });
+          }
+        }
       ]
     });
     await alert.present();
