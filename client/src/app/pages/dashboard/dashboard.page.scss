@@ -72,7 +72,7 @@
 
 .eyebrow {
     color: var(--app-muted-color);
-    font-size: 0.68rem;
+    font-size: 0.58rem;
     font-weight: 800;
     letter-spacing: 0.13em;
 }
@@ -129,28 +129,28 @@
     gap: 12px;
 }
 
-.gold-heading h2 { margin: 4px 0 0; color: var(--app-heading-color); font-size: 1.15rem; }
+.gold-heading h2 { margin: 4px 0 0; color: var(--app-heading-color); font-size: 1.2rem; }
 .gold-heading small,
 .gold-history-heading span { color: var(--app-muted-color); font-size: .72rem; }
 .updated-pill {
     padding: 4px 10px;
     border-radius: 999px;
     background: var(--app-surface-strong);
-    font-weight: 600;
+    font-weight: 400;
 }
 
 .metal-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    margin: 14px 0;
+    margin: 10px 0;
 }
 
 .metal-card {
     position: relative;
     display: grid;
     gap: 4px;
-    padding: 13px;
+    padding: 8px 10px;
     border-radius: 12px;
     background: var(--app-surface-strong);
     border: 1px solid rgba(148, 163, 184, .16);
@@ -158,12 +158,12 @@
 
 .metal-card.gold-card {
     background: linear-gradient(135deg, rgba(217, 155, 38, .08) 0%, var(--app-surface-strong) 75%);
-    border-color: rgba(217, 155, 38, .22);
+    border-color: rgba(217, 154, 38, 0.34);
 }
 
 .metal-card.silver-card {
     background: linear-gradient(135deg, rgba(148, 163, 184, .12) 0%, var(--app-surface-strong) 75%);
-    border-color: rgba(148, 163, 184, .28);
+    border-color: rgba(148, 163, 184, 0.626);
 }
 
 .metal-badge {
@@ -196,7 +196,7 @@
 .metal-charts {
     display: grid;
     gap: 14px;
-    margin-top: 8px;
+    margin-top: 6px;
 }
 
 .chart-card {
@@ -214,7 +214,11 @@
     font-weight: 700;
 }
 
-.gold-history-heading { margin-bottom: 8px; color: var(--app-heading-color); font-size: .85rem; }
+.gold-history-heading { 
+    margin-bottom: 1px; 
+    color: var(--app-heading-color); 
+    font-size: .85rem; 
+}
 .history-toggle {
     display: inline-flex;
     align-items: center;
@@ -254,11 +258,11 @@
     --balance-accent-rgb: 23, 132, 86;
     position: relative;
     overflow: hidden;
-    padding: 26px 28px;
+    padding: 18px 20px;
     border-radius: 24px;
     color: #fff;
     background: linear-gradient(135deg, rgba(var(--app-card-bg), 0.2) 20%, rgba(var(--app-card-bg), 0.1) 10%);
-    box-shadow: 1px 3px 3px 0px var(--app-card-border);
+    box-shadow: 2px 5px 5px 1px var(--app-card-border);
 }
 
 .balance-card.negative {
@@ -269,9 +273,9 @@
 .balance-card::after {
     content: '';
     position: absolute;
-    width: 220px;
+    width: 200px;
     height: 220px;
-    right: -80px;
+    right: -70px;
     top: -90px;
     border-radius: 50%;
     background: rgba(var(--balance-accent-rgb), .18);
@@ -282,9 +286,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     color: var(--app-muted-color);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     position: relative;
     z-index: 1;
 }

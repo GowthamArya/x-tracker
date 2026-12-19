@@ -1,36 +1,156 @@
 <ion-header class="app-header">
   <ion-toolbar>
-    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/transactions" text=""></ion-back-button></ion-buttons>
-    <ion-title>Transaction</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/transactions" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Transaction Details</ion-title>
     @if (transaction) {
       <ion-buttons slot="end">
-        <ion-button aria-label="Edit transaction" (click)="edit()"><ion-icon name="pencil-outline" slot="icon-only"></ion-icon></ion-button>
-        <ion-button color="danger" aria-label="Delete transaction" (click)="delete()"><ion-icon name="trash-outline" slot="icon-only"></ion-icon></ion-button>
+        <ion-button
+          aria-label="Edit"
+          [disabled]="deleting"
+          (click)="edit()"
+        >
+          <ion-icon name="pencil-outline" slot="icon-only"></ion-icon>
+        </ion-button>
       </ion-buttons>
     }
   </ion-toolbar>
 </ion-header>
-<ion-content>
-  <main class="transaction-detail">
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="detail-container">
     @if (loading) {
-      <p class="state">Loading transaction…</p>
-    } @else if (error) {
-      <p class="state error">{{ error }}</p>
-    } @else if (transaction) {
-      <section class="amount-block" [class.income]="transaction.type === 'income'">
-        <span>{{ transaction.type === 'income' ? 'Income' : 'Expense' }}</span>
-        <strong>{{ transaction.type === 'income' ? '+' : '−' }}₹{{ transaction.amount | number:'1.2-2' }}</strong>
-        <h1>{{ transaction.title }}</h1>
+      <section class="form-section state-card" aria-busy="true">
+        <ion-skeleton-text [animated]="true" style="width: 28%; height: 18px;"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 62%; height: 38px; margin-top: 12px;"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 48%; height: 22px; margin-top: 12px;"></ion-skeleton-text>
       </section>
-      <dl>
-        <div><dt>Date</dt><dd>{{ transaction.transactionDate | date:'medium' }}</dd></div>
-        <div><dt>Category</dt><dd>{{ transaction.categoryName }}</dd></div>
-        <div><dt>Account</dt><dd>{{ transaction.accountName }}</dd></div>
-        @if (transaction.source) { <div><dt>Added from</dt><dd>{{ transaction.source }}</dd></div> }
-        @if (transaction.addedByName) { <div><dt>Added by</dt><dd>{{ transaction.addedByName }}</dd></div> }
-        @if (transaction.notes) { <div><dt>Notes</dt><dd>{{ transaction.notes }}</dd></div> }
-      </dl>
-      <ion-button expand="block" (click)="edit()"><ion-icon name="pencil-outline" slot="start"></ion-icon>Edit transaction</ion-button>
+      <section class="form-section state-card">
+        <ion-skeleton-text [animated]="true" style="width: 100%; height: 18px;"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 100%; height: 18px; margin-top: 14px;"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 80%; height: 18px; margin-top: 14px;"></ion-skeleton-text>
+      </section>
+    } @else if (error) {
+      <section class="form-section state-card error-card">
+        <ion-icon name="alert-circle-outline" class="state-icon"></ion-icon>
+        <h2>Unable to load transaction</h2>
+        <p>{{ error }}</p>
+        <ion-button fill="outline" (click)="loadTransaction()">Try again</ion-button>
+      </section>
+    } @else if (transaction) {
+      <!-- Hero Summary -->
+      <section
+        class="form-section amount-section"
+        [class.income]="transaction.type === 'income'"
+        [class.expense]="transaction.type !== 'income'"
+      >
+        <div class="summary-top">
+          <span class="type-pill">
+            <ion-icon
+              [name]="transaction.type === 'income' ? 'trending-up-outline' : 'trending-down-outline'"
+            ></ion-icon>
+            {{ transaction.type === 'income' ? 'Income' : 'Expense' }}
+          </span>
+          <span class="tx-id">#{{ transaction.id }}</span>
+        </div>
+
+        <strong class="amount-value">
+          {{ transaction.type === 'income' ? '+' : '−' }}₹{{ transaction.amount | number:'1.2-2' }}
+        </strong>
+
+        <h1 class="tx-title">{{ transaction.title }}</h1>
+      </section>
+
+      <!-- Core Metadata -->
+      <section class="form-section meta-section">
+        <div class="meta-row">
+          <span class="field-label">
+            <ion-icon name="calendar-outline"></ion-icon>
+            Date
+          </span>
+          <span class="meta-value">{{ transaction.transactionDate | date:'medium' }}</span>
+        </div>
+
+        <div class="meta-row">
+          <span class="field-label">
+            <ion-icon name="pricetag-outline"></ion-icon>
+            Category
+          </span>
+          <span class="meta-value chip-value">{{ transaction.categoryName }}</span>
+        </div>
+
+        <div class="meta-row">
+          <span class="field-label">
+            <ion-icon name="wallet-outline"></ion-icon>
+            Account
+          </span>
+          <span class="meta-value chip-value">{{ transaction.accountName }}</span>
+        </div>
+      </section>
+
+      <!-- Audit / Context Metadata -->
+      @if (transaction.source || transaction.addedByName) {
+        <section class="form-section meta-section">
+          @if (transaction.source) {
+            <div class="meta-row">
+              <span class="field-label">
+                <ion-icon name="layers-outline"></ion-icon>
+                Added from
+              </span>
+              <span class="meta-value">{{ transaction.source }}</span>
+            </div>
+          }
+          @if (transaction.addedByName) {
+            <div class="meta-row">
+              <span class="field-label">
+                <ion-icon name="person-outline"></ion-icon>
+                Added by
+              </span>
+              <span class="meta-value">{{ transaction.addedByName }}</span>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- Notes -->
+      @if (transaction.notes) {
+        <section class="form-section notes-section">
+          <span class="field-label">
+            <ion-icon name="document-text-outline"></ion-icon>
+            Notes
+          </span>
+          <p class="notes-body">{{ transaction.notes }}</p>
+        </section>
+      }
+
+      <!-- Actions -->
+      <div class="form-actions">
+        <ion-button
+          size="medium"
+          color="danger"
+          aria-label="Delete"
+          fill="clear"
+          [disabled]="deleting"
+          (click)="delete()"
+        >
+          <ion-icon name="trash-outline" slot="start"></ion-icon>
+          {{ deleting ? 'Deleting…' : 'Delete' }}
+        </ion-button>
+        <ion-button
+          size="medium"
+          [disabled]="deleting"
+          (click)="edit()"
+        >
+          <ion-icon name="pencil-outline" slot="start"></ion-icon>
+          Edit
+        </ion-button>
+
+      </div>
     }
   </main>
 </ion-content>

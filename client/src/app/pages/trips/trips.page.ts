@@ -17,7 +17,7 @@ import {
   IonRefresherContent,
   ToastController,
   AlertController,
-  IonBackButton
+  IonBackButton,IonFab, IonFabButton, IonSkeletonText
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { environment } from '../../../environments/environment';
@@ -65,7 +65,10 @@ import { AuthService } from '../../services/auth.service';
     IonChip,
     IonRefresher,
     IonRefresherContent,
-    IonBackButton
+    IonBackButton,
+    IonFab,
+    IonFabButton,
+    IonSkeletonText
   ]
 })
 export class TripsPage implements OnInit {
@@ -74,8 +77,6 @@ export class TripsPage implements OnInit {
   searchQuery = '';
   statusFilter: 'all' | 'active' | 'completed' = 'active';
   loading = false;
-  totalExpensesCount = 0;
-  totalMembersCount = 0;
   currentUserId: number | null = null;
 
   constructor(
@@ -112,7 +113,7 @@ export class TripsPage implements OnInit {
       const parsed = Number(user?.id);
       this.currentUserId = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
     });
-    this.loadTrips();
+    //this.loadTrips();
   }
 
   ionViewWillEnter(): void {
@@ -125,7 +126,6 @@ export class TripsPage implements OnInit {
       next: (trips) => {
         this.trips = trips;
         this.applyFilter();
-        this.calculateStats();
         this.loading = false;
         if (event) event.target.complete();
       },
@@ -150,11 +150,6 @@ export class TripsPage implements OnInit {
     });
   }
 
-  private calculateStats(): void {
-    this.totalExpensesCount = this.trips.reduce((acc, t) => acc + (t.expenseCount || 0), 0);
-    this.totalMembersCount = this.trips.reduce((acc, t) => acc + (t.memberCount || 0), 0);
-  }
-
   createTrip(): void {
     this.router.navigate(['/tabs/trips/create']);
   }
@@ -174,7 +169,6 @@ export class TripsPage implements OnInit {
             next: () => {
               this.trips = this.trips.filter(item => item.id !== trip.id);
               this.applyFilter();
-              this.calculateStats();
             },
             error: async () => {
               const toast = await this.toastCtrl.create({ message: 'Unable to delete this trip.', duration: 1800, color: 'danger' });

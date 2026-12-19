@@ -19,7 +19,6 @@ import { AuthService } from '../../services/auth.service';
 import { Transaction } from '../../models/transaction.model';
 import { CurrentUser } from '../../services/auth.service';
 import { addIcons } from 'ionicons';
-import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { AppRelease, AppReleaseCheck } from '../../services/app-release.service';
 import { AppUpdateService } from '../../services/app-update.service';
 import { PlatformService } from '../../services/platform.service';

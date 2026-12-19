@@ -1,33 +1,186 @@
-.transaction-detail {
+.detail-container {
   width: min(100% - 32px, 620px);
-  margin: 24px auto 48px;
+  margin: 18px auto 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.amount-block {
-  padding: 28px 0 24px;
-  border-bottom: 1px solid var(--app-card-border);
+.form-section {
+  background: var(--app-card-bg, var(--ion-card-background, #fff));
+  border: 1px solid var(--app-card-border, rgba(0, 0, 0, 0.08));
+  border-radius: 16px;
+  padding: 16px 18px;
 }
 
-.amount-block > span,
-dt,
-.state {
+.field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   color: var(--app-muted-color);
-  font-size: .86rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+
+  ion-icon {
+    font-size: 1rem;
+  }
 }
 
-.amount-block strong {
+/* Hero amount card */
+.amount-section {
+  padding: 20px;
+
+  &.expense {
+    background: linear-gradient(
+      275deg,
+      color-mix(in srgb, var(--ion-color-danger) 5%, transparent),
+      var(--app-card-bg, transparent) 75%
+    );
+    border-color: color-mix(in srgb, var(--ion-color-danger) 24%, var(--app-card-border, transparent));
+  }
+
+  &.income {
+    background: linear-gradient(
+      275deg,
+      color-mix(in srgb, var(--ion-color-success) 5%, transparent),
+      var(--app-card-bg, transparent) 75%
+    );
+    border-color: color-mix(in srgb, var(--ion-color-success) 26%, var(--app-card-border, transparent));
+  }
+}
+
+.summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  .expense & {
+    background: color-mix(in srgb, var(--ion-color-danger) 14%, transparent);
+    color: var(--ion-color-danger);
+  }
+
+  .income & {
+    background: color-mix(in srgb, var(--ion-color-success) 15%, transparent);
+    color: var(--ion-color-success);
+  }
+}
+
+.tx-id {
+  color: var(--app-muted-color);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount-value {
   display: block;
-  margin-top: 6px;
-  color: var(--ion-color-danger);
-  font-size: 2rem;
+  margin-top: 14px;
+  font-size: clamp(1.9rem, 6vw, 2.4rem);
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  .expense & {
+    color: var(--ion-color-danger);
+  }
+
+  .income & {
+    color: var(--ion-color-success);
+  }
 }
 
-.amount-block.income strong { color: var(--ion-color-success); }
-.amount-block h1 { margin: 16px 0 0; color: var(--app-heading-color); font-size: 1.35rem; }
+.tx-title {
+  margin: 10px 0 0;
+  color: var(--app-heading-color);
+  font-size: 1.2rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 
-dl { margin: 4px 0 24px; }
-dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 15px 0; border-bottom: 1px solid var(--app-card-border); }
-dt { flex: 0 0 100px; }
-dd { margin: 0; color: var(--ion-text-color); text-align: right; overflow-wrap: anywhere; }
-.state { padding: 48px 12px; text-align: center; }
-.state.error { color: var(--ion-color-danger); }
+/* Metadata rows */
+.meta-section {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--app-card-border, rgba(0, 0, 0, 0.07));
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.meta-value {
+  color: var(--ion-text-color);
+  font-size: 0.94rem;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.chip-value {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ion-color-primary) 9%, transparent);
+  color: var(--app-heading-color);
+  font-size: 0.86rem;
+}
+
+/* Notes */
+.notes-body {
+  margin: 10px 0 0;
+  color: var(--ion-text-color);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* States */
+.state-card {
+  text-align: center;
+  padding: 28px 20px;
+}
+
+.error-card {
+  .state-icon {
+    font-size: 2rem;
+    color: var(--ion-color-danger);
+  }
+
+  h2 {
+    margin: 8px 0 4px;
+    font-size: 1.05rem;
+    color: var(--app-heading-color);
+  }
+
+  p {
+    margin: 0 0 16px;
+    color: var(--app-muted-color);
+    font-size: 0.9rem;
+  }
+}
+
+/* Actions */
+.form-actions {
+  display: flex;
+  flex-direction: row;
+  margin: 1px 0;
+  justify-content: space-between;
+}

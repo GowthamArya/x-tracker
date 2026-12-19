@@ -171,23 +171,78 @@ public class TripsController : BaseController
         public bool IsCurrentUser { get; set; }
     }
 
-
     // GET: api/Trips
     [HttpGet]
-    public async Task<ActionResult<List<TripDto>>> GetTrips()
+    public async Task<ActionResult<List<TripDto>>> GetTrips(CancellationToken ct = default)
     {
         var currentUserId = CurrentUserId;
 
-        var tripEntities = await _cache.GetOrCreateAsync(_cache.Key(currentUserId, "trips"), _ => _context.Trips
-            .AsNoTracking()
-            .Where(t => t.Members.Any(m => m.UserId == currentUserId))
-            .Include(t => t.Members)
-            .Include(t => t.Expenses)
-            .ThenInclude(e => e.Participants)
-            .OrderByDescending(t => t.CreatedAt)
-            .ToListAsync(), TimeSpan.FromSeconds(20));
+        var tripEntities = await _cache.GetOrCreateAsync(
+            _cache.Key(currentUserId, "trips"),
+            async _ => await _context.Trips
+                .AsNoTracking()
+                .Where(t => t.Members.Any(m => m.UserId == currentUserId))
+                .OrderByDescending(t => t.CreatedAt)
+                .Include(t => t.Members)
+                .Include(t => t.Expenses)
+                    .ThenInclude(e => e.Participants)
+                .ToListAsync(ct),
+            TimeSpan.FromSeconds(15));
 
-        return Ok((tripEntities ?? []).Select(t => ToTripDto(t, currentUserId)).ToList());
+        var dtos = (tripEntities ?? [])
+            .Select(t => ToTripDto(t, currentUserId))
+            .ToList();
+
+        return Ok(dtos);
+    }
+
+    private static bool IsSettlementExpense(TripExpense expense) =>
+        (expense.Description?.StartsWith("Settlement:", StringComparison.OrdinalIgnoreCase) ?? false) ||
+        (expense.Notes?.Contains("Settlement", StringComparison.OrdinalIgnoreCase) ?? false);
+
+    private static TripDto ToTripDto(Trip trip, int currentUserId)
+    {
+        var totalPaid = 0m;
+        var yourShare = 0m;
+        var currentMemberIds = trip.Members
+            .Where(member => member.UserId == currentUserId)
+            .Select(member => member.Id)
+            .ToHashSet();
+
+        var expenses = trip.Expenses.Where(e => !IsSettlementExpense(e)).ToList();
+
+        foreach (var expense in expenses)
+        {
+            totalPaid += expense.Amount;
+
+            var explicitShares = expense.Participants
+                .Where(p => p.ShareAmount.HasValue)
+                .Sum(p => p.ShareAmount!.Value);
+            var equalShareCount = expense.Participants.Count(p => !p.ShareAmount.HasValue);
+            var equalShare = equalShareCount > 0
+                ? decimal.Round((expense.Amount - explicitShares) / equalShareCount, 2)
+                : 0m;
+
+            yourShare += expense.Participants
+                .Where(p => currentMemberIds.Contains(p.TripMemberId))
+                .Sum(p => p.ShareAmount ?? equalShare);
+        }
+
+        return new TripDto
+        {
+            Id = trip.Id,
+            Name = trip.Name,
+            Description = trip.Description,
+            StartDate = trip.StartDate,
+            EndDate = trip.EndDate,
+            CreatedByUserId = trip.CreatedByUserId,
+            CreatedAt = trip.CreatedAt,
+            MemberCount = trip.Members.Count,
+            ExpenseCount = expenses.Count,
+            TotalPaid = totalPaid,
+            YourShare = yourShare,
+            IsActive = trip.IsActive,
+        };
     }
 
     // POST: api/Trips
@@ -266,51 +321,6 @@ public class TripsController : BaseController
         }
 
         return Ok(ToTripDto(trip, currentUserId));
-    }
-
-    private static TripDto ToTripDto(Trip trip, int currentUserId)
-    {
-        var totalPaid = 0m;
-        var yourShare = 0m;
-        var currentMemberIds = trip.Members
-            .Where(member => member.UserId == currentUserId)
-            .Select(member => member.Id)
-            .ToHashSet();
-
-        foreach (var expense in trip.Expenses.Where(expense =>
-                     !expense.Description.StartsWith("Settlement:") &&
-                     !(expense.Notes?.Contains("Settlement") ?? false)))
-        {
-            totalPaid += expense.Amount;
-
-            var explicitShares = expense.Participants
-                .Where(participant => participant.ShareAmount.HasValue)
-                .Sum(participant => participant.ShareAmount!.Value);
-            var equalShareCount = expense.Participants.Count(participant => !participant.ShareAmount.HasValue);
-            var equalShare = equalShareCount > 0
-                ? decimal.Round((expense.Amount - explicitShares) / equalShareCount, 2)
-                : 0m;
-
-            yourShare += expense.Participants
-                .Where(participant => currentMemberIds.Contains(participant.TripMemberId))
-                .Sum(participant => participant.ShareAmount ?? equalShare);
-        }
-
-        return new TripDto
-        {
-            Id = trip.Id,
-            Name = trip.Name,
-            Description = trip.Description,
-            StartDate = trip.StartDate,
-            EndDate = trip.EndDate,
-            CreatedByUserId = trip.CreatedByUserId,
-            CreatedAt = trip.CreatedAt,
-            MemberCount = trip.Members.Count,
-            ExpenseCount = trip.Expenses.Count,
-            TotalPaid = totalPaid,
-            YourShare = yourShare,
-            IsActive = trip.IsActive,
-        };
     }
 
     // DELETE: api/Trips/{id}

@@ -93,7 +93,7 @@ public sealed class ShortcutController : BaseController
 
     [HttpGet("token/status")]
     [AllowAnonymous]
-    public async Task<ActionResult<ShortcutTokenStatusDto>> GetTokenStatus([FromQuery] string purpose = "shortcut")
+    public async Task<ActionResult<ShortcutTokenStatusDto>> GetTokenStatus([FromQuery] string? purpose = "shortcut")
     {
         if (purpose is not ("shortcut" or "android-notification"))
         {
@@ -108,7 +108,7 @@ public sealed class ShortcutController : BaseController
             var tokenHash = HashToken(suppliedToken);
             var token = await _context.UserApiTokens
                 .AsNoTracking()
-                .Where(x => x.TokenHash == tokenHash && x.Purpose == purpose)
+                .Where(x => x.TokenHash == tokenHash)
                 .Select(x => new { x.ExpiresAt, x.RevokedAt })
                 .FirstOrDefaultAsync();
 
@@ -126,7 +126,7 @@ public sealed class ShortcutController : BaseController
 
         var latestToken = await _context.UserApiTokens
             .AsNoTracking()
-            .Where(x => x.UserId == CurrentUserId && x.Purpose == purpose && x.RevokedAt == null)
+            .Where(x => x.UserId == CurrentUserId && x.RevokedAt == null)// && x.Purpose == purpose
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => new { x.ExpiresAt })
             .FirstOrDefaultAsync();
@@ -151,7 +151,7 @@ public sealed class ShortcutController : BaseController
     {
         var now = DateTime.UtcNow;
         var tokens = await _context.UserApiTokens
-            .Where(x => x.UserId == CurrentUserId && x.Purpose == "android-notification" && x.RevokedAt == null)
+            .Where(x => x.UserId == CurrentUserId && x.RevokedAt == null)//&& x.Purpose == "android-notification"
             .ToListAsync();
         foreach (var token in tokens)
         {
@@ -394,7 +394,7 @@ public sealed class ShortcutController : BaseController
     {
         var now = DateTime.UtcNow;
         var currentTokens = await _context.UserApiTokens
-            .Where(x => x.UserId == userId && x.Purpose == purpose && x.RevokedAt == null)
+            .Where(x => x.UserId == userId && x.RevokedAt == null) //&& x.Purpose == purpose 
             .ToListAsync();
         foreach (var currentToken in currentTokens)
         {
@@ -410,7 +410,7 @@ public sealed class ShortcutController : BaseController
         {
             UserId = userId,
             TokenHash = HashToken(token),
-            Purpose = purpose,
+            //Purpose = purpose,
             CreatedAt = now,
             ExpiresAt = expiresAt
         });

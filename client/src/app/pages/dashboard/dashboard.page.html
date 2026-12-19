@@ -54,10 +54,16 @@
             month' }}</span><ion-icon name="arrow-up-outline"></ion-icon></div>
     </section>
     <section class="summary-grid" aria-label="Financial summary">
-      <div class="summary-card income-card"><span class="label">Income</span><strong>₹{{ totalIncome | number:'1.0-0'
-          }}</strong><span class="summary-note">Money in</span></div>
-      <div class="summary-card expense-card"><span class="label">Expenses</span><strong>₹{{ totalExpenses |
-          number:'1.0-0' }}</strong><span class="summary-note">Money out</span></div>
+      <div class="summary-card income-card">
+        <span class="label">Income</span>
+        <strong>₹{{ totalIncome | number:'1.0-0'}}</strong>
+        <span class="summary-note">Money in</span>
+      </div>
+      <div class="summary-card expense-card">
+        <span class="label">Expenses</span>
+        <strong>₹{{ totalExpenses | number:'1.0-0' }}</strong>
+        <span class="summary-note">Money out</span>
+      </div>
     </section>
     <section class="gold-panel app-card" aria-label="Hyderabad metal rates">
       <div class="gold-heading">
@@ -65,7 +71,7 @@
           <span class="eyebrow">{{ goldPrice?.rateSource || 'HYDERABAD · LIVE RETAIL' }}</span>
           <h2>Gold &amp; Silver Rates</h2>
         </div>
-        @if (goldPrice) { <small class="updated-pill">Updated {{ goldPrice.updatedAt }}</small> }
+        @if (goldPrice) { <small class="updated-pill">Live. {{ goldPrice.updatedAt }}</small> }
       </div>
 
       @if (goldPriceLoading) {
@@ -75,29 +81,12 @@
       } @else if (goldPrice) {
         <div class="metal-grid">
           <div class="metal-card gold-card">
-            <div class="metal-badge gold">24K</div>
-            <span class="metal-label">Pure Gold · 1g</span>
-            <strong class="metal-value">₹{{ goldPrice.price24K | number:'1.0-0' }}</strong>
-            <small class="metal-sub">₹{{ goldPrice.price24K * 10 | number:'1.0-0' }} / 10g</small>
-          </div>
-
-          <div class="metal-card gold-card">
-            <div class="metal-badge gold">22K</div>
-            <span class="metal-label">Standard Gold · 1g</span>
+            <span class="metal-label">Standard Gold · 1g  <div class="metal-badge gold"> 22K</div></span>
             <strong class="metal-value">₹{{ goldPrice.price22K | number:'1.0-0' }}</strong>
             <small class="metal-sub">₹{{ goldPrice.price22K * 10 | number:'1.0-0' }} / 10g</small>
           </div>
-
-          <div class="metal-card gold-card">
-            <div class="metal-badge gold">18K</div>
-            <span class="metal-label">18K Gold · 1g</span>
-            <strong class="metal-value">₹{{ goldPrice.price18K | number:'1.0-0' }}</strong>
-            <small class="metal-sub">₹{{ goldPrice.price18K * 10 | number:'1.0-0' }} / 10g</small>
-          </div>
-
           <div class="metal-card silver-card">
-            <div class="metal-badge silver">AG</div>
-            <span class="metal-label">{{ goldPrice.silverIsSpotReference ? 'Silver Spot · 1g' : 'Silver · 1g' }}</span>
+            <span class="metal-label">{{ goldPrice.silverIsSpotReference ? 'Silver Spot · 1g ' : 'Silver · 1g ' }} <div class="metal-badge silver">AG</div></span>
             @if (goldPrice.priceSilverPerGram > 0) {
               <strong class="metal-value">₹{{ goldPrice.priceSilverPerGram | number:'1.0-2' }}</strong>
               <small class="metal-sub">₹{{ goldPrice.priceSilverPerGram * 1000 | number:'1.0-0' }} / kg</small>
@@ -109,10 +98,10 @@
         </div>
 
         <div class="gold-history-heading">
-          <strong>30-day rate trend (including today)</strong>
+          <strong>30-day rate report</strong>
           <button type="button" class="history-toggle" [attr.aria-expanded]="showMetalHistory" aria-controls="metal-history" (click)="showMetalHistory = !showMetalHistory">
             <ion-icon [name]="showMetalHistory ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
-            {{ showMetalHistory ? 'Hide trend' : 'Show trend' }}
+            {{ showMetalHistory ? 'Hide' : 'Show' }}
           </button>
         </div>
 
@@ -135,7 +124,6 @@
             }
           </div>
         }
-        <p class="gold-disclaimer">Published Hyderabad rates from GoodReturns. Confirm the final rate with your jeweller.</p>
       }
     </section>
     <section class="quick-actions" aria-label="Quick actions"><ion-button class="primary-action"
