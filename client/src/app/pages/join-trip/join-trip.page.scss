@@ -60,3 +60,107 @@ h1 { margin: 0; color: var(--app-heading-color); font-size: 24px; line-height: 1
   .join-page { padding: 28px 16px 40px; }
   .invite-card { padding: 24px 20px; }
 }
+
+.guest-picker {
+  margin: 16px 0 20px;
+  text-align: left;
+
+  &__label {
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1f2937;
+  }
+}
+
+.guest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guest-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
+
+  // Hide the native radio button cleanly while keeping keyboard accessibility
+  input[type='radio'] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: #d6a4a9;
+    background: #fdf9fa;
+  }
+
+  &.selected {
+    border-color: #b4656f; // matches your header/button tone
+    background: #fcf4f5;
+    box-shadow: 0 0 0 1px #b4656f;
+
+    .guest-option__radio {
+      border-color: #b4656f;
+
+      &::after {
+        transform: scale(1);
+      }
+    }
+  }
+
+  &__radio {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #9ca3af;
+    display: grid;
+    place-items: center;
+    transition: border-color 0.15s ease;
+
+    &::after {
+      content: '';
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #b4656f;
+      transform: scale(0);
+      transition: transform 0.15s ease;
+    }
+  }
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0; // prevents long emails from overflowing
+  }
+
+  &__name {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #111827;
+    line-height: 1.3;
+  }
+
+  &__email {
+    font-size: 0.8rem;
+    color: #6b7280;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
