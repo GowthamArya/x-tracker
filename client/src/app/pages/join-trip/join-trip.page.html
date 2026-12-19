@@ -52,28 +52,53 @@
             <div><ion-icon name="shield-checkmark-outline"></ion-icon><span>Secure, private expense tracking</span></div>
           </div>
 
+          <div class="guest-picker" *ngIf="isLoggedIn && invite.guestOptions?.length">
+            <p class="guest-picker__label">Which guest name belongs to you?</p>
+
+            <div class="guest-list" role="radiogroup" aria-label="Select your guest profile">
+              <label class="guest-option" [class.selected]="selectedGuestMemberId === null">
+                <input
+                  type="radio"
+                  name="guestMember"
+                  [value]="null"
+                  [disabled]="joining"
+                  [(ngModel)]="selectedGuestMemberId"
+                />
+                <span class="guest-option__radio"></span>
+                <span class="guest-option__info">
+                  <span class="guest-option__name">Join as a new member</span>
+                  <span class="guest-option__email">Create a separate profile in this trip</span>
+                </span>
+              </label>
+
+              @for (guest of invite.guestOptions; track guest.id) {
+                <label class="guest-option" [class.selected]="selectedGuestMemberId === guest.id">
+                  <input
+                    type="radio"
+                    name="guestMember"
+                    [value]="guest.id"
+                    [disabled]="joining"
+                    [(ngModel)]="selectedGuestMemberId"
+                  />
+                  <span class="guest-option__radio"></span>
+                  <span class="guest-option__info">
+                    <span class="guest-option__name">{{ guest.name }}</span>
+                    <span class="guest-option__email" *ngIf="guest.email">{{ guest.email }}</span>
+                  </span>
+                </label>
+              }
+            </div>
+          </div>
+
           <ion-button *ngIf="!isLoggedIn" class="join-button" expand="block" shape="round" (click)="login()">
             Login to join trip <ion-icon name="arrow-forward-outline" slot="end"></ion-icon>
           </ion-button>
+
           <ion-button *ngIf="isLoggedIn" class="join-button" expand="block" shape="round" [disabled]="joining" (click)="join()">
             <ion-spinner *ngIf="joining" name="crescent"></ion-spinner>
             <span *ngIf="!joining">Join trip <ion-icon name="arrow-forward-outline" slot="end"></ion-icon></span>
             <span *ngIf="joining">Joining trip...</span>
           </ion-button>
-
-          <div class="guest-choice" *ngIf="isLoggedIn && invite.guestOptions?.length">
-            <p>Which guest name belongs to you?</p>
-            <label>
-              <input type="radio" name="guestMember" [value]="null" [(ngModel)]="selectedGuestMemberId">
-              <span>Join as a new member</span>
-            </label>
-            @for (guest of invite.guestOptions; track guest.id) {
-              <label>
-                <input type="radio" name="guestMember" [value]="guest.id" [(ngModel)]="selectedGuestMemberId">
-                <span>{{ guest.name }} <small *ngIf="guest.email">· {{ guest.email }}</small></span>
-              </label>
-            }
-          </div>
 
           <p class="secure-note"><ion-icon name="shield-checkmark-outline"></ion-icon> Your invite is private to you and your group.</p>
         </section>
