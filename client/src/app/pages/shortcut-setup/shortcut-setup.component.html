@@ -2,75 +2,121 @@
 <main class="setup-shell">
   <header class="hero">
     <div>
-      <p class="eyebrow">X-Tracker · iPhone setup</p>
+      <p class="eyebrow">X-Tracker · {{ tab === 'ios' ? 'iPhone setup' : 'Android setup' }}</p>
       <h1>Track transactions from notifications</h1>
-      <p class="intro">Choose the alerts you trust, preview the result, then connect an iPhone Shortcut to your account.</p>
+      <p class="intro" *ngIf="tab === 'ios'">Choose the alerts you trust, preview the result, then connect an iPhone Shortcut to your account.</p>
+      <p class="intro" *ngIf="tab === 'android'">Connect an Android automation app to your account. X-Tracker does not ask for notification access; the automation app does.</p>
     </div>
     <a class="back-link" routerLink="/tabs/dashboard">Back to dashboard</a>
   </header>
 
-  <p *ngIf="message" class="notice" role="status">{{ message }}</p>
-  <section class="panel install-panel">
-    <div class="section-heading">
-      <div><span class="step">01</span><h2>Add the X-Tracker Shortcut</h2></div>
-      <p>Install it on your iPhone first. iOS requires one extra step to turn on its shared automation.</p>
-    </div>
-    <a
-      *ngIf="shortcutICloudUrl as shortcutUrl"
-      class="button primary install-button"
-      [href]="shortcutUrl"
-      target="_blank"
-      rel="noopener noreferrer">
-      Add Shortcut to iPhone
-    </a>
-    <p *ngIf="!shortcutICloudUrl" class="empty-hint">The iCloud Shortcut link is not configured.</p>
-  </section>
+  <div class="tabs" role="tablist" aria-label="Choose your phone platform">
+    <button type="button" role="tab" class="tab" [class.active]="tab === 'ios'" [attr.aria-selected]="tab === 'ios'" (click)="tab = 'ios'">iPhone / iPad</button>
+    <button type="button" role="tab" class="tab" [class.active]="tab === 'android'" [attr.aria-selected]="tab === 'android'" (click)="tab = 'android'">Android</button>
+  </div>
 
-  <section class="panel automation-guide" aria-labelledby="automation-guide-title">
-    <div class="section-heading">
-      <div><span class="step">02</span><h2 id="automation-guide-title">Turn on the iPhone automation</h2></div>
-      <p>iOS keeps automations from a shared Shortcut off by default. After adding X-Tracker, enable its automation manually on your iPhone.</p>
-    </div>
-    <p class="automation-notice"><strong>Important:</strong> The Shortcut won’t process notifications until you switch on the X-Tracker automation.</p>
-    <ol class="guide-grid">
-      <li class="guide-step">
-        <div class="guide-step-copy">
-          <span class="guide-number">1</span>
-          <div><h3>Add the Shortcut</h3><p>Tap <strong>Add Shortcut</strong> on the shared shortcut screen.</p></div>
-        </div>
-        <img src="assets/ShortCut-Steps/Step-1.jpg" alt="Tap Add Shortcut to add X-Tracker on iPhone" loading="lazy" />
-      </li>
-      <li class="guide-step">
-        <div class="guide-step-copy">
-          <span class="guide-number">2</span>
-          <div><h3>Return to the Library</h3><p>Tap the back arrow to return to the Shortcuts Library.</p></div>
-        </div>
-        <img src="assets/ShortCut-Steps/Step-2.jpg" alt="Tap the back arrow from All Shortcuts to return to the Library" loading="lazy" />
-      </li>
-      <li class="guide-step">
-        <div class="guide-step-copy">
-          <span class="guide-number">3</span>
-          <div><h3>Open Automation</h3><p>In the Library, tap <strong>Automation</strong>.</p></div>
-        </div>
-        <img src="assets/ShortCut-Steps/Step-3.jpg" alt="Tap Automation in the Shortcuts Library" loading="lazy" />
-      </li>
-      <li class="guide-step">
-        <div class="guide-step-copy">
-          <span class="guide-number">4</span>
-          <div><h3>Enable X-Tracker</h3><p>Turn on the switch beside the X-Tracker notification automation.</p></div>
-        </div>
-        <img src="assets/ShortCut-Steps/Step-4.jpg" alt="Turn on the switch for the X-Tracker notification automation" loading="lazy" />
-      </li>
-    </ol>
-  </section>
+  <p *ngIf="message" class="notice" role="status">{{ message }}</p>
+
+  <ng-container *ngIf="tab === 'ios'">
+    <section class="panel install-panel">
+      <div class="section-heading">
+        <div><span class="step">01</span><h2>Add the X-Tracker Shortcut</h2></div>
+        <p>Install it on your iPhone first. iOS requires one extra step to turn on its shared automation.</p>
+      </div>
+      <a
+        *ngIf="shortcutICloudUrl as shortcutUrl"
+        class="button primary install-button"
+        [href]="shortcutUrl"
+        target="_blank"
+        rel="noopener noreferrer">
+        Add Shortcut to iPhone
+      </a>
+      <p *ngIf="!shortcutICloudUrl" class="empty-hint">The iCloud Shortcut link is not configured.</p>
+    </section>
+
+    <section class="panel automation-guide" aria-labelledby="automation-guide-title">
+      <div class="section-heading">
+        <div><span class="step">02</span><h2 id="automation-guide-title">Turn on the iPhone automation</h2></div>
+        <p>iOS keeps automations from a shared Shortcut off by default. After adding X-Tracker, enable its automation manually on your iPhone.</p>
+      </div>
+      <p class="automation-notice"><strong>Important:</strong> The Shortcut won’t process notifications until you switch on the X-Tracker automation.</p>
+      <ol class="guide-grid">
+        <li class="guide-step">
+          <div class="guide-step-copy">
+            <span class="guide-number">1</span>
+            <div><h3>Add the Shortcut</h3><p>Tap <strong>Add Shortcut</strong> on the shared shortcut screen.</p></div>
+          </div>
+          <img src="assets/ShortCut-Steps/Step-1.jpg" alt="Tap Add Shortcut to add X-Tracker on iPhone" loading="lazy" />
+        </li>
+        <li class="guide-step">
+          <div class="guide-step-copy">
+            <span class="guide-number">2</span>
+            <div><h3>Return to the Library</h3><p>Tap the back arrow to return to the Shortcuts Library.</p></div>
+          </div>
+          <img src="assets/ShortCut-Steps/Step-2.jpg" alt="Tap the back arrow from All Shortcuts to return to the Library" loading="lazy" />
+        </li>
+        <li class="guide-step">
+          <div class="guide-step-copy">
+            <span class="guide-number">3</span>
+            <div><h3>Open Automation</h3><p>In the Library, tap <strong>Automation</strong>.</p></div>
+          </div>
+          <img src="assets/ShortCut-Steps/Step-3.jpg" alt="Tap Automation in the Shortcuts Library" loading="lazy" />
+        </li>
+        <li class="guide-step">
+          <div class="guide-step-copy">
+            <span class="guide-number">4</span>
+            <div><h3>Enable X-Tracker</h3><p>Turn on the switch beside the X-Tracker notification automation.</p></div>
+          </div>
+          <img src="assets/ShortCut-Steps/Step-4.jpg" alt="Turn on the switch for the X-Tracker notification automation" loading="lazy" />
+        </li>
+      </ol>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="tab === 'android'">
+    <section class="panel install-panel">
+      <div class="section-heading">
+        <div><span class="step">01</span><h2>Install an Android automation app</h2></div>
+        <p>Android has no built-in Shortcuts app. Use MacroDroid (or Tasker, Automate) to watch notifications and call X-Tracker.</p>
+      </div>
+      <a class="button primary install-button" [href]="macroDroidUrl" target="_blank" rel="noopener noreferrer">Get MacroDroid on Google Play</a>
+      <p class="defaults-note">Grant notification access to MacroDroid, not to X-Tracker. The permission sits on MacroDroid.</p>
+    </section>
+
+    <section class="panel automation-guide" aria-labelledby="android-guide-title">
+      <div class="section-heading">
+        <div><span class="step">02</span><h2 id="android-guide-title">Create the notification macro</h2></div>
+        <p>One macro sends matching alerts to X-Tracker. You need your token from step 03 before you save the macro.</p>
+      </div>
+      <p class="automation-notice"><strong>Important:</strong> The macro sends data only when its trigger fires. X-Tracker filters the alert with the same source and match rules as the iPhone Shortcut.</p>
+      <ol class="setup-steps">
+        <li><strong>Add a macro.</strong> Open MacroDroid and tap <strong>Add Macro</strong>.</li>
+        <li><strong>Add the trigger.</strong> Choose <strong>Notification</strong>, then select your apps (for example PhonePe, Google Pay, Paytm, Gmail, Messages, or your bank app). Add one trigger for each app.</li>
+        <li><strong>Add a text filter (optional).</strong> Add a constraint on the notification text, for example contains <code>debited</code> and not contains <code>OTP</code>.</li>
+        <li><strong>Extract the amount.</strong> Add an <strong>Extract Text</strong> action on the notification text with the regex <code>(?:₹|INR|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)</code>. Remove commas and save the number to a local variable named <code>amount</code>.</li>
+        <li><strong>Add the request.</strong> Add an <strong>HTTP Request</strong> action with method <code>POST</code>, the URL below, header <code>Authorization: Bearer &lt;your token&gt;</code>, header <code>Content-Type: application/json</code>, and this JSON body:</li>
+        <li><strong>Grant notification access.</strong> In Android Settings → Notification access, turn on <strong>MacroDroid</strong>. Leave <strong>X-Tracker</strong> off.</li>
+        <li><strong>Save and test.</strong> Save the macro, then send yourself a test alert or make a small payment. Check X-Tracker for a new transaction in <strong>Shortcut imports</strong>.</li>
+      </ol>
+      <div class="post-destination">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>POST <code>https://x-tracker.runasp.net/api/shortcut/ingest</code></span>
+      </div>
+      <div class="token-reveal">
+        <label>JSON body. Use MacroDroid magic text for the title and body. Set <code>source</code> to one of: {{ androidSourceIds.join(', ') }}.</label>
+        <pre class="request-example">{{ androidBody }}</pre>
+        <button type="button" class="button secondary" (click)="copyAndroidBody()">{{ copied === 'android-body' ? 'Copied' : 'Copy JSON body' }}</button>
+      </div>
+    </section>
+  </ng-container>
 
   <div *ngIf="loading" class="loading" role="status">Loading your Shortcut settings…</div>
 
   <ng-container *ngIf="!loading">
     <section class="panel token-panel">
       <div class="section-heading">
-        <div><span class="step">03</span><h2>Connect your iPhone securely</h2></div>
-        <p>After adding the Shortcut, generate a token here. Copy it, then paste it into the Shortcut when prompted. It never depends on your browser cookie.</p>
+        <div><span class="step">03</span><h2>Connect your phone securely</h2></div>
+        <p>After setup, generate a token here. Copy it, then paste it into the Shortcut or MacroDroid macro when prompted. It never depends on your browser cookie.</p>
       </div>
       <div class="token-status" [class.expired]="!tokenStatus.valid" [class.warning]="tokenIsExpiring">
         <span class="status-mark" aria-hidden="true">{{ tokenStatus.valid ? '✓' : '!' }}</span>
@@ -80,7 +126,7 @@
           <strong *ngIf="!tokenStatus.valid && tokenStatus.expiresAt">Token expired — regenerate</strong>
           <strong *ngIf="!tokenStatus.valid && !tokenStatus.expiresAt">No Shortcut token yet</strong>
           <small *ngIf="tokenStatus.expiresAt">Expires {{ tokenStatus.expiresAt | date:'medium' }}<ng-container *ngIf="tokenStatus.valid"> · {{ daysRemaining }} day{{ daysRemaining === 1 ? '' : 's' }} left</ng-container></small>
-          <small *ngIf="tokenIsExpiring">Generate a fresh token and replace the Bearer value in your iPhone Shortcut.</small>
+          <small *ngIf="tokenIsExpiring">Generate a fresh token and replace the Bearer value in your Shortcut or MacroDroid macro.</small>
         </div>
         <button type="button" class="button primary" [disabled]="generatingToken" (click)="generateToken()">{{ generatingToken ? 'Generating…' : tokenStatus.valid ? 'Generate new token' : 'Generate token' }}</button>
       </div>

@@ -46,6 +46,11 @@
           <h2>iPhone Shortcut</h2>
           <p>Set up transaction alerts and manage your token</p>
         </ion-label></ion-item>
+      <ion-item *ngIf="platform.isAndroid" button detail="true" [routerLink]="['/shortcut-setup']" [queryParams]="{ platform: 'android' }"><ion-icon name="shield-checkmark-outline"
+          slot="start"></ion-icon><ion-label>
+          <h2>Android notifications</h2>
+          <p>Set up MacroDroid tracking and manage your token</p>
+        </ion-label></ion-item>
       @if (platform.isAndroidApp || platform.showAndroidInstall) {
         <section class="shortcut-card app-card" aria-labelledby="android-card-title">
           <span class="eyebrow">ANDROID APP</span>
@@ -53,8 +58,7 @@
           <h2 id="android-card-title">X-Tracker for Android</h2>
 
           <p>
-            Install X-Tracker for a better experience and automatic
-            transaction tracking.
+            Install X-Tracker for a better experience.
           </p>
 
           @if (appReleaseLoading) {
@@ -96,55 +100,11 @@
       }
       @if (platform.isAndroidApp) {
         <section class="shortcut-card app-card" aria-labelledby="android-tracking-title">
-          <span class="eyebrow">ANDROID NOTIFICATION ACCESS</span>
-          <h2 id="android-tracking-title">Track transaction alerts automatically</h2>
-          <p>Android Notification access lets X-Tracker process new incoming SMS, bank, and payment notifications that match your filters. It does not read your SMS inbox or import old message history. Matching transaction details are sent to your account for review.</p>
-
-          <div class="shortcut-status">
-            @if (notificationTrackingStatus.configured && !notificationTokenExpired && notificationTrackingStatus.accessEnabled) {
-              <strong>Automatic tracking is on</strong>
-              <span>Matching SMS, bank, and email alerts are added without sharing each one.</span>
-            } @else if (notificationTokenExpired) {
-              <strong>Tracking token expired</strong>
-              <span>Reconnect to resume automatic tracking.</span>
-            } @else if (notificationTrackingStatus.configured) {
-              <strong>One setup step remains</strong>
-              <span>Enable X-Tracker in Android Notification access.</span>
-            } @else {
-              <strong>Automatic tracking is off</strong>
-              <span>Nothing is read or sent until you enable it here and in Android Settings.</span>
-            }
-          </div>
-
-          <h3>Notification sources</h3>
-          <div class="notification-source-list">
-            @for (source of notificationSourceOptions; track source.id) {
-              <ion-item lines="none">
-                <ion-checkbox
-                  slot="start"
-                  [checked]="notificationRules.sources.includes(source.id)"
-                  [disabled]="savingNotificationSources || notificationTrackingBusy"
-                  (ionChange)="toggleNotificationSource(source.id, $event.detail.checked)">
-                </ion-checkbox>
-                <ion-label>{{ source.label }}</ion-label>
-              </ion-item>
-            }
-          </div>
-
-          <ion-button expand="block" [disabled]="notificationTrackingBusy || savingNotificationSources" (click)="enableAutomaticNotificationTracking()">
-            {{ notificationTrackingBusy ? 'Updating…' : notificationTrackingStatus.configured && !notificationTokenExpired ? notificationTrackingStatus.accessEnabled ? 'Refresh source filters' : 'Continue setup' : 'Enable automatic tracking' }}
-          </ion-button>
-          @if (notificationTrackingStatus.configured) {
-            <ion-button expand="block" fill="outline" color="danger" [disabled]="notificationTrackingBusy" (click)="disableAutomaticNotificationTracking()">
-              Turn off automatic tracking
-            </ion-button>
-          }
-          @if (notificationTrackingStatus.accessEnabled) {
-            <ion-button expand="block" fill="clear" (click)="openAndroidNotificationSettings()">
-              Manage Android notification access
-            </ion-button>
-          }
-          <small>Notification access can expose other apps’ notifications to Android services. X-Tracker filters on-device; the notification body is not stored with your transaction. You can revoke access in Android Settings. If Android blocks access for a sideloaded app, open Settings → Apps → X-Tracker → Allow restricted settings, then enable X-Tracker under Notification access. This is notification access, not SMS inbox permission.</small>
+          <span class="eyebrow">ANDROID NOTIFICATIONS</span>
+          <h2 id="android-tracking-title">Track transaction alerts with MacroDroid</h2>
+          <p>X-Tracker does not ask for notification access. Install MacroDroid, grant notification access to MacroDroid, and send matching alerts to X-Tracker with your token.</p>
+          <ion-button expand="block" [routerLink]="['/shortcut-setup']" [queryParams]="{ platform: 'android' }">Open Android setup</ion-button>
+          <small>Your token authorizes only the macro to send transaction data to your account. You can regenerate it at any time.</small>
         </section>
       }
       <ion-item button detail="true" (click)="openNotifications()"><ion-icon name="notifications-outline"

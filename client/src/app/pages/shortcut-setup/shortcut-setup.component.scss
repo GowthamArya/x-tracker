@@ -100,6 +100,11 @@ h1 { font-size: clamp(30px, 4vw, 43px); line-height: 1.08; letter-spacing: -.035
 .icloud-note { display: flex; gap: 12px; margin-top: 15px; border: 1px solid var(--app-card-border); border-radius: 12px; padding: 13px 15px; color: var(--app-muted-color); background: var(--app-surface-strong); }
 .icloud-note > span { color: var(--app-primary-color); font-size: 20px; }
 .icloud-note p { margin: 0; font-size: 12px; line-height: 1.5; }
+.tabs { display: inline-flex; gap: 6px; padding: 4px; margin: 0 0 4px; border: 1px solid var(--app-card-border); border-radius: 12px; background: var(--app-surface-strong); }
+.tab { border: 0; border-radius: 9px; padding: 9px 16px; color: var(--app-muted-color); background: transparent; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.tab.active { color: var(--ion-color-primary-contrast); background: var(--app-primary-color); }
+.setup-steps { display: grid; gap: 10px; margin: 0 0 16px; padding-left: 20px; color: var(--app-muted-color); font-size: 13px; line-height: 1.5; }
+.setup-steps strong { color: var(--app-heading-color); }
 .notice { border: 1px solid var(--app-card-border); border-radius: 10px; padding: 11px 14px; color: var(--app-selection-text); background: var(--app-selection-bg); font-size: 13px; }
 .loading { padding: 35px; color: var(--app-muted-color); text-align: center; }
 

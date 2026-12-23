@@ -26,6 +26,7 @@ export class PlatformService {
   readonly isIosBrowser = !this.isNativeApp && this.detectIos();
   readonly isIosInstalledPwa = this.isIosBrowser && this.isInstalledPwa;
   readonly isIos = this.isIosBrowser || this.isIosApp;
+  readonly isAndroid = this.isAndroidApp || this.isAndroidBrowser || this.isAndroidPwa;
   readonly isDesktop = !this.isAndroidApp &&
     !this.isAndroidBrowser &&
     !this.isIos &&

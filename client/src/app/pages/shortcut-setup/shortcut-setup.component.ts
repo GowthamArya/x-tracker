@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular/standalone';
 import { forkJoin, Subscription, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -11,6 +11,7 @@ import {
   ShortcutService,
   ShortcutTokenStatus,
 } from '../../services/shortcut.service';
+import { PlatformService } from '../../services/platform.service';
 
 interface SourceOption {
   id: string;
@@ -26,6 +27,15 @@ interface SourceOption {
   styleUrl: './shortcut-setup.component.scss',
 })
 export class ShortcutSetupComponent implements OnInit, OnDestroy {
+  tab: 'ios' | 'android';
+  readonly macroDroidUrl = 'https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid';
+  readonly androidSourceIds = ['gmail', 'mail', 'bank', 'gpay', 'phonepe', 'paytm', 'sms', 'other'];
+  readonly androidBody = `{
+  "source": "phonepe",
+  "title": "[notification_title]",
+  "body": "[notification_message]",
+  "amount": [v=amount]
+}`;
   readonly shortcutICloudUrl = this.getValidICloudShortcutUrl(environment.shortcutICloudUrl) ?? "https://www.icloud.com/shortcuts/2cd755430c374c96b390f939bf2dbcf1";
   readonly sourceOptions: SourceOption[] = [
     { id: 'mail', label: 'Apple Mail', description: 'Email notifications from Mail' },
@@ -58,7 +68,15 @@ export class ShortcutSetupComponent implements OnInit, OnDestroy {
   message = '';
   private readonly clockSubscription: Subscription;
 
-  constructor(private readonly shortcutService: ShortcutService) {
+  constructor(
+    private readonly shortcutService: ShortcutService,
+    private readonly platform: PlatformService,
+    private readonly route: ActivatedRoute,
+  ) {
+    const requested = this.route.snapshot.queryParamMap.get('platform');
+    this.tab = requested === 'android' || requested === 'ios'
+      ? requested
+      : this.platform.isIos ? 'ios' : this.platform.isAndroid ? 'android' : 'ios';
     this.clockSubscription = timer(0, 60000).subscribe(() => this.now = Date.now());
   }
 
@@ -144,7 +162,7 @@ export class ShortcutSetupComponent implements OnInit, OnDestroy {
         this.tokenOnce = result.token;
         this.tokenStatus = { valid: true, expiresAt: result.expiresAt };
         this.generatingToken = false;
-        this.message = 'New token created. Copy it into your Shortcut now; it is only shown once.';
+        this.message = 'New token created. Copy it into your Shortcut or MacroDroid macro now; it is only shown once.';
       },
       error: () => {
         this.generatingToken = false;
@@ -214,6 +232,10 @@ export class ShortcutSetupComponent implements OnInit, OnDestroy {
 
   async copyToken(): Promise<void> {
     if (this.tokenOnce) await this.copyText(this.tokenOnce, 'token');
+  }
+
+  async copyAndroidBody(): Promise<void> {
+    await this.copyText(this.androidBody, 'android-body');
   }
 
   async copyConfig(): Promise<void> {

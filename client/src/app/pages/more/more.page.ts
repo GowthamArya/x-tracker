@@ -1,7 +1,7 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { AlertController, IonBackButton, IonButton, IonButtons, IonCheckbox, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar, ToastController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline, chatbubbleEllipsesOutline } from 'ionicons/icons';
@@ -12,20 +12,18 @@ import { ThemeService } from '../../services/theme.service';
 import { GmailConnection, GmailService } from '../../services/gmail.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { PlatformService } from '../../services/platform.service';
-import { ShortcutRules, ShortcutService, ShortcutTokenStatus } from '../../services/shortcut.service';
-import { AndroidNotificationTrackingStatus, AndroidSmsService } from '../../services/android-sms.service';
+import { ShortcutService, ShortcutTokenStatus } from '../../services/shortcut.service';
 import { environment } from '../../../environments/environment';
 import { AppRelease, AppReleaseCheck } from '../../services/app-release.service';
 import { AppUpdateService } from '../../services/app-update.service';
 import { App } from '@capacitor/app';
-import { PluginListenerHandle } from '@capacitor/core';
 import appPackage from '../../../../package.json';
 
 
 import { ActivatedRoute } from '@angular/router';
 
 @Component({ selector: 'app-more', templateUrl: './more.page.html', styleUrls: ['./more.page.scss'], standalone: true, imports: [CommonModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonBackButton, IonList, IonListHeader, IonItem, IonLabel, IonIcon, IonToggle, IonSelect, IonSelectOption, IonButton, IonCheckbox, RouterLink, IonModal, PageRefresherComponent] })
-export class MorePage implements OnInit, OnDestroy {
+export class MorePage implements OnInit {
   user: CurrentUser | null = null;
   darkMode = false;
   currency = '₹';
@@ -42,27 +40,12 @@ export class MorePage implements OnInit, OnDestroy {
   generatingShortcutToken = false;
   shortcutTokenOnce: string | null = null;
   shortcutTokenCopied = false;
-  notificationRules: ShortcutRules = { sources: [], rules: [] };
-  notificationTrackingStatus: AndroidNotificationTrackingStatus = { configured: false, accessEnabled: false, expiresAt: 0 };
-  notificationTrackingBusy = false;
-  savingNotificationSources = false;
-  readonly notificationSourceOptions = [
-    { id: 'sms', label: 'SMS and Messages' },
-    { id: 'gmail', label: 'Gmail' },
-    { id: 'mail', label: 'Other email apps' },
-    { id: 'bank', label: 'Bank notifications' },
-    { id: 'gpay', label: 'Google Pay' },
-    { id: 'phonepe', label: 'PhonePe' },
-    { id: 'paytm', label: 'Paytm' },
-    { id: 'other', label: 'Other transaction apps' },
-  ];
   appRelease: AppRelease | null = null;
   appUpdateAvailable = false;
   appReleaseLoading = false;
   appInstallLoading = false;
   appVersion = appPackage.version;
   refreshingAppFiles = false;
-  private appStateListener?: PluginListenerHandle;
 
   constructor(
     private readonly auth: AuthService, 
@@ -76,15 +59,9 @@ export class MorePage implements OnInit, OnDestroy {
     private readonly route: ActivatedRoute,
     readonly platform: PlatformService,
     private readonly shortcut: ShortcutService,
-    private readonly androidSms: AndroidSmsService,
     private readonly appUpdate: AppUpdateService) {
     this.isIosShortcutSection = this.platform.isIos;
     addIcons({ walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline, chatbubbleEllipsesOutline });
-  }
-
-  get notificationTokenExpired(): boolean {
-    return this.notificationTrackingStatus.configured &&
-      this.notificationTrackingStatus.expiresAt <= Date.now();
   }
 
   ngAfterViewInit(): void {
@@ -112,171 +89,6 @@ export class MorePage implements OnInit, OnDestroy {
       try { this.notifications = JSON.parse(saved); } catch { /* reset invalid local data */ }
     }
     if (this.isIosShortcutSection) this.loadShortcutTokenStatus();
-    if (this.platform.isAndroidApp) {
-      void App.addListener('appStateChange', state => {
-        if (state.isActive) void this.loadAndroidNotificationTracking();
-      }).then(listener => this.appStateListener = listener);
-    }
-  }
-
-  ngOnDestroy(): void {
-    void this.appStateListener?.remove();
-  }
-
-  ionViewWillEnter(): void {
-    if (this.platform.isAndroidApp) void this.loadAndroidNotificationTracking();
-  }
-
-  private async loadAndroidNotificationTracking(): Promise<void> {
-    try {
-      const [status, rules] = await Promise.all([
-        this.androidSms.getNotificationTrackingStatus(),
-        firstValueFrom(this.shortcut.getRules()),
-      ]);
-      this.notificationTrackingStatus = status;
-      this.notificationRules = rules;
-      if (status.configured) {
-        await this.androidSms.updateNotificationTrackingRules(rules);
-      }
-    } catch (error) {
-      console.error('Unable to load Android notification tracking state', error);
-    }
-  }
-
-  async toggleNotificationSource(source: string, checked: boolean): Promise<void> {
-    if (this.savingNotificationSources) return;
-    const sources = checked
-      ? [...new Set([...this.notificationRules.sources, source])]
-      : this.notificationRules.sources.filter(item => item !== source);
-    if (!sources.length) {
-      await this.showToast('Select at least one notification source.');
-      return;
-    }
-
-    this.savingNotificationSources = true;
-    this.shortcut.saveRules({ ...this.notificationRules, sources }).subscribe({
-      next: async rules => {
-        this.notificationRules = rules;
-        try {
-          if (this.notificationTrackingStatus.configured) {
-            await this.androidSms.updateNotificationTrackingRules(rules);
-          }
-          await this.showToast('Notification sources saved.');
-        } catch {
-          await this.showToast('Sources were saved, but the Android listener could not be updated. Reopen this page to retry.');
-        } finally {
-          this.savingNotificationSources = false;
-        }
-      },
-      error: () => {
-        this.savingNotificationSources = false;
-        void this.showToast('Could not save notification sources.');
-      },
-    });
-  }
-
-  async enableAutomaticNotificationTracking(): Promise<void> {
-    if (this.notificationTrackingBusy) return;
-    this.notificationTrackingBusy = true;
-    let newTokenCreated = false;
-    try {
-      const currentStatus = await this.androidSms.getNotificationTrackingStatus();
-      this.notificationTrackingStatus = currentStatus;
-      if (currentStatus.configured && currentStatus.expiresAt > Date.now()) {
-        if (!currentStatus.accessEnabled) {
-          await this.androidSms.openNotificationAccessSettings();
-          await this.showToast('Enable X-Tracker in Android Notification access, then return to X-Tracker.');
-          return;
-        }
-
-        const rules = await firstValueFrom(this.shortcut.getRules());
-        this.notificationRules = rules;
-        await this.androidSms.updateNotificationTrackingRules(rules);
-        await this.showToast('Automatic notification tracking is on.');
-        return;
-      }
-
-      const consent = await this.alerts.create({
-        header: 'Enable automatic tracking?',
-        message: 'Android Notification access lets X-Tracker process new incoming notifications from your selected sources. It does not read your SMS inbox or import old message history. Only transaction details matching your filters are sent to your account; the original notification body is not retained. You can turn tracking off at any time.',
-        buttons: [
-          { text: 'Not now', role: 'cancel' },
-          { text: 'Continue', role: 'confirm' },
-        ],
-      });
-      await consent.present();
-      const { role } = await consent.onDidDismiss();
-      if (role !== 'confirm') return;
-
-      if (!currentStatus.accessEnabled) {
-        await this.androidSms.openNotificationAccessSettings();
-      }
-
-      const rules = await firstValueFrom(this.shortcut.getRules());
-      const token = await firstValueFrom(this.shortcut.refreshAndroidToken());
-      newTokenCreated = true;
-      await this.androidSms.saveNotificationTrackingConfig({
-        token: token.token,
-        endpoint: this.shortcut.ingestEndpoint,
-        expiresAt: Date.parse(token.expiresAt),
-        sources: rules.sources,
-        rules: rules.rules,
-      });
-      this.notificationRules = rules;
-      await this.loadAndroidNotificationTracking();
-      await this.showToast(currentStatus.accessEnabled
-        ? 'Automatic tracking is configured.'
-        : 'Enable X-Tracker in Android Notification access, then return to X-Tracker.');
-    } catch (error) {
-      console.error('Unable to enable Android notification tracking', error);
-      if (newTokenCreated) {
-        await this.androidSms.clearNotificationTrackingConfig().catch(() => undefined);
-        this.shortcut.revokeAndroidToken().subscribe({ error: () => undefined });
-      }
-      const reason = this.describeSetupError(error);
-      this.showToast(
-        reason
-          ? `Could not set up automatic tracking: ${reason}`
-          : 'Automatic tracking setup failed. Please retry; if it continues, contact support.',
-        4500
-      );
-    } finally {
-      this.notificationTrackingBusy = false;
-    }
-  }
-
-  async disableAutomaticNotificationTracking(): Promise<void> {
-    const confirmation = await this.alerts.create({
-      header: 'Turn off automatic tracking?',
-      message: 'X-Tracker will stop processing notifications and revoke its Android tracking token. Android Notification access may remain enabled; you can remove it in Android Settings as well.',
-      buttons: [
-        { text: 'Keep on', role: 'cancel' },
-        { text: 'Turn off', role: 'confirm' },
-      ],
-    });
-    await confirmation.present();
-    const { role } = await confirmation.onDidDismiss();
-    if (role !== 'confirm') return;
-
-    this.notificationTrackingBusy = true;
-    try {
-      await this.androidSms.clearNotificationTrackingConfig();
-      this.notificationTrackingStatus = await this.androidSms.getNotificationTrackingStatus();
-      await firstValueFrom(this.shortcut.revokeAndroidToken());
-      await this.showToast('Automatic tracking is off.');
-    } catch {
-      await this.showToast('Tracking stopped on this device, but the server token could not be revoked. Reconnect and try again.');
-    } finally {
-      this.notificationTrackingBusy = false;
-    }
-  }
-
-  async openAndroidNotificationSettings(): Promise<void> {
-    try {
-      await this.androidSms.openNotificationAccessSettings();
-    } catch {
-      await this.showToast('Unable to open Android Notification access settings.');
-    }
   }
 
   private loadShortcutTokenStatus(): void {
@@ -413,24 +225,6 @@ export class MorePage implements OnInit, OnDestroy {
       console.warn('Unable to read installed app version', error);
       this.appVersion = 'Unavailable';
     }
-  }
-
-  private describeSetupError(error: unknown): string | null {
-    if (typeof error === 'string') return error.trim() || null;
-    if (error instanceof Error) return error.message.trim() || null;
-    if (!error || typeof error !== 'object') return null;
-
-    const candidate = error as { message?: unknown; error?: unknown };
-    if (typeof candidate.message === 'string' && candidate.message.trim()) {
-      return candidate.message.trim();
-    }
-    if (typeof candidate.error === 'string' && candidate.error.trim()) {
-      return candidate.error.trim();
-    }
-    if (candidate.error instanceof Error && candidate.error.message.trim()) {
-      return candidate.error.message.trim();
-    }
-    return null;
   }
 
   async installOrUpdateAndroid(): Promise<void> {

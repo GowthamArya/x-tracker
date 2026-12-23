@@ -304,6 +304,27 @@ To show a one-tap **Get Shortcut** button, first build and share the generic reu
 
 Apply the `AddShortcutAutomationSupport` EF migration before deploying this flow.
 
+### Android (MacroDroid) transaction capture
+
+Android has no built-in Shortcuts app. Android users use an automation app such as MacroDroid, Tasker, or Automate instead. The automation app holds Android notification access; the X-Tracker APK does not declare a notification listener service and does not ask for notification access or SMS permissions.
+
+1. Sign in and open `/shortcut-setup?platform=android` (or open `/shortcut-setup` on an Android device).
+2. Install MacroDroid from Google Play and grant notification access to MacroDroid, not to X-Tracker.
+3. Create a macro with a **Notification** trigger for the chosen apps, an optional notification-text constraint, and an **Extract Text** action with the regex `(?:₹|INR|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)` saved to a local variable named `amount` (remove commas).
+4. Tap **Generate token** on the setup page and copy it. The token expires after 90 days.
+5. Add an **HTTP Request** action: `POST https://x-tracker.runasp.net/api/shortcut/ingest`, header `Authorization: Bearer <token>`, header `Content-Type: application/json`, and this JSON body:
+
+```json
+{
+  "source": "phonepe",
+  "title": "[notification_title]",
+  "body": "[notification_message]",
+  "amount": [v=amount]
+}
+```
+
+`source` must be one of `gmail`, `mail`, `bank`, `gpay`, `phonepe`, `paytm`, `sms`, or `other`. The endpoint, token check, rules, deduplication, and email notice are the same as the iPhone Shortcut flow.
+
 ## Verification
 
 ```bash
