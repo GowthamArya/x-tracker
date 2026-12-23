@@ -1,6 +1,6 @@
 import { ApplicationRef, Component } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, Router } from '@angular/router';
 import { IonApp, IonRouterOutlet, IonSpinner } from '@ionic/angular/standalone';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -43,9 +43,16 @@ export class AppComponent {
   }
 
   private async releaseInitialLoading(): Promise<void> {
+    // Stop the boot overlay as soon as the first route is ready. Do not wait for
+    // page data requests, so pages can show their own loading states.
     await firstValueFrom(
-      this.appRef.isStable.pipe(filter(Boolean), take(1), timeout(4000))
+      this.router.events.pipe(
+        filter(event => event instanceof NavigationEnd || event instanceof NavigationCancel || event instanceof NavigationError),
+        take(1),
+        timeout(4000)
+      )
     ).catch(() => undefined);
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     this.loading.stop();
   }
 

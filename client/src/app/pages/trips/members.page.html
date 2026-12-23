@@ -1,49 +1,109 @@
-<ion-header class="ion-no-border navbar-header">
-  <ion-toolbar class="gradient-toolbar">
+<ion-header class="app-header navbar-header ion-no-border">
+  <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/trips"></ion-back-button>
+      <ion-back-button defaultHref="/tabs/trips" text=""></ion-back-button>
     </ion-buttons>
-    <ion-title>Trip Members</ion-title>
+    <ion-title>Trip members</ion-title>
+    <ion-buttons slot="end">
+      <ion-button fill="outline" size="small" class="header-action" (click)="openInvites()">
+        <ion-icon name="link-outline" slot="start"></ion-icon>
+        <span class="header-action-label">Invite</span>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="members-content">
   <app-page-refresher></app-page-refresher>
-  <div class="page-container members-list">
 
-    <div class="add-member-card">
-      <h3>Add Member by Name (Guest)</h3>
-      <div class="add-row">
-        <ion-input [(ngModel)]="guestName" placeholder="e.g. Rahul Sharma"></ion-input>
-        <ion-button (click)="addGuest()">
-          <ion-icon name="person-add-outline" slot="start"></ion-icon>
-          Add Guest
-        </ion-button>
+  <div class="page-container">
+    @if (loading) {
+      <section class="card skeleton-card" aria-busy="true" aria-label="Loading members">
+        <ion-skeleton-text [animated]="true" class="skel skel-title"></ion-skeleton-text>
+        @for (_ of [1, 2, 3]; track $index) {
+          <div class="skel-row">
+            <ion-skeleton-text [animated]="true" class="skel skel-avatar"></ion-skeleton-text>
+            <div class="skel-lines">
+              <ion-skeleton-text [animated]="true" class="skel skel-line"></ion-skeleton-text>
+              <ion-skeleton-text [animated]="true" class="skel skel-line short"></ion-skeleton-text>
+            </div>
+          </div>
+        }
+      </section>
+    } @else if (loadError) {
+      <div class="load-error" role="alert">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <p>{{ loadError }}</p>
+        <ion-button fill="outline" size="small" (click)="load()">Try again</ion-button>
       </div>
-    </div>
-
-    <div class="add-member-card">
-      <h3>Add Member by User ID</h3>
-      <div class="add-row">
-        <ion-input type="number" [(ngModel)]="userIdToAdd" placeholder="User ID"></ion-input>
-        <ion-button fill="outline" (click)="addExistingUser()">Link User</ion-button>
-      </div>
-    </div>
-
-    <div class="member-cards">
-      <div class="member-card" *ngFor="let m of members">
-        <div class="avatar">{{ (m.name || 'M')[0] | uppercase }}</div>
-        <div class="member-info">
-          <div class="name">{{ m.name }}</div>
-          <div class="email" *ngIf="m.email">{{ m.email }}</div>
-          <div class="linked" *ngIf="m.userId">Linked account</div>
-          <div class="guest" *ngIf="!m.userId">Virtual / Guest member</div>
+    } @else {
+      @if (formError) {
+        <div class="form-error" role="alert">
+          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+          <span>{{ formError }}</span>
         </div>
-        <ion-button *ngIf="canRemove(m)" fill="clear" color="danger" size="small" [attr.aria-label]="'Remove ' + m.name" (click)="confirmRemove(m)">
-          <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-        </ion-button>
-      </div>
-    </div>
+      }
 
+      <section class="card add-card">
+        <h2>Add a guest</h2>
+        <p class="hint">For friends who do not use the app. Split expenses with them by name.</p>
+        <div class="form-grid">
+          <ion-input [(ngModel)]="guestName" placeholder="Full name" maxlength="200" class="field" aria-label="Guest full name"></ion-input>
+          <ion-input [(ngModel)]="guestEmail" type="email" inputmode="email" placeholder="Email (optional)" maxlength="255" class="field" aria-label="Guest email"></ion-input>
+          <ion-button fill="solid" class="primary-btn" (click)="addGuest()" [disabled]="addingGuest">
+            @if (addingGuest) { <ion-spinner name="crescent" slot="start"></ion-spinner> }
+            @else { <ion-icon name="person-add-outline" slot="start"></ion-icon> }
+            {{ addingGuest ? 'Adding…' : 'Add guest' }}
+          </ion-button>
+        </div>
+      </section>
+
+      <section class="card add-card">
+        <h2>Link an app user</h2>
+        <p class="hint">Add someone who already has an X-Tracker account. Ask them for their user ID.</p>
+        <div class="form-grid user-grid">
+          <ion-input type="number" inputmode="numeric" [(ngModel)]="userIdToAdd" placeholder="User ID" class="field" aria-label="User ID"></ion-input>
+          <ion-button fill="outline" class="secondary-btn" (click)="addExistingUser()" [disabled]="addingUser">
+            @if (addingUser) { <ion-spinner name="crescent" slot="start"></ion-spinner> }
+            Link user
+          </ion-button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Trip members</h2>
+            <p class="hint">{{ members.length }} {{ members.length === 1 ? 'member' : 'members' }} sharing this trip.</p>
+          </div>
+          <ion-button fill="clear" size="small" (click)="openTrip()">
+            Open trip
+            <ion-icon name="arrow-forward-outline" slot="end"></ion-icon>
+          </ion-button>
+        </div>
+
+        <div class="members-grid">
+          @for (m of members; track m.id) {
+            <article class="member-card" [class.is-pending]="removingId === m.id">
+              <span class="avatar" aria-hidden="true">{{ (m.name || 'M')[0] | uppercase }}</span>
+              <div class="member-info">
+                <h3>{{ m.name }}</h3>
+                <p>{{ m.email || 'Guest member' }}</p>
+                <div class="badges">
+                  @if (m.isOwner) { <span class="badge owner">Organizer</span> }
+                  @if (m.userId) { <span class="badge linked">App user</span> }
+                  @else { <span class="badge guest">Guest</span> }
+                </div>
+              </div>
+              @if (canRemove(m)) {
+                <button type="button" class="icon-btn danger" (click)="confirmRemove(m)" [disabled]="removingId === m.id" [attr.aria-label]="'Remove ' + m.name" title="Remove member">
+                  <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                </button>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
   </div>
 </ion-content>

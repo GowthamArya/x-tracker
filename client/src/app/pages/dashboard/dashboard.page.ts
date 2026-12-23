@@ -8,13 +8,15 @@ import {
   IonToolbar,
   IonButton,
   IonIcon,
-  IonButtons
+  IonButtons,
+  IonSkeletonText
 } from '@ionic/angular/standalone';
 import { AlertController } from '@ionic/angular/standalone';
 
-import { addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, chevronDownOutline, chevronUpOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline } from 'ionicons/icons';
+import { addOutline, airplaneOutline, alertCircleOutline, arrowUpOutline, checkmarkCircleOutline, chevronDownOutline, chevronForwardOutline, chevronUpOutline, downloadOutline, logOutOutline, receiptOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline } from 'ionicons/icons';
 
-import { DashboardService } from '../../services/dashboard.service';
+import { DashboardCategory, DashboardService } from '../../services/dashboard.service';
+import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { AuthService } from '../../services/auth.service';
 import { Transaction } from '../../models/transaction.model';
 import { CurrentUser } from '../../services/auth.service';
@@ -39,7 +41,9 @@ import { GoldHistoryChartComponent } from './gold-history-chart.component';
     IonButton,
     IonIcon,
     IonButtons,
+    IonSkeletonText,
     GoldHistoryChartComponent,
+    PageRefresherComponent,
   ],
 })
 export class DashboardPage implements OnDestroy {
@@ -52,6 +56,13 @@ export class DashboardPage implements OnDestroy {
   totalIncome = 0;
   totalExpenses = 0;
   balance = 0;
+  transactionCount = 0;
+  monthIncome = 0;
+  monthExpenses = 0;
+  monthLabel = '';
+  topCategories: DashboardCategory[] = [];
+  loading = true;
+  loadError = '';
   greeting = '';
   appRelease: AppRelease | null = null;
   appUpdateAvailable = false;
@@ -71,7 +82,7 @@ export class DashboardPage implements OnDestroy {
     private readonly alerts: AlertController,
     private readonly gold: GoldPriceService
   ) {
-    addIcons({ addOutline, airplaneOutline, arrowUpOutline, checkmarkCircleOutline, chevronDownOutline, chevronUpOutline, downloadOutline, logOutOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline });
+    addIcons({ addOutline, airplaneOutline, alertCircleOutline, arrowUpOutline, checkmarkCircleOutline, chevronDownOutline, chevronForwardOutline, chevronUpOutline, downloadOutline, logOutOutline, receiptOutline, refreshOutline, shieldCheckmarkOutline, syncCircleOutline });
     this.setGreeting();
   }
 
@@ -116,7 +127,7 @@ export class DashboardPage implements OnDestroy {
 
   private checkAuthentication(): void {
 
-    this.authService.getCurrentUser()
+    this.authService.getCurrentUser({ skipLoader: true })
       .subscribe({
         next: (user) => {
 
@@ -133,6 +144,7 @@ export class DashboardPage implements OnDestroy {
         },
         error: () => {
           this.isLoggedIn = false;
+          this.loading = false;
         }
       });
   }
@@ -147,16 +159,45 @@ export class DashboardPage implements OnDestroy {
       this.greeting = 'Good evening';
     }
   }
-  private loadDashboard(): void {
+  loadDashboard(): void {
+    this.loading = true;
+    this.loadError = '';
     this.dashboardService.getSummary().subscribe({
       next: summary => {
         this.transactions = summary.recent;
         this.totalIncome = summary.income;
         this.totalExpenses = summary.expenses;
         this.balance = summary.balance;
+        this.transactionCount = summary.transactionCount;
+        this.monthIncome = summary.monthIncome;
+        this.monthExpenses = summary.monthExpenses;
+        this.monthLabel = summary.monthLabel;
+        this.topCategories = summary.topCategories;
+        this.loading = false;
       },
-      error: error => console.error('Failed to load dashboard summary', error)
+      error: error => {
+        this.loading = false;
+        this.loadError = 'We could not load your summary. Check your connection and try again.';
+        console.error('Failed to load dashboard summary', error);
+      }
     });
+  }
+
+  get expenseShare(): number {
+    const total = this.totalIncome + this.totalExpenses;
+    return total > 0 ? Math.round((this.totalExpenses * 100) / total) : 0;
+  }
+
+  get savingsRate(): number {
+    if (this.monthIncome <= 0) return 0;
+    return Math.round(((this.monthIncome - this.monthExpenses) * 100) / this.monthIncome);
+  }
+
+  formatTxDate(value: string): string {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   }
 
   private async loadAppRelease(): Promise<void> {

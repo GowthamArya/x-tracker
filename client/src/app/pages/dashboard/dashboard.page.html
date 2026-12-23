@@ -23,6 +23,7 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
+  <app-page-refresher></app-page-refresher>
   <main class="dashboard">
     <section class="welcome">
       <div class="welcome-content">
@@ -41,30 +42,114 @@
          Sync
       </ion-button>
     </section>
+
     @if (appInstallMessage) {
       <p class="release-error" role="status">{{ appInstallMessage }}</p>
     }
-    <section class="balance-card" [class.positive]="balance >= 0" [class.negative]="balance < 0">
-      <div class="balance-topline">
-        <span>Available balance</span>
-        <span class="balance-period">All accounts</span>
-      </div>
-      <h2>₹{{ balance | number:'1.0-0' }}</h2>
-          <div class="balance-foot"><span>{{ balance >= 0 ? 'You are in a positive position' : 'Review your spending this
-            month' }}</span><ion-icon name="arrow-up-outline"></ion-icon></div>
-    </section>
-    <section class="summary-grid" aria-label="Financial summary">
-      <div class="summary-card income-card">
-        <span class="label">Income</span>
-        <strong>₹{{ totalIncome | number:'1.0-0'}}</strong>
-        <span class="summary-note">Money in</span>
-      </div>
-      <div class="summary-card expense-card">
-        <span class="label">Expenses</span>
-        <strong>₹{{ totalExpenses | number:'1.0-0' }}</strong>
-        <span class="summary-note">Money out</span>
-      </div>
-    </section>
+
+    @if (loadError) {
+      <section class="load-error app-card" role="alert">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <p>{{ loadError }}</p>
+        <ion-button fill="outline" size="small" (click)="loadDashboard()">Try again</ion-button>
+      </section>
+    } @else if (loading) {
+      <section class="balance-card" aria-busy="true" aria-label="Loading summary">
+        <ion-skeleton-text [animated]="true" class="skel skel-label"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-amount"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-line"></ion-skeleton-text>
+      </section>
+      <section class="summary-grid" aria-hidden="true">
+        <div class="summary-card">
+          <ion-skeleton-text [animated]="true" class="skel skel-label"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" class="skel skel-value"></ion-skeleton-text>
+        </div>
+        <div class="summary-card">
+          <ion-skeleton-text [animated]="true" class="skel skel-label"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" class="skel skel-value"></ion-skeleton-text>
+        </div>
+      </section>
+    } @else {
+      <section class="balance-card" [class.positive]="balance >= 0" [class.negative]="balance < 0">
+        <div class="balance-topline">
+          <span>Available balance</span>
+          <span class="balance-period">{{ transactionCount }} {{ transactionCount === 1 ? 'transaction' : 'transactions' }}</span>
+        </div>
+        <h2>₹{{ balance | number:'1.0-0' }}</h2>
+        @if (totalIncome + totalExpenses > 0) {
+          <div class="split-bar" role="img" [attr.aria-label]="'Expenses are ' + expenseShare + ' percent of total activity'">
+            <span class="split-expense" [style.width.%]="expenseShare"></span>
+          </div>
+          <div class="split-legend">
+            <span><i class="dot income"></i>In {{ 100 - expenseShare }}%</span>
+            <span><i class="dot expense"></i>Out {{ expenseShare }}%</span>
+          </div>
+        }
+        <div class="balance-foot">
+          <span>{{ balance >= 0 ? 'You are in a positive position' : 'Review your spending this month' }}</span>
+          <ion-icon name="arrow-up-outline" aria-hidden="true"></ion-icon>
+        </div>
+      </section>
+
+      <section class="summary-grid" aria-label="Financial summary">
+        <div class="summary-card income-card">
+          <span class="label">Income</span>
+          <strong>₹{{ totalIncome | number:'1.0-0'}}</strong>
+          <span class="summary-note">Money in</span>
+        </div>
+        <div class="summary-card expense-card">
+          <span class="label">Expenses</span>
+          <strong>₹{{ totalExpenses | number:'1.0-0' }}</strong>
+          <span class="summary-note">Money out</span>
+        </div>
+      </section>
+
+      @if (monthLabel && (monthIncome > 0 || monthExpenses > 0)) {
+        <section class="month-panel app-card" aria-label="This month overview">
+          <div class="month-heading">
+            <div>
+              <span class="eyebrow">THIS MONTH</span>
+              <h2>{{ monthLabel }}</h2>
+            </div>
+            <a routerLink="/tabs/reports" class="panel-link">Reports</a>
+          </div>
+          <div class="month-stats">
+            <div class="month-stat">
+              <span>Spent</span>
+              <strong class="expense">₹{{ monthExpenses | number:'1.0-0' }}</strong>
+            </div>
+            <div class="month-stat">
+              <span>Received</span>
+              <strong class="income">₹{{ monthIncome | number:'1.0-0' }}</strong>
+            </div>
+            <div class="month-stat">
+              <span>Saved</span>
+              <strong [class.positive]="savingsRate >= 0" [class.negative]="savingsRate < 0">{{ savingsRate }}%</strong>
+            </div>
+          </div>
+
+          @if (topCategories.length) {
+            <div class="category-list">
+              <span class="category-title">Top spending categories</span>
+              @for (category of topCategories; track category.name) {
+                <div class="category-row">
+                  <div class="category-row-head">
+                    <span class="category-name">{{ category.name }}</span>
+                    <span class="category-amount">₹{{ category.amount | number:'1.0-0' }} · {{ category.percentage }}%</span>
+                  </div>
+                  <div class="category-bar" aria-hidden="true">
+                    <span [style.width.%]="category.percentage"></span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="month-empty">No expenses logged this month yet.</p>
+          }
+        </section>
+      }
+    }
+
     <section class="gold-panel app-card" aria-label="Hyderabad metal rates">
       <div class="gold-heading">
         <div>
@@ -126,26 +211,68 @@
         }
       }
     </section>
-    <section class="quick-actions" aria-label="Quick actions"><ion-button class="primary-action"
-        routerLink="/tabs/add-transaction"><ion-icon name="add-outline" slot="start"></ion-icon>Add
-        transaction</ion-button><ion-button fill="outline" routerLink="/tabs/trips/create"><ion-icon
-          name="airplane-outline" slot="start"></ion-icon>New trip</ion-button></section>
+
+    <section class="quick-actions" aria-label="Quick actions">
+      <ion-button class="primary-action" routerLink="/tabs/add-transaction">
+        <ion-icon name="add-outline" slot="start"></ion-icon>Add transaction
+      </ion-button>
+      <ion-button fill="outline" routerLink="/tabs/trips/create">
+        <ion-icon name="airplane-outline" slot="start"></ion-icon>New trip
+      </ion-button>
+    </section>
+
     <section class="activity-section">
       <div class="section-header">
-        <div><span class="eyebrow">ACTIVITY</span>
+        <div>
+          <span class="eyebrow">ACTIVITY</span>
           <h2>Recent transactions</h2>
-        </div><a routerLink="/tabs/transactions">View all</a>
+        </div>
+        <a routerLink="/tabs/transactions">View all</a>
       </div>
-      <div class="transactions app-card">@for (transaction of transactions; track transaction.id) {<div
-          class="transaction">
-          <div class="transaction-mark" [class.income]="transaction.type === 'income'">{{ transaction.type === 'income'
-            ? '↗' : '↘' }}</div>
-          <div class="transaction-info"><strong>{{ transaction.title }}</strong><span>{{ transaction.categoryName ||
-              'Uncategorized' }}</span></div>
-          <div class="transaction-amount" [class.income]="transaction.type === 'income'">{{ transaction.type ===
-            'income' ? '+' : '-' }}₹{{ transaction.amount | number:'1.0-0' }}</div>
-        </div>} @empty {<div class="empty-activity"><span>No transactions yet</span><a
-            routerLink="/tabs/add-transaction">Add your first one</a></div>}</div>
+
+      @if (loading) {
+        <div class="transactions app-card" aria-busy="true" aria-label="Loading recent transactions">
+          @for (row of [1, 2, 3]; track row) {
+            <div class="transaction transaction-skeleton">
+              <ion-skeleton-text [animated]="true" class="skel skel-avatar"></ion-skeleton-text>
+              <ion-skeleton-text [animated]="true" class="skel skel-line"></ion-skeleton-text>
+              <ion-skeleton-text [animated]="true" class="skel skel-amount-sm"></ion-skeleton-text>
+            </div>
+          }
+        </div>
+      } @else if (!loadError) {
+        <div class="transactions app-card">
+          @for (transaction of transactions; track transaction.id) {
+            <a
+              class="transaction"
+              [routerLink]="['/tabs/transactions', transaction.id]"
+              [attr.aria-label]="transaction.title + ', ' + transaction.type + ', ₹' + transaction.amount">
+              <div class="transaction-mark" [class.income]="transaction.type === 'income'" aria-hidden="true">
+                {{ transaction.type === 'income' ? '↗' : '↘' }}
+              </div>
+              <div class="transaction-info">
+                <strong>{{ transaction.title }}</strong>
+                <span>
+                  {{ transaction.categoryName || 'Uncategorized' }}
+                  @if (formatTxDate(transaction.transactionDate)) { · {{ formatTxDate(transaction.transactionDate) }} }
+                </span>
+              </div>
+              <div class="transaction-end">
+                <div class="transaction-amount" [class.income]="transaction.type === 'income'">
+                  {{ transaction.type === 'income' ? '+' : '-' }}₹{{ transaction.amount | number:'1.0-0' }}
+                </div>
+                <ion-icon name="chevron-forward-outline" class="transaction-arrow" aria-hidden="true"></ion-icon>
+              </div>
+            </a>
+          } @empty {
+            <div class="empty-activity">
+              <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
+              <span>No transactions yet</span>
+              <a routerLink="/tabs/add-transaction">Add your first one</a>
+            </div>
+          }
+        </div>
+      }
     </section>
   </main>
 </ion-content>

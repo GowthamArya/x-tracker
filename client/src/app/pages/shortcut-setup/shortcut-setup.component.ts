@@ -31,10 +31,10 @@ export class ShortcutSetupComponent implements OnInit, OnDestroy {
   readonly macroDroidUrl = 'https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid';
   readonly androidSourceIds = ['gmail', 'mail', 'bank', 'gpay', 'phonepe', 'paytm', 'sms', 'other'];
   readonly androidBody = `{
-  "source": "phonepe",
-  "title": "[notification_title]",
-  "body": "[notification_message]",
-  "amount": [v=amount]
+  "source": "other",
+  "title": "{not_title}",
+  "body": "{notification}",
+  "amount": {lv=amount}
 }`;
   readonly shortcutICloudUrl = this.getValidICloudShortcutUrl(environment.shortcutICloudUrl) ?? "https://www.icloud.com/shortcuts/2cd755430c374c96b390f939bf2dbcf1";
   readonly sourceOptions: SourceOption[] = [

@@ -52,13 +52,23 @@ public sealed class GmailEmailService : IEmailService
             var badgeColor = isIncome ? SuccessText : BrandDark;
             var badgeLabel = isIncome ? "Income recorded" : "Expense recorded";
 
-            var subject = $"X-Tracker: {transaction.Type} recorded";
             var title = WebUtility.HtmlEncode(transaction.Title);
             var type = WebUtility.HtmlEncode(transaction.Type);
             var sourceText = string.IsNullOrWhiteSpace(transaction.Source) ? "Web app" : transaction.Source;
             var source = WebUtility.HtmlEncode(sourceText);
             var amount = transaction.Amount.ToString("N2", CultureInfo.InvariantCulture);
             var timestamp = transaction.TransactionDate.ToString("dd MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture);
+            var reference = $"TRX-{transaction.Id:D6}";
+            var notesText = transaction.Notes?.Trim();
+            var notesRow = string.IsNullOrWhiteSpace(notesText)
+                ? string.Empty
+                : $"""
+                    <tr>
+                      <td style="padding:5px 0;color:{TextMuted};font-size:12px;">Notes</td>
+                      <td align="right" style="padding:5px 0;color:{TextPrimary};font-size:12px;font-weight:600;">{WebUtility.HtmlEncode(notesText)}</td>
+                    </tr>
+                    """;
+            var subject = $"X-Tracker: {transaction.Title} · {sign}₹{amount}";
 
             var text = $"""
                 Your transaction was saved to X-Tracker.
@@ -66,26 +76,28 @@ public sealed class GmailEmailService : IEmailService
                 {transaction.Title}
                 Amount: {sign}₹{amount}
                 Type: {transaction.Type}
+                Reference: {reference}
                 Source: {sourceText}
                 Date: {timestamp}
+                {(string.IsNullOrWhiteSpace(notesText) ? string.Empty : $"Notes: {notesText}")}
 
                 View this transaction: {rawTransactionUrl}
                 """;
 
             var html = BuildLayout(
-                preheader: "Your transaction has been saved. Here is a quick summary.",
+                preheader: $"{transaction.Title}: {sign}₹{amount} recorded in X-Tracker.",
                 title: "X-Tracker",
                 subtitle: "Transaction Confirmation",
                 bodyHtml: $$"""
                     <div style="margin-bottom:18px;">
                       <span style="display:inline-block;padding:6px 11px;border-radius:999px;background-color:{{badgeBg}};color:{{badgeColor}};font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;">&#10003;&nbsp; {{badgeLabel}}</span>
                     </div>
-                    <h1 style="margin:0 0 6px;color:{{TextPrimary}};font-size:23px;line-height:1.25;letter-spacing:-0.02em;">Transaction recorded</h1>
-                    <p style="margin:0 0 22px;color:{{TextMuted}};font-size:14px;line-height:1.6;">Your transaction is now in your X-Tracker account.</p>
+                    <h1 style="margin:0 0 6px;color:{{TextPrimary}};font-size:23px;line-height:1.25;letter-spacing:-0.02em;">{{title}}</h1>
+                    <p style="margin:0 0 22px;color:{{TextMuted}};font-size:14px;line-height:1.6;">This transaction is now saved in your X-Tracker account.</p>
 
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;border:1px solid {{BrandBorder}};border-radius:14px;background-color:{{BrandSurface}};">
                       <tr>
-                        <td style="padding:18px 20px 6px;color:{{TextMuted}};font-size:12px;font-weight:600;">{{title}}</td>
+                        <td style="padding:18px 20px 6px;color:{{TextMuted}};font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;">Amount</td>
                       </tr>
                       <tr>
                         <td class="amount" style="padding:0 20px 18px;color:{{amountColor}};font-size:32px;line-height:1.15;font-weight:800;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;">{{sign}}&#8377;{{amount}}</td>
@@ -98,6 +110,10 @@ public sealed class GmailEmailService : IEmailService
                               <td align="right" style="padding:5px 0;color:{{TextPrimary}};font-size:12px;font-weight:700;text-transform:capitalize;">{{type}}</td>
                             </tr>
                             <tr>
+                              <td style="padding:5px 0;color:{{TextMuted}};font-size:12px;">Reference</td>
+                              <td align="right" style="padding:5px 0;color:{{TextPrimary}};font-size:12px;font-weight:600;">{{reference}}</td>
+                            </tr>
+                            <tr>
                               <td style="padding:5px 0;color:{{TextMuted}};font-size:12px;">Source</td>
                               <td align="right" style="padding:5px 0;color:{{TextPrimary}};font-size:12px;font-weight:600;">{{source}}</td>
                             </tr>
@@ -105,6 +121,7 @@ public sealed class GmailEmailService : IEmailService
                               <td style="padding:5px 0;color:{{TextMuted}};font-size:12px;">Date</td>
                               <td align="right" style="padding:5px 0;color:{{TextPrimary}};font-size:12px;font-weight:600;">{{timestamp}}</td>
                             </tr>
+                            {{notesRow}}
                           </table>
                         </td>
                       </tr>
@@ -177,6 +194,8 @@ public sealed class GmailEmailService : IEmailService
                 Environment.NewLine,
                 shares.Select(share => $"{share.MemberName}: ₹{share.ShareAmount.ToString("N2", CultureInfo.InvariantCulture)}"));
 
+            var rawTripsUrl = $"{publicUrl}/tabs/trips";
+            var tripsUrl = WebUtility.HtmlEncode(rawTripsUrl);
             var subject = $"New expense in {tripName}: {description}";
             var text = $"""
                 A new expense was added to {tripName}.
@@ -188,6 +207,8 @@ public sealed class GmailEmailService : IEmailService
 
                 Trip split:
                 {shareText}
+
+                View your trips: {rawTripsUrl}
                 """;
 
             var html = BuildLayout(
@@ -211,8 +232,16 @@ public sealed class GmailEmailService : IEmailService
                     </table>
 
                     <div style="margin:0 0 10px;color:{{TextPrimary}};font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;">Trip split</div>
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;border-spacing:0;border:1px solid {{CardBorder}};border-radius:12px;background-color:#ffffff;overflow:hidden;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;border-collapse:separate;border-spacing:0;border:1px solid {{CardBorder}};border-radius:12px;background-color:#ffffff;overflow:hidden;">
                       {{safeShares}}
+                    </table>
+
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td align="center" style="border-radius:11px;background-color:{{BrandPrimary}};">
+                          <a href="{{tripsUrl}}" style="display:inline-block;padding:13px 20px;border:1px solid {{BrandDark}};border-radius:11px;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;">Open trips&nbsp; &#8594;</a>
+                        </td>
+                      </tr>
                     </table>
                     """,
                 footerHtml: $"Sent by <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a> &middot; Shared trip expenses.");
@@ -252,12 +281,13 @@ public sealed class GmailEmailService : IEmailService
                 var title = WebUtility.HtmlEncode(t.Title);
                 var type = WebUtility.HtmlEncode(t.Type);
                 var amount = WebUtility.HtmlEncode($"₹{t.Amount.ToString("N2", CultureInfo.InvariantCulture)}");
+                var detailUrl = WebUtility.HtmlEncode($"{publicUrl}/tabs/transactions/{t.Id}");
                 return $"""
                     <tr>
                       <td style="padding:10px 12px;border-top:1px solid {CardBorder};color:{TextMuted};font-size:12px;white-space:nowrap;">{date}</td>
-                      <td style="padding:10px 12px;border-top:1px solid {CardBorder};color:{TextPrimary};font-size:13px;font-weight:700;">{title}</td>
-                      <td style="padding:10px 12px;border-top:1px solid {CardBorder};color:{TextMuted};font-size:12px;text-transform:capitalize;">{type}</td>
-                      <td align="right" style="padding:10px 12px;border-top:1px solid {CardBorder};color:{TextPrimary};font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;">{amount}</td>
+                      <td style="padding:10px 12px;border-top:1px solid {CardBorder};font-size:13px;font-weight:700;"><a href="{detailUrl}" style="color:{TextPrimary};text-decoration:none;">{title}</a><div style="margin-top:2px;color:{TextMuted};font-size:11px;font-weight:500;text-transform:capitalize;">{type}</div></td>
+                      <td align="right" style="padding:10px 12px;border-top:1px solid {CardBorder};color:{TextPrimary};font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;"><a href="{detailUrl}" style="color:{TextPrimary};text-decoration:none;">{amount}</a></td>
+                      <td align="right" style="padding:10px 12px;border-top:1px solid {CardBorder};font-size:12px;white-space:nowrap;"><a href="{detailUrl}" style="color:{BrandDark};font-weight:700;text-decoration:none;">Open&nbsp;&#8594;</a></td>
                     </tr>
                     """;
             }));
@@ -265,7 +295,7 @@ public sealed class GmailEmailService : IEmailService
             var textRows = string.Join(
                 Environment.NewLine,
                 transactions.Select(t =>
-                    $"- {t.TransactionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)} | {t.Title} | {t.Type} | ₹{t.Amount.ToString("N2", CultureInfo.InvariantCulture)}"));
+                    $"- {t.TransactionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)} | {t.Title} | {t.Type} | ₹{t.Amount.ToString("N2", CultureInfo.InvariantCulture)}\n  {publicUrl}/tabs/transactions/{t.Id}"));
 
             var text = $"""
                 Transactions to review today ({transactions.Count})
@@ -291,14 +321,14 @@ public sealed class GmailEmailService : IEmailService
                       <tr style="text-align:left;color:{{TextMuted}};font-size:11px;text-transform:uppercase;letter-spacing:.05em;background-color:#ffffff;">
                         <th style="padding:10px 12px;">Date</th>
                         <th style="padding:10px 12px;">Transaction</th>
-                        <th style="padding:10px 12px;">Type</th>
                         <th align="right" style="padding:10px 12px;">Amount</th>
+                        <th style="padding:10px 12px;"></th>
                       </tr>
                       {{rows}}
                     </table>
 
                     <div style="margin-top:24px;text-align:center;">
-                      <a href="{{reviewUrl}}" style="display:inline-block;background-color:{{BrandPrimary}};border:1px solid {{BrandDark}};color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:12px 24px;border-radius:999px;">Review in X-Tracker</a>
+                      <a href="{{reviewUrl}}" style="display:inline-block;background-color:{{BrandPrimary}};border:1px solid {{BrandDark}};color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:12px 24px;border-radius:999px;">Review all in X-Tracker</a>
                     </div>
                     """,
                 footerHtml: $"Sent by <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a> &middot; Manage your transactions anytime.");

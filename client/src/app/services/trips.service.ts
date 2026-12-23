@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Trip } from '../models/trip.model';
 import { TripBalancesSummary } from '../models/trip-member-balance.model';
+import { SKIP_LOADING } from '../interceptors/api-interceptor';
 
 export interface CreateTripRequest {
   name: string;
@@ -20,24 +21,36 @@ export class TripsService {
 
   constructor(private readonly http: HttpClient) {}
 
-  getTrips(): Observable<Trip[]> {
-    return this.http.get<Trip[]>(this.apiUrl, { withCredentials: true });
+  getTrips(options?: { skipLoader?: boolean }): Observable<Trip[]> {
+    const requestOptions = {
+      withCredentials: true,
+      ...(options?.skipLoader ? { context: new HttpContext().set(SKIP_LOADING, true) } : {}),
+    };
+    return this.http.get<Trip[]>(this.apiUrl, requestOptions);
   }
 
   createTrip(request: CreateTripRequest) {
     return this.http.post<Trip>(this.apiUrl, request, { withCredentials: true });
   }
 
-  getTrip(id: number) {
-    return this.http.get<Trip>(`${this.apiUrl}/${id}`, { withCredentials: true });
+  getTrip(id: number, options?: { skipLoader?: boolean }) {
+    const requestOptions = {
+      withCredentials: true,
+      ...(options?.skipLoader ? { context: new HttpContext().set(SKIP_LOADING, true) } : {}),
+    };
+    return this.http.get<Trip>(`${this.apiUrl}/${id}`, requestOptions);
   }
 
   deleteTrip(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`, { withCredentials: true });
   }
     
-  getBalances(tripId: number): Observable<TripBalancesSummary> {
-    return this.http.get<TripBalancesSummary>(`${this.apiUrl}/${tripId}/balances`, { withCredentials: true });
+  getBalances(tripId: number, options?: { skipLoader?: boolean }): Observable<TripBalancesSummary> {
+    const requestOptions = {
+      withCredentials: true,
+      ...(options?.skipLoader ? { context: new HttpContext().set(SKIP_LOADING, true) } : {}),
+    };
+    return this.http.get<TripBalancesSummary>(`${this.apiUrl}/${tripId}/balances`, requestOptions);
   }
 
   updateStatus(tripId: number, isActive: boolean): Observable<Trip> {

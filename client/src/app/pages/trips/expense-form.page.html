@@ -1,19 +1,15 @@
-<ion-header class="ion-no-border navbar-header">
-  <ion-toolbar color="primary" class="gradient-toolbar">
+<ion-header class="app-header navbar-header ion-no-border">
+  <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/trips" (click)="cancel()"></ion-back-button>
+      <ion-back-button defaultHref="/tabs/trips" text="" (click)="cancel()"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ expenseId ? 'Edit Expense' : 'Add Expense' }}</ion-title>
+    <ion-title>{{ expenseId ? 'Edit expense' : 'Add expense' }}</ion-title>
     <ion-buttons slot="end">
-      @if (expenseId) {
-        <ion-button fill="clear" color="light" (click)="delete()">
+      @if (expenseId && !loading && !loadError) {
+        <ion-button fill="clear" (click)="delete()" [disabled]="deleting || saving" aria-label="Delete expense">
           <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
         </ion-button>
       }
-      <ion-button fill="solid" color="light" class="save-top-btn" (click)="save()">
-        <ion-icon name="checkmark-outline" slot="start"></ion-icon>
-        Save
-      </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -21,155 +17,239 @@
 <ion-content [fullscreen]="true" class="form-content">
   <div class="page-container">
 
-    <div class="expense-card-form">
-
-      <!-- Description & Amount Hero Section -->
-      <div class="hero-inputs-row">
-        <div class="form-group flex-2">
-          <label class="form-label">Expense Description *</label>
-          <ion-input
-            [(ngModel)]="description"
-            placeholder="e.g. Dinner at Beach Resort, Taxi to Airport"
-            class="custom-input desc-input">
-          </ion-input>
+    @if (loading) {
+      <div class="form-card skeleton-card" aria-busy="true" aria-label="Loading expense form">
+        <ion-skeleton-text [animated]="true" class="skel skel-label"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-field"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-label"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-field"></ion-skeleton-text>
+        <div class="skel-row">
+          <ion-skeleton-text [animated]="true" class="skel skel-half"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" class="skel skel-half"></ion-skeleton-text>
         </div>
-
-        <div class="form-group flex-1">
-          <label class="form-label">Total Amount (₹) *</label>
-          <ion-input
-            type="number"
-            [(ngModel)]="amount"
-            (ionInput)="splitMode === 'custom' ? distributeEqually() : null"
-            placeholder="0.00"
-            class="custom-input amount-input">
-          </ion-input>
-        </div>
+        <ion-skeleton-text [animated]="true" class="skel skel-block"></ion-skeleton-text>
       </div>
+    } @else if (loadError) {
+      <div class="load-error" role="alert">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <p>{{ loadError }}</p>
+        <ion-button fill="outline" size="small" (click)="retry()">Try again</ion-button>
+      </div>
+    } @else {
 
-      <!-- Paid By & Category -->
-      <div class="two-up-row">
-        <div class="form-group">
-          <label class="form-label">Who Paid? *</label>
-          <ion-select [(ngModel)]="paidByTripMemberId" class="custom-select">
-            @for (m of members; track m.id) {
-              <ion-select-option [value]="m.id">{{ m.name }}</ion-select-option>
+      @if (saveError) {
+        <div class="form-error" role="alert">
+          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+          <span>{{ saveError }}</span>
+        </div>
+      }
+
+      @if (isSettlement) {
+        <div class="notice">
+          <ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
+          <span>This entry is a settlement between members. It is not counted as trip spending.</span>
+        </div>
+      }
+
+      <div class="form-card">
+
+        <!-- Description & Amount -->
+        <div class="hero-row">
+          <div class="form-group desc-group">
+            <label class="form-label" for="expense-description">What was it for? <span class="req">*</span></label>
+            <ion-input
+              id="expense-description"
+              [(ngModel)]="description"
+              placeholder="e.g. Dinner at beach shack"
+              class="custom-input desc-input"
+              maxlength="200"
+              autocomplete="off">
+            </ion-input>
+
+            @if (descriptionSuggestions.length > 0) {
+              <div class="suggestions" aria-label="Description suggestions">
+                @for (suggestion of descriptionSuggestions; track suggestion) {
+                  <button
+                    type="button"
+                    class="suggestion-chip"
+                    (click)="pickDescription(suggestion)">
+                    {{ suggestion }}
+                  </button>
+                }
+              </div>
             }
-          </ion-select>
-        </div>
+          </div>
 
-        <div class="form-group">
-          <label class="form-label">Category</label>
-          <ion-select [(ngModel)]="categoryId" placeholder="Select category" class="custom-select">
-            @for (cat of categories; track cat.id) {
-              <ion-select-option [value]="cat.id">{{ cat.name }}</ion-select-option>
-            }
-          </ion-select>
-        </div>
-      </div>
-
-      <div class="form-divider"></div>
-
-      <!-- Split Options Header -->
-      <div class="split-header">
-        <div>
-          <h3>Splitting Options</h3>
-          <p class="sub-text">Choose how this cost is shared among group members</p>
-        </div>
-
-        <ion-segment [(ngModel)]="splitMode" mode="md" class="split-segment">
-          <ion-segment-button value="equal">
-            <ion-icon name="people-outline"></ion-icon>
-            <ion-label>Split Equally</ion-label>
-          </ion-segment-button>
-
-          <ion-segment-button value="custom">
-            <ion-icon name="calculator-outline"></ion-icon>
-            <ion-label>Custom Shares</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </div>
-
-      <!-- EQUAL SPLIT MODE -->
-      @if (splitMode === 'equal') {
-        <div class="split-section">
-          <div class="select-actions">
-            <span class="lbl">For whom:</span>
-            <div>
-              <ion-button fill="clear" size="small" (click)="selectAllParticipants()">Select All</ion-button>
-              <ion-button fill="clear" size="small" color="medium" (click)="deselectAllParticipants()">Clear All</ion-button>
+          <div class="form-group amount-group">
+            <label class="form-label" for="expense-amount">Total amount <span class="req">*</span></label>
+            <div class="amount-wrap">
+              <span class="currency-prefix" aria-hidden="true">₹</span>
+              <ion-input
+                id="expense-amount"
+                type="number"
+                inputmode="decimal"
+                [(ngModel)]="amount"
+                (ionInput)="splitMode === 'custom' ? distributeEqually() : null"
+                placeholder="0.00"
+                class="custom-input amount-input">
+              </ion-input>
             </div>
           </div>
+        </div>
 
-          <div class="participants-grid">
-            @for (p of participantInputs; track p.memberId) {
-              <div class="participant-checkbox-card" [class.selected]="p.selected" (click)="p.selected = !p.selected">
-                <ion-checkbox [(ngModel)]="p.selected" (click)="$event.stopPropagation()"></ion-checkbox>
-                <div class="p-name">{{ p.memberName }}</div>
-              </div>
-            }
+        <!-- Paid By & Category -->
+        <div class="two-up-row">
+          <div class="form-group">
+            <label class="form-label" for="expense-paid-by">Who paid? <span class="req">*</span></label>
+            <ion-select id="expense-paid-by" [(ngModel)]="paidByTripMemberId" interface="popover" class="custom-select">
+              @for (m of members; track m.id) {
+                <ion-select-option [value]="m.id">{{ m.name }}</ion-select-option>
+              }
+            </ion-select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="expense-category">Category</label>
+            <ion-select id="expense-category" [(ngModel)]="categoryId" interface="popover" placeholder="Select category" class="custom-select">
+              @for (cat of categories; track cat.id) {
+                <ion-select-option [value]="cat.id">{{ cat.name }}</ion-select-option>
+              }
+            </ion-select>
           </div>
         </div>
-      }
 
-      <!-- CUSTOM SPLIT MODE -->
-      @if (splitMode === 'custom') {
-        <div class="split-section custom-split">
-          <div class="select-actions">
-            <span class="lbl">Specify rupee amount per member:</span>
-            <ion-button fill="outline" size="small" (click)="distributeEqually()">Auto Distribute Equally</ion-button>
+        <div class="form-divider"></div>
+
+        <!-- Split options -->
+        <div class="split-header">
+          <div>
+            <h2>Split between</h2>
+            <p>{{ splitMode === 'equal' ? 'Everyone selected pays the same share.' : 'Set a custom rupee amount for each person.' }}</p>
           </div>
 
-          <div class="custom-shares-list">
-            @for (p of participantInputs; track p.memberId) {
-              <div class="custom-share-row">
-                <ion-checkbox [(ngModel)]="p.selected" class="p-check"></ion-checkbox>
-                <span class="p-member-name">{{ p.memberName }}</span>
-                <div class="p-input-wrapper">
-                  <span class="curr">₹</span>
-                  <ion-input
-                    type="number"
-                    [disabled]="!p.selected"
-                    [(ngModel)]="p.amount"
-                    placeholder="0.00"
-                    class="custom-share-input">
-                  </ion-input>
+          <ion-segment [(ngModel)]="splitMode" mode="md" class="split-segment">
+            <ion-segment-button value="equal">
+              <ion-icon name="people-outline"></ion-icon>
+              <ion-label>Equally</ion-label>
+            </ion-segment-button>
+            <ion-segment-button value="custom">
+              <ion-icon name="calculator-outline"></ion-icon>
+              <ion-label>Custom</ion-label>
+            </ion-segment-button>
+          </ion-segment>
+        </div>
+
+        <!-- Equal split -->
+        @if (splitMode === 'equal') {
+          <div class="split-section">
+            <div class="select-actions">
+              <span class="lbl">{{ selectedParticipantCount }} of {{ participantInputs.length }} selected</span>
+              <div class="select-buttons">
+                <ion-button fill="clear" size="small" (click)="selectAllParticipants()">Select all</ion-button>
+                <ion-button fill="clear" size="small" color="medium" (click)="deselectAllParticipants()">Clear all</ion-button>
+              </div>
+            </div>
+
+            <div class="participants-grid">
+              @for (p of participantInputs; track p.memberId) {
+                <button
+                  type="button"
+                  class="participant-card"
+                  [class.selected]="p.selected"
+                  [attr.aria-pressed]="p.selected"
+                  (click)="p.selected = !p.selected">
+                  <ion-checkbox [checked]="p.selected" (click)="$event.stopPropagation()" (ionChange)="p.selected = $event.detail.checked" aria-hidden="true"></ion-checkbox>
+                  <span class="p-name">{{ p.memberName }}</span>
+                </button>
+              }
+            </div>
+
+            @if (equalSharePreview > 0) {
+              <p class="split-preview">Each of {{ selectedParticipantCount }} {{ selectedParticipantCount === 1 ? 'person' : 'people' }} pays about <strong>₹{{ equalSharePreview | number:'1.0-2' }}</strong>.</p>
+            }
+          </div>
+        }
+
+        <!-- Custom split -->
+        @if (splitMode === 'custom') {
+          <div class="split-section custom-split">
+            <div class="select-actions">
+              <span class="lbl">{{ selectedParticipantCount }} of {{ participantInputs.length }} selected</span>
+              <ion-button fill="outline" size="small" (click)="distributeEqually()">Split evenly</ion-button>
+            </div>
+
+            <div class="custom-shares-list">
+              @for (p of participantInputs; track p.memberId) {
+                <div class="custom-share-row" [class.selected]="p.selected">
+                  <ion-checkbox [(ngModel)]="p.selected" aria-label="Include {{ p.memberName }}"></ion-checkbox>
+                  <span class="p-member-name">{{ p.memberName }}</span>
+                  <div class="p-input-wrapper">
+                    <span class="curr" aria-hidden="true">₹</span>
+                    <ion-input
+                      type="number"
+                      inputmode="decimal"
+                      [disabled]="!p.selected"
+                      [(ngModel)]="p.amount"
+                      placeholder="0.00"
+                      [attr.aria-label]="'Share for ' + p.memberName"
+                      class="custom-share-input">
+                    </ion-input>
+                  </div>
                 </div>
+              }
+            </div>
+
+            <div class="custom-sum-bar" [class.mismatch]="customMismatch">
+              <span>Shares: <strong>₹{{ customTotal | number:'1.0-2' }}</strong></span>
+              <span>Total: <strong>₹{{ (amount || 0) | number:'1.0-2' }}</strong></span>
+            </div>
+            @if (customMismatch) {
+              <p class="mismatch-note">
+                Shares differ from the total by ₹{{ (customDifference < 0 ? -customDifference : customDifference) | number:'1.0-2' }}.
+              </p>
+            }
+          </div>
+        }
+
+        <div class="form-divider"></div>
+
+        <!-- Date & Notes -->
+        <div class="two-up-row">
+          <div class="form-group">
+            <label class="form-label" for="expense-date">Expense date</label>
+            <ion-input id="expense-date" type="date" [(ngModel)]="expenseDate" class="custom-input"></ion-input>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="expense-notes">Notes <span class="optional">(optional)</span></label>
+            <ion-input id="expense-notes" [(ngModel)]="notes" placeholder="Receipt, bill info..." maxlength="1000" class="custom-input"></ion-input>
+            @if (noteSuggestions.length > 0) {
+              <div class="suggestions" aria-label="Note suggestions">
+                @for (note of noteSuggestions; track note) {
+                  <button type="button" class="suggestion-chip" (click)="pickNote(note)">
+                    {{ note }}
+                  </button>
+                }
               </div>
             }
           </div>
-
-          <div class="custom-sum-bar">
-            <span>Entered Total: <strong>₹{{ customTotal | number:'1.0-2' }}</strong></span>
-            <span>Target: <strong>₹{{ (amount || 0) | number:'1.0-2' }}</strong></span>
-          </div>
-        </div>
-      }
-
-      <div class="form-divider"></div>
-
-      <!-- Date & Notes -->
-      <div class="two-up-row">
-        <div class="form-group">
-          <label class="form-label">Expense Date</label>
-          <ion-input type="date" [(ngModel)]="expenseDate" class="custom-input"></ion-input>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Notes (Optional)</label>
-          <ion-input [(ngModel)]="notes" placeholder="Receipt notes, bill info..." class="custom-input"></ion-input>
-        </div>
       </div>
 
-      <!-- Action Footer -->
-      <div class="form-actions-footer">
-        <ion-button fill="clear" color="medium" (click)="cancel()">Cancel</ion-button>
-        <ion-button fill="solid" color="primary" class="save-main-btn" (click)="save()">
-          <ion-icon name="checkmark-outline" slot="start"></ion-icon>
-          {{ expenseId ? 'Update Expense' : 'Save Expense' }}
+      <div class="form-actions">
+        <ion-button fill="clear" class="cancel-btn" (click)="cancel()" [disabled]="saving">Cancel</ion-button>
+        <ion-button fill="solid" class="save-btn" (click)="save()" [disabled]="saving || loading">
+          @if (saving) {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+          } @else {
+            <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+          }
+          {{ saving ? 'Saving…' : (expenseId ? 'Update expense' : 'Save expense') }}
         </ion-button>
       </div>
 
-    </div>
+    }
 
   </div>
 </ion-content>

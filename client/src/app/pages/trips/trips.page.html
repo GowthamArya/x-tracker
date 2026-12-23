@@ -38,7 +38,7 @@
         <ion-searchbar
           [(ngModel)]="searchQuery"
           (ionInput)="applyFilter()"
-          (ionClear)="searchQuery = ''; applyFilter()"
+          (ionClear)="clearSearch()"
           placeholder="Search trips by name or location..."
           class="custom-searchbar">
         </ion-searchbar>
@@ -69,62 +69,70 @@
       </div>
     </section>
 
-    <!-- Loading Skeletons (initial load only) -->
+    <!-- Loading skeletons -->
     @if (loading && trips.length === 0) {
-      <div class="trips-grid" aria-busy="true">
+      <div class="trips-grid" aria-busy="true" aria-label="Loading trips">
         @for (_ of [1, 2, 3]; track $index) {
           <div class="trip-card skeleton-card">
             <div class="trip-card-header">
-              <ion-skeleton-text [animated]="true" class="skel-avatar"></ion-skeleton-text>
+              <ion-skeleton-text [animated]="true" class="skel skel-avatar"></ion-skeleton-text>
               <div class="skel-lines">
-                <ion-skeleton-text [animated]="true" style="width: 65%; height: 18px;"></ion-skeleton-text>
-                <ion-skeleton-text [animated]="true" style="width: 90%; height: 14px; margin-top: 8px;"></ion-skeleton-text>
+                <ion-skeleton-text [animated]="true" class="skel skel-title"></ion-skeleton-text>
+                <ion-skeleton-text [animated]="true" class="skel skel-sub"></ion-skeleton-text>
               </div>
             </div>
-            <ion-skeleton-text [animated]="true" style="width: 100%; height: 54px; border-radius: 12px;"></ion-skeleton-text>
+            <ion-skeleton-text [animated]="true" class="skel skel-block"></ion-skeleton-text>
+            <ion-skeleton-text [animated]="true" class="skel skel-footer"></ion-skeleton-text>
           </div>
         }
       </div>
+    } @else if (loadError) {
+      <!-- Load error -->
+      <div class="load-error" role="alert">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <p>{{ loadError }}</p>
+        <ion-button fill="outline" size="small" (click)="loadTrips()">Try again</ion-button>
+      </div>
     } @else if (filteredTrips.length === 0) {
-      <!-- Empty State -->
+      <!-- Empty state -->
       <div class="empty-state-card">
         <div class="empty-icon-wrapper">
-          <ion-icon name="airplane-outline"></ion-icon>
+          <ion-icon [name]="hasFilters ? 'search-outline' : 'airplane-outline'"></ion-icon>
         </div>
-        @if (searchQuery) {
+        @if (hasFilters) {
           <h3>No matching trips</h3>
           <p>No trips match "{{ searchQuery }}". Try clearing your search.</p>
-          <ion-button fill="clear" (click)="searchQuery = ''; applyFilter()">Clear Search</ion-button>
+          <ion-button fill="clear" (click)="clearSearch()">Clear search</ion-button>
         } @else if (statusFilter === 'completed') {
           <h3>No completed trips yet</h3>
           <p>When a trip ends, mark it as completed so you can keep its history without deleting it.</p>
-          <ion-button fill="clear" (click)="setStatusFilter('active')">View Active Trips</ion-button>
+          <ion-button fill="clear" (click)="setStatusFilter('active')">View active trips</ion-button>
         } @else if (statusFilter === 'active' && completedTripsCount > 0) {
           <h3>All trips are completed</h3>
           <p>You have {{ completedTripsCount }} completed {{ completedTripsCount === 1 ? 'trip' : 'trips' }} archived for viewing anytime.</p>
-          <ion-button fill="outline" shape="round" (click)="setStatusFilter('completed')">View Completed Trips</ion-button>
+          <ion-button fill="outline" shape="round" (click)="setStatusFilter('completed')">View completed trips</ion-button>
         } @else {
           <h3>No trips created yet</h3>
-          <p>Start your first travel group, invite friends, and split expenses seamlessly!</p>
+          <p>Start your first travel group, invite friends, and split expenses easily.</p>
           <ion-button fill="solid" shape="round" (click)="createTrip()">
             <ion-icon name="add-outline" slot="start"></ion-icon>
-            Create Your First Trip
+            Create your first trip
           </ion-button>
         }
       </div>
     } @else {
-      <!-- Trip Cards Grid -->
+      <!-- Trip cards grid -->
       <div class="trips-grid">
         @for (trip of filteredTrips; track trip.id; let idx = $index) {
           <article
             class="trip-card"
+            [class.is-pending]="deletingId === trip.id || updatingStatusId === trip.id"
             tabindex="0"
             role="button"
             [attr.aria-label]="'Open trip ' + trip.name"
             (click)="openTrip(trip)"
             (keydown.enter)="openTrip(trip)">
 
-            <!-- Card Top Header -->
             <div class="trip-card-header">
               <div class="trip-avatar" [style.background]="getAvatarColor(idx)" aria-hidden="true">
                 {{ (trip.name || 'T')[0] | uppercase }}
@@ -132,7 +140,7 @@
               <div class="trip-title-area">
                 <div class="title-row">
                   <h3 [title]="trip.name">{{ trip.name }}</h3>
-                  <ion-badge [color]="trip.isActive === false ? 'medium' : 'primary'" class="splitwise-badge">
+                  <ion-badge [class.completed]="trip.isActive === false" class="status-badge">
                     {{ trip.isActive === false ? 'Completed' : 'Active' }}
                   </ion-badge>
                 </div>
@@ -142,45 +150,40 @@
               </div>
             </div>
 
-            <!-- Card Meta Info Chips -->
             <div class="trip-meta-chips">
-              <ion-chip outline color="tertiary" class="meta-chip">
+              <ion-chip outline class="meta-chip">
                 <ion-icon name="people-outline"></ion-icon>
                 <span>{{ trip.memberCount }} {{ trip.memberCount === 1 ? 'member' : 'members' }}</span>
               </ion-chip>
 
-              <ion-chip outline color="secondary" class="meta-chip">
+              <ion-chip outline class="meta-chip">
                 <ion-icon name="receipt-outline"></ion-icon>
                 <span>{{ trip.expenseCount }} {{ trip.expenseCount === 1 ? 'expense' : 'expenses' }}</span>
               </ion-chip>
 
               @if (trip.startDate) {
-                <ion-chip outline color="medium" class="meta-chip">
+                <ion-chip outline class="meta-chip">
                   <ion-icon name="calendar-outline"></ion-icon>
                   <span>{{ trip.startDate | date:'mediumDate' }}</span>
                 </ion-chip>
               }
             </div>
 
-            <div class="card-divider"></div>
-
-            <!-- Card Spending Summary -->
             <div class="spending-block">
               <div class="spending-column">
-                <span class="spending-label">Group Spending</span>
+                <span class="spending-label">Group spending</span>
                 <span class="spending-amount">₹{{ trip.totalPaid || 0 | number:'1.0-2' }}</span>
               </div>
 
               <div class="spending-column right">
-                <span class="spending-label">Your Share</span>
+                <span class="spending-label">Your share</span>
                 <span class="spending-amount share">₹{{ trip.yourShare || 0 | number:'1.0-2' }}</span>
               </div>
             </div>
 
-            <!-- Card Footer Action -->
             <div class="trip-card-footer">
               <span class="action-link">
-                <span>Open Trip &amp; Balances</span>
+                <span>Open trip &amp; balances</span>
                 <ion-icon name="arrow-forward-outline"></ion-icon>
               </span>
 
@@ -191,6 +194,7 @@
                     [color]="trip.isActive === false ? 'primary' : 'success'"
                     size="small"
                     class="icon-action-btn"
+                    [disabled]="updatingStatusId === trip.id"
                     [attr.aria-label]="trip.isActive === false ? 'Reactivate trip' : 'Mark trip completed'"
                     [title]="trip.isActive === false ? 'Move back to Active' : 'Mark as Completed'"
                     (click)="toggleTripStatus(trip)">
@@ -213,6 +217,7 @@
                   class="icon-action-btn"
                   aria-label="Delete trip"
                   title="Delete trip"
+                  [disabled]="deletingId === trip.id"
                   (click)="deleteTrip(trip)">
                   <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
                 </ion-button>
@@ -226,7 +231,6 @@
 
   </div>
 
-  <!-- Mobile quick-create FAB for thumb reach -->
   <ion-fab slot="fixed" vertical="bottom" horizontal="end" class="mobile-fab">
     <ion-fab-button (click)="createTrip()" aria-label="Create a new trip">
       <ion-icon name="add-outline"></ion-icon>

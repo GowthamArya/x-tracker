@@ -1,12 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { distinctUntilChanged, map, switchMap, of, catchError } from 'rxjs';
-
-
+import { distinctUntilChanged, map } from 'rxjs';
 
 import {
   IonBackButton,
@@ -24,27 +21,29 @@ import {
   IonSegment,
   IonSegmentButton,
   IonIcon,
+  IonSpinner,
+  IonSkeletonText,
 } from '@ionic/angular/standalone';
 
-import {
-  TransactionType,
-} from '../../models/transaction.model';
-
+import { TransactionType } from '../../models/transaction.model';
 import { TransactionRequest } from '../../models/transaction-request.model';
-
 import { Account } from '../../models/account.model';
-
-import {
-  CategoriesService,
-} from '../../services/categories.service';
-
+import { Category } from '../../models/category.model';
+import { CategoriesService } from '../../services/categories.service';
 import { AccountsService } from '../../services/accounts.service';
-
 import { TransactionsService } from '../../services/transactions.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
-import { Category } from '../../models/category.model';
 import { addIcons } from 'ionicons';
-import { calendarOutline, cashOutline, createOutline, documentTextOutline, pricetagOutline, swapHorizontalOutline, walletOutline } from 'ionicons/icons';
+import {
+  alertCircleOutline,
+  calendarOutline,
+  cashOutline,
+  createOutline,
+  documentTextOutline,
+  pricetagOutline,
+  swapHorizontalOutline,
+  walletOutline
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-add-transaction',
@@ -68,6 +67,8 @@ import { calendarOutline, cashOutline, createOutline, documentTextOutline, price
     IonSegment,
     IonSegmentButton,
     IonIcon,
+    IonSpinner,
+    IonSkeletonText,
     PageRefresherComponent,
   ],
 })
@@ -88,6 +89,16 @@ export class AddTransactionPage implements OnInit {
 
   submitted = false;
 
+  saving = false;
+
+  loadingTransaction = false;
+
+  saveError = '';
+
+  categoryError = '';
+
+  accountError = '';
+
   isEditMode = false;
 
   editingTransactionId: number | null = null;
@@ -95,12 +106,18 @@ export class AddTransactionPage implements OnInit {
   accounts: Account[] = [];
 
   categories: Category[] = [];
+
   showCategoryInput = false;
+
   newCategoryName = '';
 
   showAccountInput = false;
+
   newAccountName = '';
+
   newAccountOpeningBalance = 0;
+
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly transactionsService: TransactionsService,
@@ -109,21 +126,28 @@ export class AddTransactionPage implements OnInit {
     private readonly router: Router,
     private readonly route: ActivatedRoute
   ) {
-    addIcons({ calendarOutline, cashOutline, createOutline, documentTextOutline, pricetagOutline, swapHorizontalOutline, walletOutline });
+    addIcons({
+      alertCircleOutline,
+      calendarOutline,
+      cashOutline,
+      createOutline,
+      documentTextOutline,
+      pricetagOutline,
+      swapHorizontalOutline,
+      walletOutline
+    });
   }
 
-  private readonly destroyRef = inject(DestroyRef);
   ngOnInit(): void {
     this.loadAccounts();
-    this.loadCategories();
-    this.loadEditTransaction();
+
     this.route.queryParams
-    .pipe(
-      map(p => p['edit'] ?? null),
-      distinctUntilChanged(),
-      takeUntilDestroyed(this.destroyRef)
-    )
-    .subscribe(editId => this.handleEditParam(editId));
+      .pipe(
+        map(params => params['edit'] ?? null),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(editId => this.handleEditParam(editId));
   }
 
   onTransactionTypeChange(): void {
@@ -133,6 +157,7 @@ export class AddTransactionPage implements OnInit {
 
   toggleCategoryInput(): void {
     this.showCategoryInput = !this.showCategoryInput;
+    this.categoryError = '';
   }
 
   saveNewCategory(): void {
@@ -141,6 +166,8 @@ export class AddTransactionPage implements OnInit {
     if (!name) {
       return;
     }
+
+    this.categoryError = '';
 
     this.categoriesService
       .createCategory({
@@ -156,6 +183,7 @@ export class AddTransactionPage implements OnInit {
         },
         error: (error) => {
           console.error('Failed to create category', error);
+          this.categoryError = 'Could not create the category. Try again.';
         },
       });
   }
@@ -196,6 +224,7 @@ export class AddTransactionPage implements OnInit {
 
   toggleAccountInput(): void {
     this.showAccountInput = !this.showAccountInput;
+    this.accountError = '';
   }
 
   saveNewAccount(): void {
@@ -204,6 +233,8 @@ export class AddTransactionPage implements OnInit {
     if (!name) {
       return;
     }
+
+    this.accountError = '';
 
     const account: Account = {
       id: 0,
@@ -221,7 +252,6 @@ export class AddTransactionPage implements OnInit {
             ...this.accounts,
           ];
 
-          // Automatically select the newly created account
           this.accountId = createdAccount.id;
 
           this.newAccountName = '';
@@ -234,67 +264,52 @@ export class AddTransactionPage implements OnInit {
             'Failed to create account',
             error
           );
+          this.accountError = 'Could not create the account. Try again.';
         },
       });
   }
 
-  private loadEditTransaction(): void {
-    const editId =
-      this.route.snapshot.queryParamMap.get(
-        'edit'
-      );
+  private handleEditParam(editId: string | null): void {
+    this.clearForm();
 
-    if (!editId) {
+    const id = editId ? Number(editId) : null;
+
+    if (id === null || Number.isNaN(id)) {
+      this.loadCategories();
       return;
     }
 
-    const transactionId = Number(editId);
+    this.loadingTransaction = true;
 
-    if (Number.isNaN(transactionId)) {
-      return;
-    }
+    this.transactionsService.getTransactionById(id).subscribe({
+      next: (transaction) => {
+        this.loadingTransaction = false;
+        this.isEditMode = true;
+        this.editingTransactionId = transaction.id;
+        this.transactionType = transaction.type;
+        this.amount = transaction.amount;
+        this.title = transaction.title;
+        this.categoryId = transaction.categoryId;
+        this.accountId = transaction.accountId;
+        this.date = this.formatDateTimeLocal(transaction.transactionDate);
+        this.notes = transaction.notes ?? '';
 
-    this.transactionsService
-      .getTransactionById(transactionId)
-      .subscribe({
-        next: (transaction) => {
-          this.isEditMode = true;
-
-          this.editingTransactionId =
-            transaction.id;
-
-          this.transactionType = transaction.type;
-          this.loadCategories();
-
-          this.amount = transaction.amount;
-          this.title = transaction.title;
-          this.categoryId = transaction.categoryId;
-
-          this.accountId =
-            transaction.accountId;
-
-          this.date = this.formatDateTimeLocal(transaction.transactionDate);
-          this.notes =
-            transaction.notes ?? '';
-        },
-
-        error: (error) => {
-          console.error(
-            'Failed to load transaction',
-            error
-          );
-
-          this.router.navigate([
-            '/tabs/transactions',
-          ]);
-        },
-      });
+        this.loadCategoriesPreservingSelection();
+      },
+      error: (error) => {
+        console.error('Failed to load transaction', error);
+        this.loadingTransaction = false;
+        this.clearForm();
+        void this.router.navigate(['/tabs/transactions']);
+      }
+    });
   }
 
   saveTransaction(): void {
     this.submitted = true;
+    this.saveError = '';
 
-    if (!this.isFormValid()) {
+    if (!this.isFormValid() || this.saving) {
       return;
     }
 
@@ -317,22 +332,27 @@ export class AddTransactionPage implements OnInit {
       notes: this.notes.trim() || undefined,
     };
 
+    this.saving = true;
+
     this.transactionsService
       .addTransaction(request)
       .subscribe({
         next: () => {
+          this.saving = false;
           this.clearForm();
 
-          this.router.navigate([
+          void this.router.navigate([
             '/tabs/transactions',
           ]);
         },
 
         error: (error) => {
+          this.saving = false;
           console.error(
             'Failed to add transaction',
             error
           );
+          this.saveError = 'Could not save the transaction. Check the fields and try again.';
         },
       });
   }
@@ -354,6 +374,8 @@ export class AddTransactionPage implements OnInit {
       notes: this.notes.trim() || undefined,
     };
 
+    this.saving = true;
+
     this.transactionsService
       .updateTransaction(
         this.editingTransactionId,
@@ -361,18 +383,21 @@ export class AddTransactionPage implements OnInit {
       )
       .subscribe({
         next: () => {
+          this.saving = false;
           this.clearForm();
 
-          this.router.navigate([
+          void this.router.navigate([
             '/tabs/transactions',
           ]);
         },
 
         error: (error) => {
+          this.saving = false;
           console.error(
             'Failed to update transaction',
             error
           );
+          this.saveError = 'Could not update the transaction. Check the fields and try again.';
         },
       });
   }
@@ -405,6 +430,8 @@ export class AddTransactionPage implements OnInit {
 
     this.submitted = false;
 
+    this.saveError = '';
+
     this.isEditMode = false;
 
     this.editingTransactionId = null;
@@ -414,40 +441,6 @@ export class AddTransactionPage implements OnInit {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  }
-  private handleEditParam(editId: string | null): void {
-    this.clearForm();
-
-    const id = editId ? Number(editId) : null;
-
-    if (id === null || Number.isNaN(id)) {
-      this.loadCategories();
-      return;
-    }
-
-    // 2. fetch transaction, THEN set type + categories + categoryId in order
-    this.transactionsService.getTransactionById(id).subscribe({
-      next: (t) => {
-        this.isEditMode = true;
-        this.editingTransactionId = t.id;
-        this.transactionType = t.type;
-
-        // set fields first…
-        this.amount = t.amount;
-        this.title = t.title;
-        this.categoryId = t.categoryId;
-        this.accountId = t.accountId;
-        this.date = this.formatDateTimeLocal(t.transactionDate);
-        this.notes = t.notes ?? '';
-
-        // …then load categories WITHOUT clearing categoryId
-        this.loadCategoriesPreservingSelection();
-      },
-      error: () => {
-        this.clearForm();
-        this.router.navigate(['/tabs/transactions']);
-      }
-    });
   }
 
   private formatDateTimeLocal(value: string): string {
@@ -470,8 +463,9 @@ export class AddTransactionPage implements OnInit {
   }
 
   formatTitle(): void {
-    this.title = this.title.replace(/\b\w/g, (char: string) =>
-      char.toUpperCase()
-    );
+    this.title = this.title
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\b\w/g, (char: string) => char.toUpperCase());
   }
 }

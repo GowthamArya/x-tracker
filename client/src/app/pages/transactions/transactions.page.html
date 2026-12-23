@@ -11,7 +11,7 @@
     </ion-title>
 
     <ion-buttons slot="end">
-      <ion-button class="header-action" routerLink="/tabs/add-transaction">
+      <ion-button class="header-action" routerLink="/tabs/add-transaction" aria-label="Add transaction">
         <ion-icon name="add-outline" title="Add"></ion-icon>
       </ion-button>
       <ion-button class="header-action" fill="outline" (click)="openFilters()">
@@ -29,7 +29,6 @@
 
   <div class="transaction-page">
 
-
     <!-- Search -->
     <ion-searchbar
       [(ngModel)]="searchQuery"
@@ -39,156 +38,197 @@
     </ion-searchbar>
 
 
-    <!-- Result count -->
-    <div class="list-toolbar">
+    @if (loading) {
 
-      <span class="result-count">
-        {{ filteredTransactions.length }} transactions
-      </span>
+      <div class="summary-strip" aria-hidden="true">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="summary-tile">
+            <ion-skeleton-text class="skel skel-label" animated></ion-skeleton-text>
+            <ion-skeleton-text class="skel skel-value" animated></ion-skeleton-text>
+          </div>
+        }
+      </div>
 
-    </div>
-
-
-    <!-- Transaction type -->
-    <ion-segment
-      [scrollable]="true"
-      [value]="activeFilter"
-      (ionChange)="onSegmentChange($event)">
-
-      <ion-segment-button value="all">
-        <ion-label>
-          All
-        </ion-label>
-      </ion-segment-button>
-
-      <ion-segment-button value="income">
-        <ion-label>
-          Income
-        </ion-label>
-      </ion-segment-button>
-
-      <ion-segment-button value="expense">
-        <ion-label>
-          Expenses
-        </ion-label>
-      </ion-segment-button>
-
-    </ion-segment>
-
-
-    <!-- Transaction list -->
-    <div class="transaction-list">
-
-      @for (
-        transaction of filteredTransactions;
-        track transaction.id
-      ) {
-
-        <div class="transaction-card" role="button" tabindex="0" (click)="viewTransaction(transaction)" (keydown.enter)="viewTransaction(transaction)">
-
-
-          <!-- Left side -->
-          <div class="transaction-left">
-
-            <div class="transaction-icon">
-              {{ transaction.type === 'income' ? '↑' : '↓' }}
+      <div class="transaction-list" aria-label="Loading transactions">
+        @for (item of [1, 2, 3, 4, 5]; track item) {
+          <div class="transaction-row transaction-skeleton">
+            <span class="skel skel-mark"></span>
+            <div class="transaction-info">
+              <ion-skeleton-text class="skel skel-title" animated></ion-skeleton-text>
+              <ion-skeleton-text class="skel skel-sub" animated></ion-skeleton-text>
             </div>
+            <ion-skeleton-text class="skel skel-amount" animated></ion-skeleton-text>
+          </div>
+        }
+      </div>
+
+    } @else if (loadError) {
+
+      <div class="load-error" role="alert">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <p>{{ loadError }}</p>
+        <ion-button fill="outline" size="small" (click)="loadTransactions()">
+          Try again
+        </ion-button>
+      </div>
+
+    } @else {
+
+      <!-- Summary for the current result -->
+      <div class="summary-strip">
+        <div class="summary-tile">
+          <span>Transactions</span>
+          <strong>{{ filteredTransactions.length }}</strong>
+        </div>
+        <div class="summary-tile income">
+          <span>Income</span>
+          <strong>+₹{{ displayedIncome | number:'1.0-2' }}</strong>
+        </div>
+        <div class="summary-tile expense">
+          <span>Expenses</span>
+          <strong>-₹{{ displayedExpense | number:'1.0-2' }}</strong>
+        </div>
+      </div>
 
 
-            <div class="transaction-details">
+      <!-- Transaction type -->
+      <ion-segment
+        class="type-segment"
+        [scrollable]="false"
+        [value]="activeFilter"
+        (ionChange)="onSegmentChange($event)">
 
-              <strong class="transaction-title" (click)="viewTransaction(transaction)">
-                {{ transaction.title }}
-              </strong>
+        <ion-segment-button value="all">
+          <ion-label>All</ion-label>
+        </ion-segment-button>
+
+        <ion-segment-button value="income">
+          <ion-label>Income</ion-label>
+        </ion-segment-button>
+
+        <ion-segment-button value="expense">
+          <ion-label>Expenses</ion-label>
+        </ion-segment-button>
+
+      </ion-segment>
 
 
-              <span>
-                {{ transaction.categoryName }}
-                ·
-                {{ transaction.accountName }}
+      <!-- Result count -->
+      <div class="list-toolbar">
+        <span class="result-count">
+          Showing {{ filteredTransactions.length }} of {{ transactions.length }}
+        </span>
+
+        @if (hasActiveFilters) {
+          <button type="button" class="clear-filters" (click)="clearFilters()">
+            Clear filters
+          </button>
+        }
+      </div>
+
+
+      <!-- Transaction list -->
+      <div class="transaction-list">
+
+        @for (group of groupedTransactions; track group.key) {
+
+          <section class="transaction-group">
+
+            <div class="group-header">
+              <span class="group-label">{{ group.label }}</span>
+              <span class="group-net" [class.income]="group.net >= 0">
+                Net {{ group.net >= 0 ? '+' : '-' }}₹{{ abs(group.net) | number:'1.0-2' }}
               </span>
+            </div>
 
+            @for (transaction of group.items; track transaction.id) {
 
-              @if (transaction.isJointAccount) {
+              <div class="transaction-row" [class.is-deleting]="deletingId === transaction.id">
 
-                <span class="added-by">
+                <a
+                  class="transaction-main"
+                  [routerLink]="['/tabs/transactions', transaction.id]"
+                  [attr.aria-label]="'Open ' + transaction.title">
 
-                  <ion-button
-                    fill="outline"
-                    size="small"
-                    shape="round">
+                  <span class="transaction-mark" [class.income]="transaction.type === 'income'">
+                    <ion-icon [name]="transaction.type === 'income' ? 'arrow-up-outline' : 'arrow-down-outline'"></ion-icon>
+                  </span>
 
-                    {{ (transaction.addedByName || 'U').charAt(0) | uppercase }}
+                  <span class="transaction-info">
+                    <strong class="transaction-title">{{ transaction.title }}</strong>
+                    <span class="transaction-meta">
+                      {{ transaction.categoryName }} · {{ transaction.accountName }}
+                    </span>
+                    <span class="transaction-date">
+                      {{ formatDate(transaction.transactionDate) }}
+                      @if (transaction.isJointAccount) {
+                        · Added by {{ transaction.addedByName || 'another member' }}
+                      }
+                    </span>
+                  </span>
 
+                  <span class="transaction-amount" [class.income]="transaction.type === 'income'">
+                    {{ transaction.type === 'income' ? '+' : '-' }}₹{{ transaction.amount | number:'1.0-2' }}
+                  </span>
+
+                  <ion-icon class="transaction-chevron" name="chevron-forward-outline"></ion-icon>
+
+                </a>
+
+                <div class="transaction-actions">
+                  <ion-button fill="clear" size="small" aria-label="Edit transaction"
+                    (click)="editTransaction(transaction)">
+                    <ion-icon name="pencil-outline" slot="icon-only"></ion-icon>
                   </ion-button>
+                  <ion-button
+                    fill="clear"
+                    size="small"
+                    color="danger"
+                    aria-label="Delete transaction"
+                    [disabled]="deletingId === transaction.id"
+                    (click)="deleteTransaction(transaction)">
+                    <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+                  </ion-button>
+                </div>
 
-                  Added by
-                  {{ transaction.addedByName || 'another member' }}
+              </div>
 
-                </span>
+            }
 
+          </section>
+
+        }
+
+
+        <!-- Empty state -->
+        @if (filteredTransactions.length === 0) {
+
+          <div class="empty-state">
+            <ion-icon name="receipt-outline"></ion-icon>
+            <strong>No transactions found</strong>
+            <p>
+              @if (hasActiveFilters) {
+                Try a different search or clear the filters.
+              } @else {
+                Add your first transaction to see it here.
               }
-
-
-              <small>
-                {{ transaction.transactionDate }}
-              </small>
-
-            </div>
-
+            </p>
+            @if (hasActiveFilters) {
+              <ion-button fill="outline" size="small" (click)="clearFilters()">
+                Clear filters
+              </ion-button>
+            } @else {
+              <ion-button size="small" routerLink="/tabs/add-transaction">
+                Add transaction
+              </ion-button>
+            }
           </div>
 
+        }
 
-          <!-- Right side -->
-          <div class="transaction-right">
+      </div>
 
-
-            <!-- Amount -->
-            <div
-              class="transaction-amount"
-              [class.income]="transaction.type === 'income'">
-
-              {{ transaction.type === 'income' ? '+' : '-' }}
-              ₹{{ transaction.amount | number:'1.0-0' }}
-
-            </div>
-
-
-            <!-- Actions -->
-            <div class="transaction-actions">
-
-              <ion-button fill="clear" size="small" aria-label="Edit transaction"
-                (click)="$event.stopPropagation(); editTransaction(transaction)">
-                <ion-icon name="pencil-outline" slot="icon-only"></ion-icon>
-              </ion-button>
-              <ion-button
-                fill="clear"
-                size="small"
-                color="danger"
-                aria-label="Delete transaction"
-                (click)="$event.stopPropagation(); deleteTransaction(transaction)">
-                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-              </ion-button>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      }
-
-
-      <!-- Empty state -->
-      @if (filteredTransactions.length === 0) {
-
-        <div class="empty-state">
-          No transactions found.
-        </div>
-
-      }
-
-    </div>
+    }
 
 
     <!-- Filter modal -->
@@ -209,7 +249,6 @@
               Filter transactions
             </ion-title>
 
-
             <ion-buttons slot="end">
 
               <ion-button
@@ -224,7 +263,6 @@
                 <span class="header-action-label">
                   Done
                 </span>
-
               </ion-button>
 
             </ion-buttons>
@@ -261,5 +299,13 @@
     [buttons]="deleteAlertButtons"
     (didDismiss)="onDeleteAlertDismiss()">
   </ion-alert>
+
+  <ion-toast
+    [isOpen]="toastOpen"
+    [message]="toastMessage"
+    [duration]="2400"
+    position="bottom"
+    (didDismiss)="toastOpen = false">
+  </ion-toast>
 
 </ion-content>

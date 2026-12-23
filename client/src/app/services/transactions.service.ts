@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable, shareReplay, tap } from 'rxjs';
 
 import { Transaction } from '../models/transaction.model';
 import { TransactionRequest } from '../models/transaction-request.model';
 import { environment } from '../../environments/environment';
+import { SKIP_LOADING } from '../interceptors/api-interceptor';
 
 @Injectable({
   providedIn: 'root',
@@ -18,9 +19,12 @@ export class TransactionsService {
     private readonly http: HttpClient
   ) {}
 
-  getTransactions(): Observable<Transaction[]> {
+  getTransactions(options?: { skipLoader?: boolean }): Observable<Transaction[]> {
     if (!this.transactionsCache$) {
-      this.transactionsCache$ = this.http.get<Transaction[]>(this.apiUrl).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+      const requestOptions = options?.skipLoader
+        ? { context: new HttpContext().set(SKIP_LOADING, true) }
+        : {};
+      this.transactionsCache$ = this.http.get<Transaction[]>(this.apiUrl, requestOptions).pipe(shareReplay({ bufferSize: 1, refCount: true }));
     }
     return this.transactionsCache$;
   }

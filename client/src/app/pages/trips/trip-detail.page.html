@@ -1,45 +1,17 @@
-<ion-header class="ion-no-border navbar-header">
-  <ion-toolbar color="primary" class="gradient-toolbar">
+<ion-header class="app-header navbar-header ion-no-border">
+  <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/trips" text="Trips"></ion-back-button>
+      <ion-back-button defaultHref="/tabs/trips" text=""></ion-back-button>
     </ion-buttons>
 
-    <ion-title>{{ trip?.name || 'Trip Details' }}</ion-title>
+    <ion-title>{{ trip?.name || 'Trip details' }}</ion-title>
 
     <ion-buttons slot="end">
-      <ion-button fill="clear" (click)="shareTrip()">
+      <ion-button fill="clear" (click)="openInvites()" aria-label="Share trip invite" title="Share trip invite">
         <ion-icon name="share-outline" slot="icon-only"></ion-icon>
-      </ion-button>
-
-      <ion-button fill="solid" color="light" class="add-btn" (click)="addExpense()">
-        <ion-icon name="add-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
-
-  <div class="segment-container">
-    <ion-segment [(ngModel)]="activeSegment" mode="md" class="custom-segment">
-      <ion-segment-button value="expenses">
-        <ion-icon name="receipt-outline"></ion-icon>
-        <ion-label>Expenses</ion-label>
-      </ion-segment-button>
-
-      <ion-segment-button value="balances">
-        <ion-icon name="swap-horizontal-outline"></ion-icon>
-        <ion-label>Splitwise & Debts</ion-label>
-      </ion-segment-button>
-
-      <ion-segment-button value="members">
-        <ion-icon name="people-outline"></ion-icon>
-        <ion-label>Members ({{ members.length }})</ion-label>
-      </ion-segment-button>
-
-      <ion-segment-button value="analytics">
-        <ion-icon name="pie-chart-outline"></ion-icon>
-        <ion-label>Stats</ion-label>
-      </ion-segment-button>
-    </ion-segment>
-  </div>
 </ion-header>
 
 <ion-content [fullscreen]="true" class="detail-content">
@@ -50,828 +22,652 @@
 
   <div class="page-container">
 
-    <!-- TRIP STATUS BANNER -->
-    @if (trip) {
-    <div class="trip-status-banner" [class.completed]="trip.isActive === false">
-      <div>
-        <span>{{ trip.isActive === false ? 'Completed trip' : 'Active trip' }}</span>
-        @if (trip.isActive === false) { <small>This trip is archived and no new expenses should be added.</small> }
-        @else if (debts.length === 0) { <small>All balances are settled.</small> }
-        @else { <small>{{ debts.length }} outstanding {{ debts.length === 1 ? 'balance' : 'balances' }}.</small> }
-      </div>
-      @if (isOrganizer && trip.isActive !== false) {
-      <ion-button size="small" fill="solid" color="success" shape="round" (click)="markTripCompleted()">
-        <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
-        Complete
-      </ion-button>
-      } @else if (isOrganizer && trip.isActive === false) {
-      <ion-button size="small" fill="outline" shape="round" (click)="reactivateTrip()">Reactivate</ion-button>
-      }
-    </div>
-    }
-
-    <!-- EXPENSES -->
-    @if (activeSegment === 'expenses') {
-    <div class="expenses-tab">
-
-      <div class="filter-row">
-        <ion-searchbar [(ngModel)]="searchExpenseQuery" (ionInput)="applyExpenseFilters()"
-          placeholder="Search expenses by item or payer..." class="custom-search">
-        </ion-searchbar>
-      </div>
-
-      @if (filteredExpenses.length === 0) {
-      <div class="empty-tab-card">
-        <div class="empty-icon">
-          <ion-icon name="receipt-outline"></ion-icon>
+    @if (loading) {
+      <section class="hero-card skeleton-card" aria-busy="true" aria-label="Loading trip">
+        <ion-skeleton-text [animated]="true" class="skel skel-title"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-sub"></ion-skeleton-text>
+        <div class="skel-row">
+          <ion-skeleton-text [animated]="true" class="skel skel-tile"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" class="skel skel-tile"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" class="skel skel-tile"></ion-skeleton-text>
         </div>
-
-        <h3>No expenses found</h3>
-
-        <p>
-          Add group expenses to start splitting costs among trip members.
-        </p>
-
-        <ion-button fill="solid" color="primary" (click)="addExpense()">
-          <ion-icon name="add-outline" slot="start"></ion-icon>
-          Add First Expense
-        </ion-button>
-      </div>
-      }
-
-      @if (filteredExpenses.length > 0) {
-      <div class="expense-list">
-        @for (exp of filteredExpenses; track exp.id) {
-        <div class="expense-card" [class.is-settlement]="exp.isSettlement">
-
-          <div class="exp-icon-wrapper" [class.settlement]="exp.isSettlement">
-
-            <ion-icon [name]="getCategoryIcon(exp.categoryId, exp.description)"
-              [color]="exp.isSettlement ? 'success' : 'primary'">
-            </ion-icon>
-          </div>
-
-          <div class="exp-main-info">
-
-            <div class="exp-title-row">
-              <h4 class="exp-desc">
-                {{ exp.description }}
-              </h4>
-
-              <span class="exp-amount" [class.settlement]="exp.isSettlement">
-                ₹{{ exp.amount | number:'1.0-2' }}
-              </span>
+      </section>
+      <section class="skeleton-card expense-skeleton" aria-hidden="true">
+        @for (_ of [1, 2, 3]; track $index) {
+          <div class="expense-card">
+            <ion-skeleton-text [animated]="true" class="skel skel-icon"></ion-skeleton-text>
+            <div class="skel-lines">
+              <ion-skeleton-text [animated]="true" class="skel skel-line"></ion-skeleton-text>
+              <ion-skeleton-text [animated]="true" class="skel skel-line short"></ion-skeleton-text>
             </div>
-
-            <div class="exp-sub-row">
-              <span class="exp-payer">
-                Paid by
-                <strong>
-                  {{ exp.paidByMemberName || getMemberName(exp.paidByTripMemberId) }}
-                </strong>
-              </span>
-
-              <span class="dot">•</span>
-
-              <span class="exp-date">
-                {{ exp.expenseDate | date:'mediumDate' }}
-              </span>
-            </div>
-
-            @if (exp.participants && exp.participants.length > 0) {
-            <div class="exp-participants">
-
-              <ion-chip outline color="medium" class="part-chip">
-
-                <ion-icon name="people-outline"></ion-icon>
-
-                <span>
-                  Split among {{ exp.participants.length }} members
-                </span>
-              </ion-chip>
-
-              @if (exp.isSettlement) {
-              <ion-chip color="success" class="part-chip">
-
-                <ion-icon name="swap-horizontal-outline"></ion-icon>
-
-                <span>Settlement</span>
-              </ion-chip>
-              }
-
-            </div>
-            }
-
           </div>
-
-          <div class="exp-actions">
-
-            <ion-button fill="clear" size="small" (click)="editExpense(exp.id)">
-
-              <ion-icon name="pencil-outline" slot="icon-only">
-              </ion-icon>
-
-            </ion-button>
-
-            <ion-button fill="clear" color="danger" size="small" (click)="deleteExpense(exp)">
-
-              <ion-icon name="trash-outline" slot="icon-only">
-              </ion-icon>
-
-            </ion-button>
-
-          </div>
-
-        </div>
         }
+      </section>
+    } @else if (loadError) {
+      <div class="load-error" role="alert">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <p>{{ loadError }}</p>
+        <ion-button fill="outline" size="small" (click)="load()">Try again</ion-button>
       </div>
-      }
+    } @else if (trip) {
 
-    </div>
-    }
-
-    <!-- BALANCES -->
-    @if (activeSegment === 'balances') {
-    <div class="balances-tab">
-
-      @if (myBalance) {
-      <div class="my-balance-banner" [class.positive]="myBalance.balance > 0.01"
-        [class.negative]="myBalance.balance < -0.01">
-
-        <div class="banner-left">
-
-          <div class="banner-icon">
-            <ion-icon [name]="myBalance.balance >= 0 ? 'wallet-outline' : 'cash-outline'" [color]="
-                    myBalance.balance > 0.01
-                      ? 'success'
-                      : myBalance.balance < -0.01
-                        ? 'danger'
-                        : 'light'
-                  ">
-            </ion-icon>
+      <!-- TRIP HERO -->
+      <section class="hero-card">
+        <div class="hero-top">
+          <div class="hero-title">
+            <h1>{{ trip.name }}</h1>
+            @if (trip.description) {
+              <p class="hero-desc">{{ trip.description }}</p>
+            }
           </div>
+          <span class="status-badge" [class.completed]="trip.isActive === false">
+            {{ trip.isActive === false ? 'Completed' : 'Active' }}
+          </span>
+        </div>
 
-          <div class="banner-text">
-            <span class="banner-label">
-              Your Personal Balance
+        <div class="hero-meta">
+          <span class="meta-pill">
+            <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+            {{ members.length }} {{ members.length === 1 ? 'member' : 'members' }}
+          </span>
+          <span class="meta-pill">
+            <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
+            {{ realExpenseCount }} {{ realExpenseCount === 1 ? 'expense' : 'expenses' }}
+          </span>
+          @if (trip.startDate) {
+            <span class="meta-pill">
+              <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+              {{ trip.startDate | date:'mediumDate' }}
             </span>
-
-            @if (myBalance.balance > 0.01) {
-            <h2>
-              You are owed
-              <strong>
-                ₹{{ myBalance.balance | number:'1.0-2' }}
-              </strong>
-              overall
-            </h2>
-            }
-            @else if (myBalance.balance < -0.01) { <h2>
-              You owe
-              <strong>
-                ₹{{ -myBalance.balance | number:'1.0-2' }}
-              </strong>
-              overall
-              </h2>
-              }
-              @else {
-              <h2>You are all settled up! 🎉</h2>
-              }
-          </div>
-
+          }
+          @if (debts.length === 0) {
+            <span class="meta-pill settled">
+              <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+              All settled
+            </span>
+          } @else {
+            <span class="meta-pill pending">
+              <ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
+              {{ debts.length }} open {{ debts.length === 1 ? 'balance' : 'balances' }}
+            </span>
+          }
         </div>
 
-        <ion-button fill="solid" color="light" class="settle-top-btn" (click)="openSettleUp()">
+        <div class="hero-stats">
+          <div class="stat">
+            <span>Group spending</span>
+            <strong>₹{{ totalTripExpense | number:'1.0-2' }}</strong>
+          </div>
+          <div class="stat">
+            <span>Your share</span>
+            <strong>₹{{ yourShare | number:'1.0-2' }}</strong>
+          </div>
+          <div class="stat">
+            <span>Your balance</span>
+            @if (myBalance && myBalance.balance > 0.01) {
+              <strong class="positive">+₹{{ myBalance.balance | number:'1.0-2' }}</strong>
+            } @else if (myBalance && myBalance.balance < -0.01) {
+              <strong class="negative">-₹{{ -myBalance.balance | number:'1.0-2' }}</strong>
+            } @else {
+              <strong class="settled-text">Settled</strong>
+            }
+          </div>
+        </div>
 
-          <ion-icon name="swap-horizontal-outline" slot="start">
-          </ion-icon>
+        @if (trip.isActive === false) {
+          <div class="hero-note">
+            <span>This trip is archived. Reactivate it to add new expenses.</span>
+            @if (isOrganizer) {
+              <ion-button size="small" fill="outline" shape="round" (click)="reactivateTrip()" [disabled]="statusUpdating">
+                @if (statusUpdating) { <ion-spinner name="crescent" slot="start"></ion-spinner> }
+                Reactivate
+              </ion-button>
+            }
+          </div>
+        } @else if (isOrganizer) {
+          <div class="hero-actions">
+            <ion-button size="small" fill="outline" shape="round" (click)="markTripCompleted()" [disabled]="statusUpdating">
+              <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
+              Mark completed
+            </ion-button>
+          </div>
+        }
+      </section>
 
-          Settle Up
-        </ion-button>
-
+      <!-- TABS -->
+      <div class="tab-bar" role="tablist" aria-label="Trip sections">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeSegment === 'expenses'"
+          [class.active]="activeSegment === 'expenses'"
+          (click)="activeSegment = 'expenses'">
+          <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
+          <span>Expenses</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeSegment === 'balances'"
+          [class.active]="activeSegment === 'balances'"
+          (click)="activeSegment = 'balances'">
+          <ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
+          <span>Balances</span>
+          @if (debts.length > 0) { <span class="tab-dot">{{ debts.length }}</span> }
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeSegment === 'members'"
+          [class.active]="activeSegment === 'members'"
+          (click)="activeSegment = 'members'">
+          <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+          <span>Members</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeSegment === 'analytics'"
+          [class.active]="activeSegment === 'analytics'"
+          (click)="activeSegment = 'analytics'">
+          <ion-icon name="pie-chart-outline" aria-hidden="true"></ion-icon>
+          <span>Stats</span>
+        </button>
       </div>
+
+      <!-- EXPENSES -->
+      @if (activeSegment === 'expenses') {
+        <div class="tab-panel" role="tabpanel" aria-label="Expenses">
+          <div class="filter-card">
+            <ion-searchbar
+              [(ngModel)]="searchExpenseQuery"
+              (ionInput)="applyExpenseFilters()"
+              (ionClear)="applyExpenseFilters()"
+              placeholder="Search expenses by item, payer or note..."
+              class="custom-search">
+            </ion-searchbar>
+
+            <div class="filter-chips" role="group" aria-label="Filter by category">
+              @for (option of categoryFilterOptions; track option.value) {
+                <button
+                  type="button"
+                  class="filter-chip"
+                  [class.active]="selectedCategoryFilter === option.value"
+                  [attr.aria-pressed]="selectedCategoryFilter === option.value"
+                  (click)="setCategoryFilter(option.value)">
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="list-meta">
+            <span>
+              @if (hasExpenseFilters) {
+                Showing {{ filteredExpenses.length }} of {{ expenses.length }}
+              } @else {
+                {{ expenses.length }} {{ expenses.length === 1 ? 'entry' : 'entries' }}
+              }
+            </span>
+            @if (hasExpenseFilters) {
+              <button type="button" class="text-button" (click)="clearExpenseFilters()">Clear filters</button>
+            }
+          </div>
+
+          @if (filteredExpenses.length === 0) {
+            <div class="empty-card">
+              <div class="empty-icon" [class.search]="hasExpenseFilters">
+                <ion-icon [name]="hasExpenseFilters ? 'search-outline' : 'receipt-outline'" aria-hidden="true"></ion-icon>
+              </div>
+              @if (hasExpenseFilters) {
+                <h3>No matching expenses</h3>
+                <p>Try a different search or clear the filters.</p>
+                <ion-button fill="outline" shape="round" (click)="clearExpenseFilters()">Clear filters</ion-button>
+              } @else {
+                <h3>No expenses yet</h3>
+                <p>Add the first group expense to start splitting costs with your trip members.</p>
+                @if (trip.isActive !== false) {
+                  <ion-button fill="solid" shape="round" (click)="addExpense()">
+                    <ion-icon name="add-outline" slot="start"></ion-icon>
+                    Add expense
+                  </ion-button>
+                }
+              }
+            </div>
+          } @else {
+            <div class="expense-list">
+              @for (exp of filteredExpenses; track exp.id) {
+                <article class="expense-card" [class.is-settlement]="exp.isSettlement" [class.is-pending]="deletingExpenseId === exp.id">
+                  <div class="expense-icon" [class.settlement]="exp.isSettlement" aria-hidden="true">
+                    <ion-icon [name]="getCategoryIcon(exp.categoryId, exp.description)"></ion-icon>
+                  </div>
+
+                  <div class="expense-body">
+                    <div class="expense-title-row">
+                      <h3 class="expense-desc">{{ exp.description }}</h3>
+                      <span class="expense-amount" [class.settlement]="exp.isSettlement">₹{{ exp.amount | number:'1.0-2' }}</span>
+                    </div>
+
+                    <div class="expense-sub-row">
+                      <span>Paid by <strong>{{ exp.paidByMemberName || getMemberName(exp.paidByTripMemberId) }}</strong></span>
+                      <span class="dot">•</span>
+                      <span>{{ exp.expenseDate | date:'mediumDate' }}</span>
+                    </div>
+
+                    @if (exp.notes) {
+                      <p class="expense-notes">{{ exp.notes }}</p>
+                    }
+
+                    @if (exp.participants && exp.participants.length > 0) {
+                      <div class="expense-tags">
+                        <span class="tag">
+                          <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+                          Split with {{ exp.participants.length }}
+                        </span>
+                        @if (exp.isSettlement) {
+                          <span class="tag settlement">
+                            <ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
+                            Settlement
+                          </span>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <div class="expense-actions">
+                    <button type="button" class="icon-btn" (click)="editExpense(exp.id)" [attr.aria-label]="'Edit ' + exp.description" title="Edit expense">
+                      <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
+                    </button>
+                    <button type="button" class="icon-btn danger" (click)="deleteExpense(exp)" [disabled]="deletingExpenseId === exp.id" [attr.aria-label]="'Delete ' + exp.description" title="Delete expense">
+                      <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </div>
       }
 
-      <div class="section-card">
-
-        <div class="section-header">
-
-          <div>
-            <h3>Who Owes Whom (Simplified Debts)</h3>
-
-            <p class="section-sub">
-              Splitwise debt minimization algorithm results
-            </p>
-          </div>
-
-          <ion-button fill="outline" size="small" shape="round" (click)="openSettleUp()">
-
-            <ion-icon name="add-outline" slot="start">
-            </ion-icon>
-
-            Record Payment
-          </ion-button>
-
-        </div>
-
-        @if (debts.length === 0) {
-        <div class="all-settled-box">
-
-          <ion-icon name="checkmark-circle-outline" color="success" class="settled-icon">
-          </ion-icon>
-
-          <h4>No outstanding debts</h4>
-
-          <p>
-            Everyone in this trip is completely settled up!
-          </p>
-
-          @if (isOrganizer && trip?.isActive !== false) {
-            <ion-button fill="solid" color="success" shape="round" (click)="markTripCompleted()">
-              <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
-              Mark trip completed
-            </ion-button>
-            }
-
-        </div>
-        }
-
-        @if (debts.length > 0) {
-        <div class="debts-grid">
-
-          @for (
-          debt of debts;
-          track debt.fromTripMemberId + '-' + debt.toTripMemberId
-          ) {
-
-          <div class="debt-card" [class.highlight-user]="
-                    debt.isFromCurrentUser || debt.isToCurrentUser
-                  ">
-
-            <div class="debt-info">
-
-              <div class="debt-names">
-
-                <span class="debtor" [class.me]="debt.isFromCurrentUser">
-
-                  {{ debt.isFromCurrentUser ? 'You' : debt.fromTripMemberName }}
-
-                </span>
-
-                <span class="owes-text">
-                  owes
-                </span>
-
-                <span class="creditor" [class.me]="debt.isToCurrentUser">
-
-                  {{ debt.isToCurrentUser ? 'you' : debt.toTripMemberName }}
-
-                </span>
-
+      <!-- BALANCES / SPLITWISE -->
+      @if (activeSegment === 'balances') {
+        <div class="tab-panel" role="tabpanel" aria-label="Balances and settlements">
+          @if (myBalance) {
+            <section class="balance-banner" [class.positive]="myBalance.balance > 0.01" [class.negative]="myBalance.balance < -0.01">
+              <div class="balance-copy">
+                <span class="balance-label">Your balance</span>
+                @if (myBalance.balance > 0.01) {
+                  <h2>You get back <strong>₹{{ myBalance.balance | number:'1.0-2' }}</strong></h2>
+                } @else if (myBalance.balance < -0.01) {
+                  <h2>You owe <strong>₹{{ -myBalance.balance | number:'1.0-2' }}</strong></h2>
+                } @else {
+                  <h2>You are all settled</h2>
+                }
+                <p class="balance-sub">
+                  You paid ₹{{ myBalance.totalPaid | number:'1.0-2' }} · your share is ₹{{ myBalance.totalShare | number:'1.0-2' }}
+                </p>
               </div>
-
-              <div class="debt-amount">
-                ₹{{ debt.amount | number:'1.0-2' }}
-              </div>
-
-            </div>
-
-            <ion-button color="primary" size="small" shape="round" class="settle-btn" (click)="openSettleUp(debt)">
-
-              Settle Up
-
-            </ion-button>
-
-          </div>
+              <ion-button fill="outline" shape="round" size="small" class="settle-top-btn" (click)="openSettleUp()">
+                <ion-icon name="swap-horizontal-outline" slot="start"></ion-icon>
+                Record payment
+              </ion-button>
+            </section>
           }
 
-        </div>
-        }
+          <section class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>Who owes whom</h2>
+                <p>Fewest payments to settle the trip.</p>
+              </div>
+              @if (debts.length > 0) {
+                <ion-button fill="outline" size="small" shape="round" (click)="openSettleUp()">
+                  <ion-icon name="add-outline" slot="start"></ion-icon>
+                  Record payment
+                </ion-button>
+              }
+            </div>
 
-      </div>
-
-      <div class="section-card">
-
-        <div class="section-header">
-
-          <h3>Full Group Balance Sheet</h3>
-
-          <div class="balance-header-actions">
-            <span class="member-count-tag">{{ balances.length }} Members</span>
-            <ion-button fill="outline" size="small" (click)="shareExpenseSummary()">
-              <ion-icon name="share-outline" slot="start"></ion-icon>
-              Share summary
-            </ion-button>
-          </div>
-
-        </div>
-
-        <div class="table-responsive">
-
-          <table class="balances-table">
-
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th class="text-right">Total Paid</th>
-                <th class="text-right">Total Share</th>
-                <th class="text-right">Net Balance</th>
-                <th class="text-center">Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-
-              @for (b of balances; track b.tripMemberId) {
-
-              <tr [class.current-user-row]="b.isCurrentUser">
-
-                <td class="member-cell">
-
-                  <div class="member-avatar">
-                    {{ (b.name || 'M')[0] | uppercase }}
-                  </div>
-
-                  <div class="member-name-group">
-
-                    <span class="name">
-                      {{ b.name }}
-                    </span>
-
-                    @if (b.isCurrentUser) {
-                    <ion-badge color="primary" class="you-badge">
-                      You
-                    </ion-badge>
-                    }
-
-                  </div>
-
-                </td>
-
-                <td class="text-right amount-col">
-                  ₹{{ b.totalPaid | number:'1.0-2' }}
-                </td>
-
-                <td class="text-right amount-col">
-                  ₹{{ b.totalShare | number:'1.0-2' }}
-                </td>
-
-                <td class="text-right amount-col">
-
-                  @if (b.balance > 0.01) {
-
-                  <span class="balance-tag positive">
-                    +₹{{ b.balance | number:'1.0-2' }}
-                  </span>
-
-                  }
-                  @else if (b.balance < -0.01) { <span class="balance-tag negative">
-                    -₹{{ -b.balance | number:'1.0-2' }}
-                    </span>
-
-                    }
-                    @else {
-
-                    <span class="balance-tag zero">
-                      Settled
-                    </span>
-
-                    }
-
-                </td>
-
-                <td class="text-center">
-
-                  <ion-button fill="clear" size="small" (click)="openSettleUp()">
-
-                    <ion-icon name="swap-horizontal-outline" slot="icon-only">
-                    </ion-icon>
-
+            @if (debts.length === 0) {
+              <div class="all-settled">
+                <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                <h3>No outstanding debts</h3>
+                <p>Everyone in this trip is settled up.</p>
+                @if (isOrganizer && trip.isActive !== false) {
+                  <ion-button fill="solid" color="success" shape="round" size="small" (click)="markTripCompleted()" [disabled]="statusUpdating">
+                    Mark trip completed
                   </ion-button>
-
-                </td>
-
-              </tr>
-              }
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </div>
-
-    </div>
-    }
-
-    <!-- MEMBERS -->
-    @if (activeSegment === 'members') {
-    <div class="members-tab">
-
-      <div class="section-card">
-
-        <div class="section-header">
-
-          <div>
-            <h3>Trip Members & Friends</h3>
-
-            <p class="section-sub">
-              People sharing expenses in this trip
-            </p>
-          </div>
-
-          <div class="btn-group">
-
-            <ion-button fill="outline" size="small" (click)="openAddGuestModal()">
-
-              <ion-icon name="person-add-outline" slot="start">
-              </ion-icon>
-
-              Add Guest
-
-            </ion-button>
-
-            <ion-button fill="solid" color="primary" size="small" (click)="shareTrip()">
-
-              <ion-icon name="link-outline" slot="start">
-              </ion-icon>
-
-              Invite Link
-
-            </ion-button>
-
-          </div>
-
-        </div>
-
-        <div class="members-list">
-
-          @for (m of members; track m.id) {
-
-          <div class="member-card">
-
-            <div class="member-avatar-lg">
-              {{ (m.name || 'M')[0] | uppercase }}
-            </div>
-
-            <div class="member-details">
-
-              <h4>{{ m.name }}</h4>
-
-              <p class="email">
-                {{ m.email || 'Virtual / Guest Member' }}
-              </p>
-
-            </div>
-
-            <div class="member-badges">
-
-              @if (m.isOwner) {
-              <ion-badge color="warning">
-                Organizer
-              </ion-badge>
-              }
-
-              @if (m.userId) {
-              <ion-badge color="success">
-                Linked User
-              </ion-badge>
-              }
-              @else {
-              <ion-badge color="medium">
-                Guest
-              </ion-badge>
-              }
-
-            </div>
-
-            @if (canRemoveMember(m)) {
-
-            <ion-button class="remove-member-button" fill="clear" color="danger" size="small"
-              [attr.aria-label]="'Remove ' + m.name" (click)="confirmRemoveMember(m)">
-
-              <ion-icon name="trash-outline" slot="icon-only">
-              </ion-icon>
-
-            </ion-button>
-
+                }
+              </div>
+            } @else {
+              <div class="debts-list">
+                @for (debt of debts; track debt.fromTripMemberId + '-' + debt.toTripMemberId) {
+                  <div class="debt-card" [class.highlight]="debt.isFromCurrentUser || debt.isToCurrentUser">
+                    <div class="debt-avatars" aria-hidden="true">
+                      <span class="avatar debtor">{{ (debt.fromTripMemberName || 'M')[0] | uppercase }}</span>
+                      <ion-icon name="arrow-forward-outline"></ion-icon>
+                      <span class="avatar creditor">{{ (debt.toTripMemberName || 'M')[0] | uppercase }}</span>
+                    </div>
+                    <div class="debt-info">
+                      <p class="debt-names">
+                        <strong [class.me]="debt.isFromCurrentUser">{{ debt.isFromCurrentUser ? 'You' : debt.fromTripMemberName }}</strong>
+                        <span>owes</span>
+                        <strong [class.me]="debt.isToCurrentUser">{{ debt.isToCurrentUser ? 'you' : debt.toTripMemberName }}</strong>
+                      </p>
+                      <span class="debt-amount">₹{{ debt.amount | number:'1.0-2' }}</span>
+                    </div>
+                    <ion-button size="small" shape="round" fill="solid" (click)="openSettleUp(debt)">Settle up</ion-button>
+                  </div>
+                }
+              </div>
             }
+          </section>
 
-          </div>
-          }
-
-        </div>
-
-      </div>
-
-    </div>
-    }
-
-    <!-- ANALYTICS -->
-    @if (activeSegment === 'analytics') {
-    <div class="analytics-tab">
-
-      <div class="stats-overview-grid">
-
-        <div class="overview-card">
-          <span class="card-label">
-            Total Trip Expenses
-          </span>
-
-          <h2 class="card-val">
-            ₹{{ totalTripExpense | number:'1.0-2' }}
-          </h2>
-        </div>
-
-        <div class="overview-card">
-
-          <span class="card-label">
-            Average / Member
-          </span>
-
-          <h2 class="card-val">
-            ₹{{
-            members.length > 0
-            ? (totalTripExpense / members.length | number:'1.0-2')
-            : '0'
-            }}
-          </h2>
-
-        </div>
-
-      </div>
-
-      <div class="section-card">
-
-        <div class="section-header">
-          <h3>Category Expenditure Breakdown</h3>
-        </div>
-
-        @if (categoryAnalytics.length === 0) {
-        <p class="no-analytics">
-          No categorised expenses recorded yet.
-        </p>
-        }
-
-        <div class="analytics-list">
-
-          @for (cat of categoryAnalytics; track cat.name) {
-
-          <div class="category-item">
-
-            <div class="cat-header">
-
-              <div class="cat-title">
-
-                <ion-icon [name]="cat.icon" color="primary">
-                </ion-icon>
-
-                <span>
-                  {{ cat.name }}
-                </span>
-
+          <section class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>Group balance sheet</h2>
+                <p>Paid, share and net balance for each member.</p>
               </div>
-
-              <div class="cat-values">
-
-                <strong>
-                  ₹{{ cat.totalAmount | number:'1.0-2' }}
-                </strong>
-
-                <span class="pct">
-                  ({{ cat.percentage }}%)
-                </span>
-
-              </div>
-
+              <ion-button fill="outline" size="small" shape="round" (click)="shareExpenseSummary()">
+                <ion-icon name="share-outline" slot="start"></ion-icon>
+                Share
+              </ion-button>
             </div>
 
-            <ion-progress-bar color="primary" [value]="cat.percentage / 100">
-            </ion-progress-bar>
-
-          </div>
-          }
-
+            <div class="balance-list">
+              @for (b of balances; track b.tripMemberId) {
+                <div class="balance-row" [class.current]="b.isCurrentUser">
+                  <div class="balance-person">
+                    <span class="avatar" aria-hidden="true">{{ (b.name || 'M')[0] | uppercase }}</span>
+                    <div class="person-text">
+                      <span class="person-name">
+                        {{ b.name }}
+                        @if (b.isCurrentUser) { <ion-badge class="you-badge">You</ion-badge> }
+                      </span>
+                      <span class="person-sub">Paid ₹{{ b.totalPaid | number:'1.0-2' }} · share ₹{{ b.totalShare | number:'1.0-2' }}</span>
+                    </div>
+                  </div>
+                  <div class="balance-tags">
+                    @if (b.balance > 0.01) {
+                      <span class="balance-tag positive">+₹{{ b.balance | number:'1.0-2' }}</span>
+                    } @else if (b.balance < -0.01) {
+                      <span class="balance-tag negative">-₹{{ -b.balance | number:'1.0-2' }}</span>
+                    } @else {
+                      <span class="balance-tag zero">Settled</span>
+                    }
+                    <button type="button" class="icon-btn" (click)="openSettleUp()" [attr.aria-label]="'Record payment for ' + b.name" title="Record payment">
+                      <ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
         </div>
+      }
 
-      </div>
+      <!-- MEMBERS -->
+      @if (activeSegment === 'members') {
+        <div class="tab-panel" role="tabpanel" aria-label="Members">
+          <section class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>Trip members</h2>
+                <p>People sharing expenses in this trip.</p>
+              </div>
+              <div class="header-buttons">
+                <ion-button fill="outline" size="small" shape="round" (click)="openAddGuestModal()">
+                  <ion-icon name="person-add-outline" slot="start"></ion-icon>
+                  Add guest
+                </ion-button>
+                <ion-button fill="solid" size="small" shape="round" (click)="openInvites()">
+                  <ion-icon name="link-outline" slot="start"></ion-icon>
+                  Invite
+                </ion-button>
+              </div>
+            </div>
 
-    </div>
+            <div class="members-grid">
+              @for (m of members; track m.id) {
+                <div class="member-card" [class.is-pending]="removingMemberId === m.id">
+                  <span class="avatar large" aria-hidden="true">{{ (m.name || 'M')[0] | uppercase }}</span>
+                  <div class="member-details">
+                    <h3>{{ m.name }}</h3>
+                    <p>{{ m.email || 'Guest member' }}</p>
+                    <div class="member-badges">
+                      @if (m.isOwner) {
+                        <span class="badge owner">Organizer</span>
+                      }
+                      @if (m.userId) {
+                        <span class="badge linked">App user</span>
+                      } @else {
+                        <span class="badge guest">Guest</span>
+                      }
+                    </div>
+                  </div>
+                  @if (canRemoveMember(m)) {
+                    <button type="button" class="icon-btn danger" (click)="confirmRemoveMember(m)" [disabled]="removingMemberId === m.id" [attr.aria-label]="'Remove ' + m.name" title="Remove member">
+                      <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- STATS -->
+      @if (activeSegment === 'analytics') {
+        <div class="tab-panel" role="tabpanel" aria-label="Trip stats">
+          <div class="overview-grid">
+            <div class="overview-card">
+              <span>Total trip expenses</span>
+              <strong>₹{{ totalTripExpense | number:'1.0-2' }}</strong>
+              <small>{{ realExpenseCount }} {{ realExpenseCount === 1 ? 'expense' : 'expenses' }}</small>
+            </div>
+            <div class="overview-card">
+              <span>Average per member</span>
+              <strong>₹{{ members.length > 0 ? (totalTripExpense / members.length) : 0 | number:'1.0-2' }}</strong>
+              <small>{{ members.length }} {{ members.length === 1 ? 'member' : 'members' }}</small>
+            </div>
+          </div>
+
+          <section class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>Spending by category</h2>
+                <p>Where the trip money went.</p>
+              </div>
+            </div>
+
+            @if (categoryAnalytics.length === 0) {
+              <p class="muted-note">Add expenses to see the category breakdown.</p>
+            } @else {
+              <div class="analytics-list">
+                @for (cat of categoryAnalytics; track cat.name) {
+                  <div class="category-item">
+                    <div class="cat-header">
+                      <div class="cat-title">
+                        <span class="cat-icon" aria-hidden="true"><ion-icon [name]="cat.icon"></ion-icon></span>
+                        <span>{{ cat.name }}</span>
+                      </div>
+                      <div class="cat-values">
+                        <strong>₹{{ cat.totalAmount | number:'1.0-2' }}</strong>
+                        <span class="pct">{{ cat.percentage }}%</span>
+                      </div>
+                    </div>
+                    <ion-progress-bar color="primary" [value]="cat.percentage / 100"></ion-progress-bar>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          @if (balances.length > 0) {
+            <section class="section-card">
+              <div class="section-header">
+                <div>
+                  <h2>Member spending</h2>
+                  <p>How much each member paid and used.</p>
+                </div>
+              </div>
+              <div class="analytics-list">
+                @for (b of balances; track b.tripMemberId) {
+                  <div class="member-spend-row">
+                    <span class="avatar" aria-hidden="true">{{ (b.name || 'M')[0] | uppercase }}</span>
+                    <div class="spend-info">
+                      <span class="spend-name">{{ b.name }}</span>
+                      <span class="spend-sub">Paid ₹{{ b.totalPaid | number:'1.0-2' }} · Share ₹{{ b.totalShare | number:'1.0-2' }}</span>
+                    </div>
+                    <div class="spend-bar" aria-hidden="true">
+                      <span [style.width.%]="totalTripExpense > 0 ? (b.totalShare / totalTripExpense * 100) : 0"></span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      }
+
     }
-
   </div>
 
-  <!-- ADD EXPENSE FAB -->
-  <ion-fab vertical="bottom" horizontal="end" slot="fixed" class="custom-fab">
-
-    <ion-fab-button color="primary" (click)="addExpense()">
-
-      <ion-icon name="add-outline"></ion-icon>
-
-    </ion-fab-button>
-
-  </ion-fab>
+  @if (trip && trip.isActive !== false && !loading && !loadError && activeSegment === 'expenses') {
+    <ion-fab vertical="bottom" horizontal="end" slot="fixed" class="add-fab">
+      <ion-fab-button (click)="addExpense()" aria-label="Add expense">
+        <ion-icon name="add-outline"></ion-icon>
+      </ion-fab-button>
+    </ion-fab>
+  }
 
   <!-- SETTLE UP MODAL -->
   <ion-modal [isOpen]="isSettleUpModalOpen" (didDismiss)="closeSettleUpModal()">
-
     <ng-template>
-
-      <ion-header>
-
-        <ion-toolbar color="primary">
-
-          <ion-title>
-            Settle Up Payment
-          </ion-title>
-
+      <ion-header class="app-header navbar-header ion-no-border">
+        <ion-toolbar>
+          <ion-title>Record payment</ion-title>
           <ion-buttons slot="end">
-
-            <ion-button (click)="closeSettleUpModal()">
-
-              <ion-icon name="close-outline" slot="icon-only">
-              </ion-icon>
-
+            <ion-button fill="clear" (click)="closeSettleUpModal()" [disabled]="savingSettlement" aria-label="Close">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
             </ion-button>
-
           </ion-buttons>
-
         </ion-toolbar>
-
       </ion-header>
 
-      <ion-content class="modal-content ion-padding">
-
+      <ion-content class="modal-content">
         <div class="modal-form">
+          <p class="modal-sub">Record money one member paid another to settle a balance. This is not counted as trip spending.</p>
 
-          <p class="modal-sub">
-            Record a debt payment made between trip members.
-          </p>
+          @if (settleError) {
+            <div class="form-error" role="alert">
+              <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+              <span>{{ settleError }}</span>
+            </div>
+          }
 
           <div class="form-row">
-
-            <ion-label class="label">
-              Payer (Who paid?)
-            </ion-label>
-
-            <ion-select [(ngModel)]="settlePayerMemberId" class="custom-select">
-
+            <label class="form-label" for="settle-payer">Payer (who paid)</label>
+            <ion-select id="settle-payer" [(ngModel)]="settlePayerMemberId" interface="popover" class="custom-select">
               @for (m of members; track m.id) {
-              <ion-select-option [value]="m.id">
-                {{ m.name }}
-              </ion-select-option>
+                <ion-select-option [value]="m.id">{{ m.name }}</ion-select-option>
               }
-
             </ion-select>
-
           </div>
 
           <div class="form-row">
-
-            <ion-label class="label">
-              Recipient (Who received money?)
-            </ion-label>
-
-            <ion-select [(ngModel)]="settleReceiverMemberId" class="custom-select">
-
+            <label class="form-label" for="settle-receiver">Recipient (who got the money)</label>
+            <ion-select id="settle-receiver" [(ngModel)]="settleReceiverMemberId" interface="popover" class="custom-select">
               @for (m of members; track m.id) {
-              <ion-select-option [value]="m.id">
-                {{ m.name }}
-              </ion-select-option>
+                <ion-select-option [value]="m.id">{{ m.name }}</ion-select-option>
               }
-
             </ion-select>
-
           </div>
 
           <div class="form-row">
-
-            <ion-label class="label">
-              Amount Paid (₹)
-            </ion-label>
-
-            <ion-input type="number" [(ngModel)]="settleAmount" placeholder="0.00" class="custom-input">
-            </ion-input>
-
+            <label class="form-label" for="settle-amount">Amount (₹)</label>
+            <ion-input id="settle-amount" type="number" inputmode="decimal" [(ngModel)]="settleAmount" placeholder="0.00" class="custom-input"></ion-input>
           </div>
 
           <div class="form-row">
-
-            <ion-label class="label">
-              Notes / Reference
-            </ion-label>
-
-            <ion-input [(ngModel)]="settleNotes" placeholder="e.g. UPI transfer, Cash payment" class="custom-input">
-            </ion-input>
-
+            <label class="form-label" for="settle-notes">Notes / reference</label>
+            <ion-input id="settle-notes" [(ngModel)]="settleNotes" placeholder="e.g. UPI transfer, cash" class="custom-input"></ion-input>
           </div>
+
+          @if (settlePayerMemberId && settleReceiverMemberId && settlePayerMemberId !== settleReceiverMemberId && settleAmount && settleAmount > 0) {
+            <p class="form-preview">
+              <strong>{{ getMemberName(settlePayerMemberId) }}</strong> paid <strong>₹{{ settleAmount | number:'1.0-2' }}</strong> to
+              <strong>{{ getMemberName(settleReceiverMemberId) }}</strong>.
+            </p>
+          }
 
           <div class="modal-actions">
-
-            <ion-button fill="clear" (click)="closeSettleUpModal()">
-              Cancel
+            <ion-button fill="clear" (click)="closeSettleUpModal()" [disabled]="savingSettlement">Cancel</ion-button>
+            <ion-button fill="solid" class="primary-btn" (click)="saveSettlement()" [disabled]="savingSettlement">
+              @if (savingSettlement) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              } @else {
+                <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+              }
+              {{ savingSettlement ? 'Saving…' : 'Record payment' }}
             </ion-button>
-
-            <ion-button fill="solid" color="primary" (click)="saveSettlement()">
-
-              <ion-icon name="checkmark-outline" slot="start">
-              </ion-icon>
-
-              Record Settlement
-
-            </ion-button>
-
           </div>
-
         </div>
-
       </ion-content>
-
     </ng-template>
-
   </ion-modal>
 
-  <!-- ADD GUEST MEMBER MODAL -->
+  <!-- ADD GUEST MODAL -->
   <ion-modal [isOpen]="isAddGuestModalOpen" (didDismiss)="closeAddGuestModal()">
-
     <ng-template>
-
-      <ion-header>
-
-        <ion-toolbar color="primary">
-
-          <ion-title>
-            Add Guest Member
-          </ion-title>
-
+      <ion-header class="app-header navbar-header ion-no-border">
+        <ion-toolbar>
+          <ion-title>Add guest member</ion-title>
           <ion-buttons slot="end">
-
-            <ion-button (click)="closeAddGuestModal()">
-
-              <ion-icon name="close-outline" slot="icon-only">
-              </ion-icon>
-
+            <ion-button fill="clear" (click)="closeAddGuestModal()" [disabled]="savingGuest" aria-label="Close">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
             </ion-button>
-
           </ion-buttons>
-
         </ion-toolbar>
-
       </ion-header>
 
-      <ion-content class="modal-content ion-padding">
-
+      <ion-content class="modal-content">
         <div class="modal-form">
+          <p class="modal-sub">Add a friend who does not use the app yet. You can split expenses with them by name.</p>
 
-          <p class="modal-sub">
-            Add a friend by name to split expenses with them.
-          </p>
+          @if (guestError) {
+            <div class="form-error" role="alert">
+              <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+              <span>{{ guestError }}</span>
+            </div>
+          }
 
           <div class="form-row">
-
-            <ion-label class="label">
-              Full Name *
-            </ion-label>
-
-            <ion-input [(ngModel)]="guestName" placeholder="e.g. Rahul Sharma" class="custom-input">
-            </ion-input>
-
+            <label class="form-label" for="guest-name">Full name *</label>
+            <ion-input id="guest-name" [(ngModel)]="guestName" placeholder="e.g. Rahul Sharma" maxlength="200" class="custom-input"></ion-input>
           </div>
 
           <div class="form-row">
-
-            <ion-label class="label">
-              Email Address (Optional)
-            </ion-label>
-
-            <ion-input [(ngModel)]="guestEmail" placeholder="rahul@example.com" class="custom-input">
-            </ion-input>
-
+            <label class="form-label" for="guest-email">Email (optional)</label>
+            <ion-input id="guest-email" type="email" inputmode="email" [(ngModel)]="guestEmail" placeholder="rahul@example.com" maxlength="255" class="custom-input"></ion-input>
           </div>
 
           <div class="modal-actions">
-
-            <ion-button fill="clear" (click)="closeAddGuestModal()">
-              Cancel
+            <ion-button fill="clear" (click)="closeAddGuestModal()" [disabled]="savingGuest">Cancel</ion-button>
+            <ion-button fill="solid" class="primary-btn" (click)="saveGuestMember()" [disabled]="savingGuest">
+              @if (savingGuest) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              } @else {
+                <ion-icon name="person-add-outline" slot="start"></ion-icon>
+              }
+              {{ savingGuest ? 'Adding…' : 'Add member' }}
             </ion-button>
-
-            <ion-button fill="solid" color="primary" (click)="saveGuestMember()">
-
-              <ion-icon name="person-add-outline" slot="start">
-              </ion-icon>
-
-              Add Member
-
-            </ion-button>
-
           </div>
-
         </div>
-
       </ion-content>
-
     </ng-template>
-
   </ion-modal>
 
 </ion-content>

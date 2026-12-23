@@ -1,10 +1,31 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AlertController, IonContent, IonHeader, IonToolbar, IonTitle, IonBackButton, IonButtons, IonInput, IonButton, IonIcon, ToastController } from '@ionic/angular/standalone';
+import {
+  AlertController,
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonInput,
+  IonSkeletonText,
+  IonSpinner,
+  IonTitle,
+  IonToolbar,
+  ToastController
+} from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { personAddOutline, linkOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
+import {
+  alertCircleOutline,
+  arrowForwardOutline,
+  checkmarkCircleOutline,
+  linkOutline,
+  personAddOutline,
+  trashOutline
+} from 'ionicons/icons';
 import { TripMembersService } from '../../services/trip-members.service';
 import { TripMember } from '../../models/trip-member.model';
 import { AuthService, CurrentUser } from '../../services/auth.service';
@@ -14,64 +35,137 @@ import { PageRefresherComponent } from '../../components/page-refresher/page-ref
   selector: 'app-trip-members',
   templateUrl: './members.page.html',
   styleUrls: ['./members.page.scss'],
-  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, IonBackButton, IonButtons, IonInput, IonButton, IonIcon, PageRefresherComponent]
+  imports: [
+    CommonModule,
+    FormsModule,
+    IonContent,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonBackButton,
+    IonButtons,
+    IonInput,
+    IonButton,
+    IonIcon,
+    IonSkeletonText,
+    IonSpinner,
+    PageRefresherComponent
+  ]
 })
 export class MembersPage implements OnInit {
   tripId = 0;
   members: TripMember[] = [];
   currentUser: CurrentUser | null = null;
-  userIdToAdd: number | null = null;
   guestName = '';
+  guestEmail = '';
+  userIdToAdd: number | null = null;
+  loading = true;
+  loadError = '';
+  addingGuest = false;
+  addingUser = false;
+  removingId: number | null = null;
+  formError = '';
 
   constructor(
     private readonly route: ActivatedRoute,
+    private readonly router: Router,
     private readonly membersService: TripMembersService,
     private readonly toastCtrl: ToastController,
     private readonly alerts: AlertController,
-    private readonly auth: AuthService,
+    private readonly auth: AuthService
   ) {
-    addIcons({ personAddOutline, linkOutline, checkmarkOutline, trashOutline });
+    addIcons({
+      alertCircleOutline,
+      arrowForwardOutline,
+      checkmarkCircleOutline,
+      linkOutline,
+      personAddOutline,
+      trashOutline
+    });
   }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (Number.isNaN(id)) return;
-
+    if (!Number.isFinite(id) || id <= 0) {
+      void this.router.navigate(['/tabs/trips']);
+      return;
+    }
     this.tripId = id;
-    this.auth.getCurrentUser().subscribe(user => this.currentUser = user);
+    this.auth.getCurrentUser({ skipLoader: true }).subscribe({
+      next: user => this.currentUser = user,
+      error: () => this.currentUser = null
+    });
     this.load();
   }
 
-  private load(): void {
-    this.membersService.getMembers(this.tripId).subscribe({
-      next: (m) => (this.members = m),
-      error: (err) => console.error(err)
-    });
-  }
-
-  addExistingUser(): void {
-    if (this.userIdToAdd === null) return;
-
-    this.membersService.addMember(this.tripId, this.userIdToAdd).subscribe({
-      next: async () => {
-        this.userIdToAdd = null;
-        this.showToast('Member added');
-        this.load();
+  load(): void {
+    if (this.members.length === 0) {
+      this.loading = true;
+    }
+    this.loadError = '';
+    this.membersService.getMembers(this.tripId, { skipLoader: true }).subscribe({
+      next: (members) => {
+        this.members = members;
+        this.loading = false;
       },
-      error: (err) => console.error(err)
+      error: (err) => {
+        console.error('Failed to load members', err);
+        this.loading = false;
+        this.loadError = 'Could not load trip members. Check your connection and try again.';
+      }
     });
   }
 
   addGuest(): void {
-    if (!this.guestName.trim()) return;
+    if (this.addingGuest) return;
+    this.formError = '';
+    const name = this.guestName.trim();
+    const email = this.guestEmail.trim();
+    if (!name) {
+      this.formError = 'Enter the guest name.';
+      return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.formError = 'Enter a valid email address or leave it empty.';
+      return;
+    }
 
-    this.membersService.addGuestMember(this.tripId, this.guestName.trim()).subscribe({
-      next: async () => {
+    this.addingGuest = true;
+    this.membersService.addGuestMember(this.tripId, name, email || undefined).subscribe({
+      next: () => {
+        this.addingGuest = false;
         this.guestName = '';
-        this.showToast('Guest member added');
+        this.guestEmail = '';
+        void this.showToast(`Added guest "${name}".`, 'success');
         this.load();
       },
-      error: (err) => console.error(err)
+      error: (err) => {
+        this.addingGuest = false;
+        this.formError = typeof err?.error === 'string' ? err.error : 'Unable to add the guest member.';
+      }
+    });
+  }
+
+  addExistingUser(): void {
+    if (this.addingUser) return;
+    this.formError = '';
+    if (this.userIdToAdd === null || !Number.isFinite(Number(this.userIdToAdd)) || Number(this.userIdToAdd) <= 0) {
+      this.formError = 'Enter a valid user ID.';
+      return;
+    }
+
+    this.addingUser = true;
+    this.membersService.addMember(this.tripId, Number(this.userIdToAdd)).subscribe({
+      next: () => {
+        this.addingUser = false;
+        this.userIdToAdd = null;
+        void this.showToast('Member added.', 'success');
+        this.load();
+      },
+      error: (err) => {
+        this.addingUser = false;
+        this.formError = typeof err?.error === 'string' ? err.error : 'Unable to add this user.';
+      }
     });
   }
 
@@ -80,35 +174,53 @@ export class MembersPage implements OnInit {
   }
 
   get isOrganizer(): boolean {
-    return this.members.some(member => member.isOwner && member.userId === Number(this.currentUser?.id));
+    const uid = Number(this.currentUser?.id);
+    return Boolean(uid) && (
+      this.members.some(member => member.isOwner && member.userId === uid)
+    );
   }
 
   async confirmRemove(member: TripMember): Promise<void> {
+    if (this.removingId !== null) return;
     const alert = await this.alerts.create({
       header: 'Remove member?',
-      message: `Remove ${member.name} from this trip? Their existing expenses must be updated first.`,
+      message: `Remove ${member.name} from this trip? Remove or update their expenses first.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
-        { text: 'Remove', role: 'destructive', handler: () => this.removeMember(member) },
-      ],
+        { text: 'Remove', role: 'destructive', handler: () => this.removeMember(member) }
+      ]
     });
     await alert.present();
   }
 
   private removeMember(member: TripMember): void {
+    this.removingId = member.id;
     this.membersService.removeMember(this.tripId, member.id).subscribe({
       next: () => {
+        this.removingId = null;
         this.members = this.members.filter(item => item.id !== member.id);
-        this.showToast(`${member.name} was removed.`);
+        void this.showToast(`${member.name} was removed.`, 'success');
       },
-      error: error => this.showToast(
-        typeof error?.error === 'string' ? error.error : 'Unable to remove this member.'
-      ),
+      error: (error) => {
+        this.removingId = null;
+        void this.showToast(
+          typeof error?.error === 'string' ? error.error : 'Unable to remove this member.',
+          'danger'
+        );
+      }
     });
   }
 
-  private async showToast(msg: string): Promise<void> {
-    const toast = await this.toastCtrl.create({ message: msg, duration: 1500, position: 'bottom' });
+  openInvites(): void {
+    void this.router.navigate([`/tabs/trips/${this.tripId}/invites`]);
+  }
+
+  openTrip(): void {
+    void this.router.navigate([`/tabs/trips/${this.tripId}`]);
+  }
+
+  private async showToast(message: string, color?: string): Promise<void> {
+    const toast = await this.toastCtrl.create({ message, duration: 1800, color, position: 'bottom' });
     await toast.present();
   }
 }

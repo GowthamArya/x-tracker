@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -15,24 +15,24 @@ import {
   IonChip,
   IonRefresher,
   IonRefresherContent,
+  IonBackButton,
+  IonFab,
+  IonFabButton,
+  IonSkeletonText,
   ToastController,
   AlertController,
-  IonBackButton,IonFab, IonFabButton, IonSkeletonText
+  RefresherCustomEvent
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { environment } from '../../../environments/environment';
 import {
   addOutline,
   airplaneOutline,
+  alertCircleOutline,
   arrowForwardOutline,
-  chevronForwardOutline,
   peopleOutline,
   shareOutline,
   searchOutline,
-  walletOutline,
-  cashOutline,
-  swapHorizontalOutline,
-  sparklesOutline,
   calendarOutline,
   receiptOutline,
   trashOutline,
@@ -76,7 +76,10 @@ export class TripsPage implements OnInit {
   filteredTrips: Trip[] = [];
   searchQuery = '';
   statusFilter: 'all' | 'active' | 'completed' = 'active';
-  loading = false;
+  loading = true;
+  loadError = '';
+  deletingId: number | null = null;
+  updatingStatusId: number | null = null;
   currentUserId: number | null = null;
 
   constructor(
@@ -91,15 +94,11 @@ export class TripsPage implements OnInit {
     addIcons({
       addOutline,
       airplaneOutline,
+      alertCircleOutline,
       arrowForwardOutline,
-      chevronForwardOutline,
       peopleOutline,
       shareOutline,
       searchOutline,
-      walletOutline,
-      cashOutline,
-      swapHorizontalOutline,
-      sparklesOutline,
       calendarOutline,
       receiptOutline,
       trashOutline,
@@ -109,30 +108,32 @@ export class TripsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.authService.getCurrentUser().subscribe(user => {
+    this.authService.getCurrentUser({ skipLoader: true }).subscribe(user => {
       const parsed = Number(user?.id);
       this.currentUserId = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
     });
-    //this.loadTrips();
   }
 
   ionViewWillEnter(): void {
     this.loadTrips();
   }
 
-  loadTrips(event?: any): void {
+  loadTrips(event?: RefresherCustomEvent): void {
     this.loading = true;
-    this.tripsService.getTrips().subscribe({
+    this.loadError = '';
+
+    this.tripsService.getTrips({ skipLoader: true }).subscribe({
       next: (trips) => {
         this.trips = trips;
         this.applyFilter();
         this.loading = false;
-        if (event) event.target.complete();
+        event?.target.complete();
       },
       error: (err) => {
         console.error('Failed to load trips', err);
         this.loading = false;
-        if (event) event.target.complete();
+        this.loadError = 'Could not load your trips. Check your connection and try again.';
+        event?.target.complete();
       }
     });
   }
@@ -151,11 +152,11 @@ export class TripsPage implements OnInit {
   }
 
   createTrip(): void {
-    this.router.navigate(['/tabs/trips/create']);
+    void this.router.navigate(['/tabs/trips/create']);
   }
 
   openTrip(trip: Trip): void {
-    this.router.navigate(['/tabs/trips', trip.id]);
+    void this.router.navigate(['/tabs/trips', trip.id]);
   }
 
   async deleteTrip(trip: Trip): Promise<void> {
@@ -164,18 +165,25 @@ export class TripsPage implements OnInit {
       message: `Delete “${trip.name}” and its shared expenses? This cannot be undone.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
-        { text: 'Delete', role: 'destructive', handler: () => {
-          this.tripsService.deleteTrip(trip.id).subscribe({
-            next: () => {
-              this.trips = this.trips.filter(item => item.id !== trip.id);
-              this.applyFilter();
-            },
-            error: async () => {
-              const toast = await this.toastCtrl.create({ message: 'Unable to delete this trip.', duration: 1800, color: 'danger' });
-              await toast.present();
-            }
-          });
-        }}
+        {
+          text: 'Delete',
+          role: 'destructive',
+          handler: () => {
+            this.deletingId = trip.id;
+            this.tripsService.deleteTrip(trip.id).subscribe({
+              next: () => {
+                this.deletingId = null;
+                this.trips = this.trips.filter(item => item.id !== trip.id);
+                this.applyFilter();
+                void this.showToast('Trip deleted.', 'success');
+              },
+              error: () => {
+                this.deletingId = null;
+                void this.showToast('Unable to delete this trip.', 'danger');
+              }
+            });
+          }
+        }
       ]
     });
     await alert.present();
@@ -187,33 +195,16 @@ export class TripsPage implements OnInit {
         next: async (invite) => {
           const joinUrl = `${environment.appUrl}/join/trip/${invite.token}`;
           await this.shareService.shareOrCopy(joinUrl, 'Join my trip on X-Tracker', `Join ${trip.name} on X-Tracker.`);
-          const toast = await this.toastCtrl.create({
-            message: `Invite link for "${trip.name}" copied to clipboard!`,
-            duration: 2500,
-            color: 'success',
-            position: 'bottom'
-          });
-          await toast.present();
+          void this.showToast(`Invite link for "${trip.name}" copied to clipboard!`, 'success', 2500);
         },
         error: async () => {
           const joinUrl = `${environment.appUrl}/tabs/trips/${trip.id}`;
           await this.shareService.shareOrCopy(joinUrl, 'Join my trip on X-Tracker', `Join ${trip.name} on X-Tracker.`);
-          const toast = await this.toastCtrl.create({
-            message: `Trip link copied to clipboard`,
-            duration: 2000,
-            position: 'bottom'
-          });
-          await toast.present();
+          void this.showToast('Trip link copied to clipboard', undefined, 2000);
         }
       });
     } catch {
-      const toast = await this.toastCtrl.create({
-        message: 'Unable to copy link',
-        duration: 1500,
-        color: 'warning',
-        position: 'bottom'
-      });
-      await toast.present();
+      void this.showToast('Unable to copy link', 'warning', 1500);
     }
   }
 
@@ -231,6 +222,15 @@ export class TripsPage implements OnInit {
   setStatusFilter(filter: 'all' | 'active' | 'completed'): void {
     this.statusFilter = filter;
     this.applyFilter();
+  }
+
+  clearSearch(): void {
+    this.searchQuery = '';
+    this.applyFilter();
+  }
+
+  get hasFilters(): boolean {
+    return this.searchQuery.trim().length > 0;
   }
 
   get activeTripsCount(): number {
@@ -268,22 +268,24 @@ export class TripsPage implements OnInit {
   }
 
   private applyTripStatus(trip: Trip, isActive: boolean): void {
+    this.updatingStatusId = trip.id;
     this.tripsService.updateStatus(trip.id, isActive).subscribe({
-      next: async updated => {
+      next: updated => {
+        this.updatingStatusId = null;
         this.trips = this.trips.map(t => (t.id === updated.id ? updated : t));
         this.applyFilter();
-        const toast = await this.toastCtrl.create({
-          message: isActive ? 'Trip moved back to Active.' : 'Trip marked as completed.',
-          duration: 1800,
-          color: 'success'
-        });
-        await toast.present();
+        void this.showToast(isActive ? 'Trip moved back to Active.' : 'Trip marked as completed.', 'success');
       },
-      error: async error => {
+      error: error => {
+        this.updatingStatusId = null;
         const message = typeof error?.error === 'string' ? error.error : 'Unable to update trip status.';
-        const toast = await this.toastCtrl.create({ message, duration: 2200, color: 'danger' });
-        await toast.present();
+        void this.showToast(message, 'danger', 2200);
       }
     });
+  }
+
+  private async showToast(message: string, color?: string, duration = 1800): Promise<void> {
+    const toast = await this.toastCtrl.create({ message, duration, color, position: 'bottom' });
+    await toast.present();
   }
 }

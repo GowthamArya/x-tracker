@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { DecimalPipe, UpperCasePipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -17,7 +17,9 @@ import {
   IonSegmentButton,
   IonLabel,
   IonSegment,
-  IonBackButton
+  IonBackButton,
+  IonSkeletonText,
+  IonToast
 } from '@ionic/angular/standalone';
 
 import type { SegmentCustomEvent } from '@ionic/angular';
@@ -27,7 +29,12 @@ import {
   optionsOutline,
   checkmarkOutline,
   pencilOutline,
-  trashOutline
+  trashOutline,
+  arrowUpOutline,
+  arrowDownOutline,
+  chevronForwardOutline,
+  receiptOutline,
+  alertCircleOutline
 } from 'ionicons/icons';
 
 import { addIcons } from 'ionicons';
@@ -40,6 +47,13 @@ import { PageRefresherComponent } from '../../components/page-refresher/page-ref
 
 
 type TransactionFilter = 'all' | 'income' | 'expense';
+
+interface TransactionGroup {
+  key: string;
+  label: string;
+  items: Transaction[];
+  net: number;
+}
 
 
 @Component({
@@ -65,9 +79,10 @@ type TransactionFilter = 'all' | 'income' | 'expense';
     FormsModule,
     RouterLink,
     FilterPage,
-    UpperCasePipe,
     PageRefresherComponent,
-    IonBackButton
+    IonBackButton,
+    IonSkeletonText,
+    IonToast
   ]
 })
 export class TransactionsPage implements OnInit {
@@ -76,9 +91,6 @@ export class TransactionsPage implements OnInit {
 
   filteredTransactions: Transaction[] = [];
 
-  totalIncome = 0;
-  totalExpense = 0;
-
   activeFilter: TransactionFilter = 'all';
 
   searchQuery = '';
@@ -86,6 +98,16 @@ export class TransactionsPage implements OnInit {
   filter: FilterValue | null = null;
 
   filtersOpen = false;
+
+  loading = true;
+
+  loadError = '';
+
+  deletingId: number | null = null;
+
+  toastOpen = false;
+
+  toastMessage = '';
 
   deleteAlertOpen = false;
 
@@ -119,7 +141,12 @@ export class TransactionsPage implements OnInit {
       optionsOutline,
       checkmarkOutline,
       pencilOutline,
-      trashOutline
+      trashOutline,
+      arrowUpOutline,
+      arrowDownOutline,
+      chevronForwardOutline,
+      receiptOutline,
+      alertCircleOutline
     });
   }
 
@@ -134,41 +161,84 @@ export class TransactionsPage implements OnInit {
   }
 
 
+  get displayedIncome(): number {
+    return this.filteredTransactions
+      .filter(tx => tx.type === 'income')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+  }
+
+
+  get displayedExpense(): number {
+    return this.filteredTransactions
+      .filter(tx => tx.type === 'expense')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+  }
+
+
+  get hasActiveFilters(): boolean {
+    return this.activeFilter !== 'all' ||
+      this.searchQuery.trim().length > 0 ||
+      this.filter !== null;
+  }
+
+
+  /**
+   * Group the visible transactions by day, newest first.
+   */
+  get groupedTransactions(): TransactionGroup[] {
+    const groups = new Map<string, TransactionGroup>();
+
+    for (const transaction of this.filteredTransactions) {
+      const date = new Date(transaction.transactionDate);
+      const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          key,
+          label: this.formatGroupLabel(date),
+          items: [],
+          net: 0
+        };
+        groups.set(key, group);
+      }
+
+      group.items.push(transaction);
+      group.net += transaction.type === 'income' ? transaction.amount : -transaction.amount;
+    }
+
+    return [...groups.values()];
+  }
+
+
   /**
    * Load transactions from API
    */
-  private loadTransactions(): void {
+  loadTransactions(): void {
+
+    this.loading = true;
+    this.loadError = '';
 
     this.transactionsService
-      .getTransactions()
+      .getTransactions({ skipLoader: true })
       .subscribe({
 
         next: (transactions) => {
 
           this.transactions = transactions;
-
-          this.totalIncome = transactions
-            .filter(tx => tx.type === 'income')
-            .reduce(
-              (sum, tx) => sum + tx.amount,
-              0
-            );
-
-          this.totalExpense = transactions
-            .filter(tx => tx.type === 'expense')
-            .reduce(
-              (sum, tx) => sum + tx.amount,
-              0
-            );
-
+          this.loading = false;
           this.applyFilter();
         },
 
         error: (error) => {
+
           console.error(
             'Failed to load transactions',
             error
           );
+
+          this.loading = false;
+          this.loadError = 'Could not load your transactions. Check your connection and try again.';
         }
 
       });
@@ -215,6 +285,17 @@ export class TransactionsPage implements OnInit {
    */
   openFilters(): void {
     this.filtersOpen = true;
+  }
+
+
+  /**
+   * Reset search, type and advanced filters.
+   */
+  clearFilters(): void {
+    this.searchQuery = '';
+    this.activeFilter = 'all';
+    this.filter = null;
+    this.applyFilter();
   }
 
 
@@ -304,16 +385,16 @@ export class TransactionsPage implements OnInit {
     transaction: Transaction
   ): void {
 
-    this.router.navigate(
+    void this.router.navigate(
       ['/tabs/add-transaction'],
       {
         queryParams: {
-          edit: transaction.id,
-          random: Math.random() // To force reload of the page
+          edit: transaction.id
         }
       }
     );
   }
+
 
   viewTransaction(transaction: Transaction): void {
     void this.router.navigate(['/tabs/transactions', transaction.id]);
@@ -349,20 +430,25 @@ export class TransactionsPage implements OnInit {
 
     this.transactionToDelete = null;
 
+    this.deletingId = transactionId;
 
     this.transactionsService
       .deleteTransaction(transactionId)
       .subscribe({
 
         next: () => {
+          this.deletingId = null;
+          this.showToast('Transaction deleted');
           this.loadTransactions();
         },
 
         error: (error) => {
+          this.deletingId = null;
           console.error(
             'Failed to delete transaction',
             error
           );
+          this.showToast('Could not delete the transaction. Try again.');
         }
 
       });
@@ -377,6 +463,44 @@ export class TransactionsPage implements OnInit {
     this.deleteAlertOpen = false;
 
     this.transactionToDelete = null;
+  }
+
+
+  formatDate(value: string): string {
+    return new Date(value).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+
+
+  abs(value: number): number {
+    return Math.abs(value);
+  }
+
+
+  private formatGroupLabel(date: Date): string {
+    const today = new Date();
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const dayDiff = Math.round((startOfToday - startOfDate) / 86400000);
+
+    if (dayDiff === 0) return 'Today';
+    if (dayDiff === 1) return 'Yesterday';
+
+    return date.toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric'
+    });
+  }
+
+
+  private showToast(message: string): void {
+    this.toastMessage = message;
+    this.toastOpen = true;
   }
 
 }

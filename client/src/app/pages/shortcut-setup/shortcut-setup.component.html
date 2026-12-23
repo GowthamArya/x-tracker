@@ -92,9 +92,9 @@
       <ol class="setup-steps">
         <li><strong>Add a macro.</strong> Open MacroDroid and tap <strong>Add Macro</strong>.</li>
         <li><strong>Add the trigger.</strong> Choose <strong>Notification</strong>, then select your apps (for example PhonePe, Google Pay, Paytm, Gmail, Messages, or your bank app). Add one trigger for each app.</li>
-        <li><strong>Add a text filter (optional).</strong> Add a constraint on the notification text, for example contains <code>debited</code> and not contains <code>OTP</code>.</li>
-        <li><strong>Extract the amount.</strong> Add an <strong>Extract Text</strong> action on the notification text with the regex <code>(?:₹|INR|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)</code>. Remove commas and save the number to a local variable named <code>amount</code>.</li>
-        <li><strong>Add the request.</strong> Add an <strong>HTTP Request</strong> action with method <code>POST</code>, the URL below, header <code>Authorization: Bearer &lt;your token&gt;</code>, header <code>Content-Type: application/json</code>, and this JSON body:</li>
+        <li><strong>Add a text filter (optional).</strong> In the trigger text filter, enter words that transaction alerts contain, for example <code>₹,Rs,INR</code>. Add a constraint that the notification text does not contain <code>OTP</code>.</li>
+        <li><strong>Extract the amount.</strong> Add a <strong>Text Manipulation</strong> → <strong>Extract Text</strong> action. Use the notification message as the source text, the regex <code>(?:₹|INR|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]&#123;1,2&#125;)?)</code>, and <strong>Group 1</strong>. Save the result to a local variable named <code>amount</code>. Then add a <strong>Replace All</strong> action on <code>&#123;lv=amount&#125;</code> with regex <code>,</code> and empty text to remove commas.</li>
+        <li><strong>Add the request.</strong> Add an <strong>HTTP Request</strong> action with method <code>POST</code>, the URL below, header <code>Authorization: Bearer &lt;your token&gt;</code>, content type <code>application/json</code>, and this JSON body:</li>
         <li><strong>Grant notification access.</strong> In Android Settings → Notification access, turn on <strong>MacroDroid</strong>. Leave <strong>X-Tracker</strong> off.</li>
         <li><strong>Save and test.</strong> Save the macro, then send yourself a test alert or make a small payment. Check X-Tracker for a new transaction in <strong>Shortcut imports</strong>.</li>
       </ol>
@@ -103,7 +103,7 @@
         <span>POST <code>https://x-tracker.runasp.net/api/shortcut/ingest</code></span>
       </div>
       <div class="token-reveal">
-        <label>JSON body. Use MacroDroid magic text for the title and body. Set <code>source</code> to one of: {{ androidSourceIds.join(', ') }}.</label>
+        <label>JSON body. <code>&#123;not_title&#125;</code>, <code>&#123;notification&#125;</code>, and <code>&#123;lv=amount&#125;</code> are MacroDroid magic text. Set <code>source</code> to one of: {{ androidSourceIds.join(', ') }}. Select the same source in your match rules.</label>
         <pre class="request-example">{{ androidBody }}</pre>
         <button type="button" class="button secondary" (click)="copyAndroidBody()">{{ copied === 'android-body' ? 'Copied' : 'Copy JSON body' }}</button>
       </div>

@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Capacitor } from '@capacitor/core';
 import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { SKIP_LOADING } from '../interceptors/api-interceptor';
 
 export interface CurrentUser {
   id: string;
@@ -23,11 +24,13 @@ export class AuthService {
     private readonly http: HttpClient
   ) {}
 
-  getCurrentUser(): Observable<CurrentUser | null> {
+  getCurrentUser(options?: { skipLoader?: boolean }): Observable<CurrentUser | null> {
+    const httpOptions = {
+      withCredentials: true,
+      ...(options?.skipLoader ? { context: new HttpContext().set(SKIP_LOADING, true) } : {}),
+    };
     return this.http
-      .get<CurrentUser>(`${this.apiUrl}/auth/me`, {
-        withCredentials: true
-      })
+      .get<CurrentUser>(`${this.apiUrl}/auth/me`, httpOptions)
       .pipe(
         tap(user => {
           this.currentUser = user;

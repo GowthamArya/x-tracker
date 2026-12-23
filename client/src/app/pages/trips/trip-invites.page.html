@@ -1,28 +1,110 @@
-<ion-header class="app-header"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/tabs/trips"></ion-back-button></ion-buttons><ion-title>Share trip</ion-title></ion-toolbar></ion-header>
-<ion-content>
+<ion-header class="app-header navbar-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/trips" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Invite to trip</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="invite-content">
   <app-page-refresher></app-page-refresher>
+
   <div class="page-container">
-    <div class="invite-card">
-      <h2>Invite people to</h2>
-      <h3>{{ invite?.tripName || 'this trip' }}</h3>
 
-      <div class="qr-area" *ngIf="invite">
-        <ion-button fill="clear" (click)="qrOpen = true"><img [src]="qrUrl" alt="Invite QR" /></ion-button>
-        <div class="qr-caption">Tap to enlarge · Scan to join</div>
+    @if (loading) {
+      <section class="invite-card skeleton-card" aria-busy="true" aria-label="Loading invite">
+        <ion-skeleton-text [animated]="true" class="skel skel-title"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-sub"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-qr"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" class="skel skel-button"></ion-skeleton-text>
+      </section>
+    } @else if (loadError) {
+      <div class="load-error" role="alert">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <p>{{ loadError }}</p>
+        <ion-button fill="outline" size="small" (click)="loadInvite()">Try again</ion-button>
       </div>
+    } @else {
+      <section class="invite-card">
+        <div class="invite-mark" aria-hidden="true">
+          <ion-icon [name]="invite ? 'airplane-outline' : 'link-outline'"></ion-icon>
+        </div>
 
-      <div class="invite-actions">
-        <ion-button (click)="create()">Generate Invite</ion-button>
-        <ion-button (click)="copy()" [disabled]="!invite">Copy Link</ion-button>
-        <ion-button (click)="share()" [disabled]="!invite">Share</ion-button>
-        <ion-button color="danger" (click)="revoke()" *ngIf="invite && invite.isActive">Revoke Invite</ion-button>
-      </div>
+        <p class="eyebrow">Invite people</p>
+        <h1>{{ invite?.tripName || 'Share this trip' }}</h1>
+        <p class="invite-copy">
+          Share a link or QR code. Friends who open it can join the trip and split expenses with the group.
+        </p>
 
-      <div class="invite-link" *ngIf="invite">
-        <label>Invite link</label>
-        <textarea readonly>{{ inviteUrl }}</textarea>
-      </div>
-    </div>
+        @if (invite && isActive) {
+          <div class="qr-block">
+            <button type="button" class="qr-button" (click)="qrOpen = true" aria-label="Enlarge QR code">
+              <img [src]="qrUrl" alt="Trip invite QR code" />
+            </button>
+            <span class="qr-caption">Tap to enlarge · Scan to join</span>
+          </div>
+
+          <div class="link-box">
+            <span class="link-label">Invite link</span>
+            <p class="link-url">{{ inviteUrl }}</p>
+          </div>
+
+          <div class="actions">
+            <ion-button fill="solid" class="primary-btn" (click)="share()">
+              <ion-icon name="share-outline" slot="start"></ion-icon>
+              Share link
+            </ion-button>
+            <ion-button fill="outline" (click)="copy()" [disabled]="copying">
+              <ion-icon name="copy-outline" slot="start"></ion-icon>
+              Copy link
+            </ion-button>
+            <ion-button fill="clear" color="danger" (click)="revoke()" [disabled]="revoking">
+              @if (revoking) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              } @else {
+                <ion-icon name="trash-outline" slot="start"></ion-icon>
+              }
+              {{ revoking ? 'Revoking…' : 'Revoke link' }}
+            </ion-button>
+          </div>
+
+          <div class="invite-note">
+            <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+            <span>This link is active{{ invite.expiresAt ? ' until ' + (invite.expiresAt | date:'mediumDate') : '' }}. Revoke it to stop new members from joining.</span>
+          </div>
+        } @else {
+          <div class="state-box">
+            <h2>{{ invite && !isActive ? 'Invite link expired' : 'No active invite link' }}</h2>
+            <p>Create a fresh link to invite people to this trip.</p>
+            <ion-button fill="solid" class="primary-btn" (click)="create()" [disabled]="creating">
+              @if (creating) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              } @else {
+                <ion-icon name="add-outline" slot="start"></ion-icon>
+              }
+              {{ creating ? 'Creating…' : 'Create invite link' }}
+            </ion-button>
+          </div>
+        }
+      </section>
+    }
   </div>
-  <ion-modal [isOpen]="qrOpen" (didDismiss)="qrOpen = false"><ng-template><ion-content class="ion-padding"><ion-button fill="clear" (click)="qrOpen = false">Close</ion-button><img [src]="qrUrl" alt="Trip invite QR code" style="display:block;width:100%;max-width:320px;margin:40px auto" /></ion-content></ng-template></ion-modal>
+
+  <ion-modal [isOpen]="qrOpen" (didDismiss)="qrOpen = false">
+    <ng-template>
+      <ion-content class="qr-modal-content">
+        <div class="qr-modal">
+          <div class="qr-modal-head">
+            <strong>Scan to join {{ invite?.tripName || 'trip' }}</strong>
+            <button type="button" class="close-btn" (click)="qrOpen = false" aria-label="Close QR code">
+              <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+          <img [src]="qrUrl" alt="Trip invite QR code" class="qr-large" />
+          <p class="qr-caption">Point the phone camera at this code to open the invite.</p>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

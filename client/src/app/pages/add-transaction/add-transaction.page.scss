@@ -37,7 +37,10 @@
 
 .field-label ion-icon { color: var(--app-primary-color); font-size: 1rem; }
 
-ion-segment { --background: transparent; min-height: 44px; }
+ion-segment {
+  --background: transparent;
+  min-height: 44px;
+}
 
 ion-segment-button {
   --color: var(--app-muted-color);
@@ -67,13 +70,54 @@ ion-textarea {
   border-radius: 13px;
   color: var(--ion-text-color);
   font-size: 0.95rem;
+  transition: border-color 0.15s ease;
 }
 
-.amount-input {
-  min-height: 64px;
+ion-input.invalid,
+ion-select.invalid,
+ion-textarea.invalid {
+  border-color: var(--ion-color-danger);
+}
+
+/* Amount with currency prefix */
+.amount-field {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--app-input-border);
+  border-radius: 14px;
+  background: var(--app-input-bg);
+  transition: border-color 0.15s ease;
+}
+
+.amount-field:focus-within {
+  border-color: var(--app-primary-color);
+}
+
+.amount-field.invalid {
+  border-color: var(--ion-color-danger);
+}
+
+.currency-prefix {
+  padding-left: 16px;
+  color: var(--app-muted-color);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.amount-field ion-input {
+  --background: transparent;
+  --padding-start: 8px;
+  --padding-end: 16px;
+  min-height: 62px;
+  border: 0;
+  border-radius: 14px;
   font-size: 2rem;
   font-weight: 800;
   letter-spacing: -0.04em;
+}
+
+.amount-field .amount-input {
+  min-height: 62px;
 }
 
 .row {
@@ -109,12 +153,45 @@ ion-textarea {
 .new-category ion-button,
 .new-account ion-button { justify-self: start; margin: 0; }
 
+.new-account .field-label { margin-bottom: 0; }
+
 .error-message {
   margin: 7px 4px 0;
   color: var(--ion-color-danger);
   font-size: 0.78rem;
   font-weight: 650;
 }
+
+.form-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--ion-color-danger-rgb), 0.35);
+  border-radius: 14px;
+  background: rgba(var(--ion-color-danger-rgb), 0.08);
+  color: var(--app-heading-color);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.form-error ion-icon {
+  flex: 0 0 auto;
+  color: var(--ion-color-danger);
+  font-size: 1.2rem;
+}
+
+/* Loading skeleton */
+ion-skeleton-text.skel {
+  border-radius: 8px;
+  margin: 0;
+}
+
+.skel-label { width: 36%; height: 11px; margin-bottom: 14px !important; }
+.skel-block { width: 100%; height: 60px; border-radius: 14px; margin-bottom: 14px !important; }
+.skel-field { width: 100%; height: 48px; border-radius: 13px; margin-bottom: 12px !important; }
+.skel-field:last-child { margin-bottom: 0 !important; }
 
 .form-actions {
   position: sticky;
@@ -136,8 +213,16 @@ ion-textarea {
   font-weight: 800;
 }
 
+.form-actions ion-spinner {
+  width: 18px;
+  height: 18px;
+  --color: #ffffff;
+}
+
 @media (max-width: 420px) {
   .form-container { padding-inline: 12px; }
   .form-section { padding: 14px; }
-  .amount-input { font-size: 1.8rem; }
+  .amount-field ion-input,
+  .amount-field .amount-input { font-size: 1.75rem; }
+  .currency-prefix { font-size: 1.3rem; }
 }

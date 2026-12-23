@@ -1,10 +1,42 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
-import { AlertController, IonBackButton, IonButton, IonButtons, IonCheckbox, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar, ToastController } from '@ionic/angular/standalone';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
+import {
+  AlertController,
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonListHeader,
+  IonModal,
+  IonSelect,
+  IonSelectOption,
+  IonTitle,
+  IonToggle,
+  IonToolbar,
+  ToastController
+} from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline, chatbubbleEllipsesOutline } from 'ionicons/icons';
+import {
+  walletOutline,
+  notificationsOutline,
+  colorPaletteOutline,
+  shieldCheckmarkOutline,
+  logOutOutline,
+  downloadOutline,
+  cashOutline,
+  chevronForwardOutline,
+  trashOutline,
+  refreshOutline,
+  chatbubbleEllipsesOutline
+} from 'ionicons/icons';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { TransactionsService } from '../../services/transactions.service';
 import { TripsService } from '../../services/trips.service';
@@ -19,18 +51,47 @@ import { AppUpdateService } from '../../services/app-update.service';
 import { App } from '@capacitor/app';
 import appPackage from '../../../../package.json';
 
+interface AppNotification {
+  title: string;
+  message: string;
+  read: boolean;
+}
 
-import { ActivatedRoute } from '@angular/router';
-
-@Component({ selector: 'app-more', templateUrl: './more.page.html', styleUrls: ['./more.page.scss'], standalone: true, imports: [CommonModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonBackButton, IonList, IonListHeader, IonItem, IonLabel, IonIcon, IonToggle, IonSelect, IonSelectOption, IonButton, IonCheckbox, RouterLink, IonModal, PageRefresherComponent] })
-export class MorePage implements OnInit {
+@Component({
+  selector: 'app-more',
+  templateUrl: './more.page.html',
+  styleUrls: ['./more.page.scss'],
+  standalone: true,
+  imports: [
+    CommonModule,
+    IonContent,
+    IonHeader,
+    IonTitle,
+    IonToolbar,
+    IonButtons,
+    IonBackButton,
+    IonList,
+    IonListHeader,
+    IonItem,
+    IonLabel,
+    IonIcon,
+    IonToggle,
+    IonSelect,
+    IonSelectOption,
+    IonButton,
+    RouterLink,
+    IonModal,
+    PageRefresherComponent
+  ]
+})
+export class MorePage implements OnInit, AfterViewInit {
   user: CurrentUser | null = null;
   darkMode = false;
   currency = '₹';
   notificationsOpen = false;
   gmailConnections: GmailConnection[] = [];
   syncingGmailId: number | null = null;
-  notifications = [
+  notifications: AppNotification[] = [
     { title: 'Welcome to X-Tracker', message: 'Your spending insights and trip activity will appear here.', read: false }
   ];
   readonly isIosShortcutSection: boolean;
@@ -47,41 +108,57 @@ export class MorePage implements OnInit {
   appVersion = appPackage.version;
   refreshingAppFiles = false;
 
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
-    private readonly auth: AuthService, 
-    private readonly router: Router, 
-    private readonly alerts: AlertController, 
-    private readonly toast: ToastController, 
-    private readonly transactions: TransactionsService, 
-    private readonly trips: TripsService, 
-    private readonly theme: ThemeService, 
+    private readonly auth: AuthService,
+    private readonly router: Router,
+    private readonly alerts: AlertController,
+    private readonly toast: ToastController,
+    private readonly transactions: TransactionsService,
+    private readonly trips: TripsService,
+    private readonly theme: ThemeService,
     private readonly gmail: GmailService,
     private readonly route: ActivatedRoute,
     readonly platform: PlatformService,
     private readonly shortcut: ShortcutService,
-    private readonly appUpdate: AppUpdateService) {
+    private readonly appUpdate: AppUpdateService
+  ) {
     this.isIosShortcutSection = this.platform.isIos;
-    addIcons({ walletOutline, notificationsOutline, colorPaletteOutline, shieldCheckmarkOutline, logOutOutline, personCircleOutline, downloadOutline, cashOutline, chevronForwardOutline, trashOutline, settingsOutline, refreshOutline, chatbubbleEllipsesOutline });
+    addIcons({
+      walletOutline,
+      notificationsOutline,
+      colorPaletteOutline,
+      shieldCheckmarkOutline,
+      logOutOutline,
+      downloadOutline,
+      cashOutline,
+      chevronForwardOutline,
+      trashOutline,
+      refreshOutline,
+      chatbubbleEllipsesOutline
+    });
   }
 
   ngAfterViewInit(): void {
-    this.route.fragment.subscribe(fragment => {
-      if (fragment === 'sync') {
+    this.route.fragment
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(fragment => {
+        if (fragment !== 'sync') return;
         setTimeout(() => {
           document.getElementById('sync')?.scrollIntoView({
             behavior: 'smooth',
             block: 'start'
           });
         }, 300);
-      }
-    });
+      });
   }
 
   ngOnInit(): void {
     this.darkMode = this.theme.getTheme() === 'dark';
     this.currency = localStorage.getItem('xtracker-currency') || '₹';
     this.theme.initialize();
-    this.auth.getCurrentUser().subscribe(user => this.user = user);
+    this.auth.getCurrentUser({ skipLoader: true }).subscribe(user => this.user = user);
     if (this.platform.isAndroidApp || this.platform.showAndroidInstall) this.loadAndroidRelease();
     void this.loadInstalledAppVersion();
     const saved = localStorage.getItem('xtracker-notifications');
@@ -89,6 +166,10 @@ export class MorePage implements OnInit {
       try { this.notifications = JSON.parse(saved); } catch { /* reset invalid local data */ }
     }
     if (this.isIosShortcutSection) this.loadShortcutTokenStatus();
+  }
+
+  ionViewWillEnter(): void {
+    this.loadGmailConnections();
   }
 
   private loadShortcutTokenStatus(): void {
@@ -136,31 +217,60 @@ export class MorePage implements OnInit {
     }
   }
 
-  //ionViewWillEnter(): void { this.loadGmailConnections(true); }
-  loadGmailConnections(sync = false): void {
+  loadGmailConnections(): void {
     this.gmail.getConnections().subscribe({
-      next: connections => {
-        this.gmailConnections = connections;
-        if (sync) this.syncConnections(connections);
-      },
+      next: connections => this.gmailConnections = connections,
       error: () => this.gmailConnections = []
     });
   }
-  private syncConnections(connections: GmailConnection[]): void {
-    if (!connections.length) return;
-    forkJoin(connections.map(connection => this.gmail.sync(connection.id).pipe(catchError(() => of(null)))))
-      .subscribe(() => this.loadGmailConnections());
+
+  connectGmail(): void {
+    window.location.assign(this.gmail.connectUrl());
   }
-  connectGmail(): void { window.location.assign(this.gmail.connectUrl()); }
+
   syncGmail(connection: GmailConnection): void {
     this.syncingGmailId = connection.id;
-    this.gmail.sync(connection.id).subscribe({ next: result => { this.syncingGmailId = null; this.showToast(result.autoAdded ? `${result.autoAdded} transaction${result.autoAdded === 1 ? '' : 's'} added${result.pending ? `, ${result.pending} need review` : ''}.` : (result.pending ? `${result.pending} email${result.pending === 1 ? '' : 's'} need review.` : 'No new transaction emails found.')); this.loadGmailConnections(); }, error: error => { this.syncingGmailId = null; this.showToast(error?.error?.message || 'Gmail sync failed.'); this.loadGmailConnections(); } });
+    this.gmail.sync(connection.id).subscribe({
+      next: result => {
+        this.syncingGmailId = null;
+        this.showToast(result.autoAdded
+          ? `${result.autoAdded} transaction${result.autoAdded === 1 ? '' : 's'} added${result.pending ? `, ${result.pending} need review` : ''}.`
+          : (result.pending ? `${result.pending} email${result.pending === 1 ? '' : 's'} need review.` : 'No new transaction emails found.'));
+        this.loadGmailConnections();
+      },
+      error: error => {
+        this.syncingGmailId = null;
+        this.showToast(error?.error?.message || 'Gmail sync failed.');
+        this.loadGmailConnections();
+      }
+    });
   }
-  disconnectGmail(connection: GmailConnection): void { this.gmail.disconnect(connection.id).subscribe({ next: () => { this.gmailConnections = this.gmailConnections.filter(item => item.id !== connection.id); this.showToast('Gmail disconnected.'); }, error: () => this.showToast('Unable to disconnect Gmail.') }); }
 
-  toggleTheme(event: CustomEvent): void { this.darkMode = Boolean(event.detail?.checked); this.theme.setTheme(this.darkMode ? 'dark' : 'light'); }
-  setCurrency(event: CustomEvent): void { this.currency = event.detail.value || '₹'; localStorage.setItem('xtracker-currency', this.currency); }
-  openNotifications(): void { this.notificationsOpen = true; this.notifications = this.notifications.map(item => ({ ...item, read: true })); localStorage.setItem('xtracker-notifications', JSON.stringify(this.notifications)); }
+  disconnectGmail(connection: GmailConnection): void {
+    this.gmail.disconnect(connection.id).subscribe({
+      next: () => {
+        this.gmailConnections = this.gmailConnections.filter(item => item.id !== connection.id);
+        this.showToast('Gmail disconnected.');
+      },
+      error: () => this.showToast('Unable to disconnect Gmail.')
+    });
+  }
+
+  toggleTheme(event: CustomEvent): void {
+    this.darkMode = Boolean(event.detail?.checked);
+    this.theme.setTheme(this.darkMode ? 'dark' : 'light');
+  }
+
+  setCurrency(event: CustomEvent): void {
+    this.currency = event.detail.value || '₹';
+    localStorage.setItem('xtracker-currency', this.currency);
+  }
+
+  openNotifications(): void {
+    this.notificationsOpen = true;
+    this.notifications = this.notifications.map(item => ({ ...item, read: true }));
+    localStorage.setItem('xtracker-notifications', JSON.stringify(this.notifications));
+  }
 
   async editProfile(): Promise<void> {
     const alert = await this.alerts.create({
@@ -285,21 +395,43 @@ export class MorePage implements OnInit {
     return source.charAt(0).toUpperCase();
   }
 
-  get hasPendingGmailImports(): boolean { return this.gmailConnections.some(connection => connection.pendingImports > 0); }
+  get hasPendingGmailImports(): boolean {
+    return this.gmailConnections.some(connection => connection.pendingImports > 0);
+  }
 
   exportData(format: 'csv' | 'json'): void {
     forkJoin({ transactions: this.transactions.getTransactions(), trips: this.trips.getTrips() }).subscribe({
       next: ({ transactions, trips }) => {
-        if (format === 'json') { this.download(JSON.stringify({ exportedAt: new Date().toISOString(), transactions, trips }, null, 2), 'xtracker-export.json', 'application/json'); return; }
+        if (format === 'json') {
+          this.download(JSON.stringify({ exportedAt: new Date().toISOString(), transactions, trips }, null, 2), 'xtracker-export.json', 'application/json');
+          return;
+        }
         const rows = transactions.map(tx => [tx.transactionDate, tx.type, tx.title, tx.categoryName, tx.accountName, tx.amount, tx.isJointAccount ? tx.addedByName : '']);
-        const csv = [['Date', 'Type', 'Title', 'Category', 'Account', 'Amount', 'Added by'], ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        const csv = [['Date', 'Type', 'Title', 'Category', 'Account', 'Amount', 'Added by'], ...rows]
+          .map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(','))
+          .join('\n');
         this.download(csv, 'xtracker-transactions.csv', 'text/csv');
-      }, error: () => this.showToast('Unable to export data right now.')
+      },
+      error: () => this.showToast('Unable to export data right now.')
     });
   }
 
   async logout(): Promise<void> {
-    const alert = await this.alerts.create({ header: 'Sign out?', message: 'Your data will remain safely stored.', buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Sign out', role: 'destructive', handler: () => this.auth.logout().subscribe({ next: () => this.router.navigate(['/login']), error: () => this.showToast('Sign out failed. Please try again.') }) }] });
+    const alert = await this.alerts.create({
+      header: 'Sign out?',
+      message: 'Your data will remain safely stored.',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Sign out',
+          role: 'destructive',
+          handler: () => this.auth.logout().subscribe({
+            next: () => this.router.navigate(['/login']),
+            error: () => this.showToast('Sign out failed. Please try again.')
+          })
+        }
+      ]
+    });
     await alert.present();
   }
 
@@ -322,6 +454,17 @@ export class MorePage implements OnInit {
     await alert.present();
   }
 
-  private download(content: string, filename: string, type: string): void { const blob = new Blob([content], { type }); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url); }
-  private showToast(message: string, duration = 1800): void { this.toast.create({ message, duration, position: 'bottom' }).then(toast => toast.present()); }
+  private download(content: string, filename: string, type: string): void {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  private showToast(message: string, duration = 1800): void {
+    void this.toast.create({ message, duration, position: 'bottom' }).then(toast => toast.present());
+  }
 }
