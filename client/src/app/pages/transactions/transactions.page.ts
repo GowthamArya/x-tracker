@@ -19,6 +19,7 @@ import {
   IonSegment,
   IonBackButton,
   IonSkeletonText,
+  IonSpinner,
   IonToast
 } from '@ionic/angular/standalone';
 
@@ -82,6 +83,7 @@ interface TransactionGroup {
     PageRefresherComponent,
     IonBackButton,
     IonSkeletonText,
+    IonSpinner,
     IonToast
   ]
 })
@@ -104,6 +106,8 @@ export class TransactionsPage implements OnInit {
   loadError = '';
 
   deletingId: number | null = null;
+
+  openingId: number | null = null;
 
   toastOpen = false;
 
@@ -157,6 +161,7 @@ export class TransactionsPage implements OnInit {
 
 
   ionViewWillEnter(): void {
+    this.openingId = null;
     this.loadTransactions();
   }
 
@@ -360,10 +365,11 @@ export class TransactionsPage implements OnInit {
     // Category filter
     if (this.filter?.categoryId != null) {
 
+      const selectedName = (this.filter?.categoryName ?? '').trim().toLowerCase();
       filtered = filtered.filter(
         transaction =>
-          transaction.categoryId ===
-          this.filter?.categoryId
+          transaction.categoryId === this.filter?.categoryId ||
+          (!!selectedName && (transaction.categoryName ?? '').trim().toLowerCase() === selectedName)
       );
     }
 
@@ -396,8 +402,16 @@ export class TransactionsPage implements OnInit {
   }
 
 
-  viewTransaction(transaction: Transaction): void {
-    void this.router.navigate(['/tabs/transactions', transaction.id]);
+  viewTransaction(transaction: Transaction, event?: MouseEvent): void {
+    if (event && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) {
+      return;
+    }
+    event?.preventDefault();
+    if (this.openingId !== null) return;
+    this.openingId = transaction.id;
+    void this.router.navigate(['/tabs/transactions', transaction.id]).then(opened => {
+      if (!opened) this.openingId = null;
+    });
   }
 
 

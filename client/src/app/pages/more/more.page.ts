@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
@@ -25,17 +25,8 @@ import {
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
-  walletOutline,
-  notificationsOutline,
-  colorPaletteOutline,
-  shieldCheckmarkOutline,
-  logOutOutline,
-  downloadOutline,
-  cashOutline,
   chevronForwardOutline,
-  trashOutline,
-  refreshOutline,
-  chatbubbleEllipsesOutline
+  trashOutline
 } from 'ionicons/icons';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { TransactionsService } from '../../services/transactions.service';
@@ -63,7 +54,7 @@ interface AppNotification {
   styleUrls: ['./more.page.scss'],
   standalone: true,
   imports: [
-    CommonModule,
+    DatePipe,
     IonContent,
     IonHeader,
     IonTitle,
@@ -126,17 +117,8 @@ export class MorePage implements OnInit, AfterViewInit {
   ) {
     this.isIosShortcutSection = this.platform.isIos;
     addIcons({
-      walletOutline,
-      notificationsOutline,
-      colorPaletteOutline,
-      shieldCheckmarkOutline,
-      logOutOutline,
-      downloadOutline,
-      cashOutline,
       chevronForwardOutline,
-      trashOutline,
-      refreshOutline,
-      chatbubbleEllipsesOutline
+      trashOutline
     });
   }
 

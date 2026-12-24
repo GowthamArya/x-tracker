@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Category, CategoryType } from '../models/category.model';
 
@@ -32,7 +32,18 @@ export class CategoriesService {
       params = params.set('type', type);
     }
 
-    return this.http.get<Category[]>(this.apiUrl, { params });
+    return this.http.get<Category[]>(this.apiUrl, { params }).pipe(
+      // Hide duplicate categories with the same name and type.
+      map(categories => {
+        const seen = new Set<string>();
+        return categories.filter(category => {
+          const key = `${category.type}|${(category.name ?? '').trim().toLowerCase()}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      })
+    );
   }
 
   createCategory(

@@ -14,7 +14,7 @@
 
     <!-- Profile -->
     <button type="button" class="profile-card" (click)="editProfile()" aria-label="Edit profile">
-      <span class="profile-avatar" [class.has-photo]="profileAvatar">
+      <span class="profile-avatar">
         @if (profileAvatar) {
           <img [src]="profileAvatar" [alt]="user?.name || 'Profile photo'" referrerpolicy="no-referrer" />
         } @else {
@@ -35,7 +35,6 @@
       </ion-list-header>
 
       <ion-item>
-        <ion-icon name="color-palette-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>
           <h2>Dark mode</h2>
           <p>Adjust the app appearance</p>
@@ -44,7 +43,6 @@
       </ion-item>
 
       <ion-item>
-        <ion-icon name="cash-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>Currency</ion-label>
         <ion-select slot="end" [value]="currency" (ionChange)="setCurrency($event)" interface="popover" aria-label="Currency">
           <ion-select-option value="₹">₹ INR</ion-select-option>
@@ -55,7 +53,6 @@
       </ion-item>
 
       <ion-item button detail="true" routerLink="/tabs/accounts">
-        <ion-icon name="wallet-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>
           <h2>Accounts</h2>
           <p>Manage bank and cash accounts</p>
@@ -64,7 +61,6 @@
 
       @if (isIosShortcutSection) {
         <ion-item button detail="true" routerLink="/shortcut-setup">
-          <ion-icon name="shield-checkmark-outline" slot="start" class="item-icon primary"></ion-icon>
           <ion-label>
             <h2>iPhone Shortcut</h2>
             <p>Set up transaction alerts and manage your token</p>
@@ -74,7 +70,6 @@
 
       @if (platform.isAndroid) {
         <ion-item button detail="true" [routerLink]="['/shortcut-setup']" [queryParams]="{ platform: 'android' }">
-          <ion-icon name="shield-checkmark-outline" slot="start" class="item-icon primary"></ion-icon>
           <ion-label>
             <h2>Android notifications</h2>
             <p>Set up MacroDroid tracking and manage your token</p>
@@ -83,7 +78,6 @@
       }
 
       <ion-item button detail="true" (click)="openNotifications()">
-        <ion-icon name="notifications-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>
           <h2>Notifications</h2>
           <p>View alerts and reminders</p>
@@ -93,93 +87,87 @@
 
     <!-- Android app -->
     @if (platform.isAndroidApp || platform.showAndroidInstall) {
-      <section class="shortcut-card app-card" aria-labelledby="android-card-title">
-        <span class="eyebrow">ANDROID APP</span>
-        <h2 id="android-card-title">X-Tracker for Android</h2>
-        <p>Install X-Tracker for a better experience.</p>
+      <ion-list inset="true">
+        <ion-list-header>
+          <ion-label>Android app</ion-label>
+        </ion-list-header>
 
-        @if (appReleaseLoading) {
-          <small role="status">Checking app version…</small>
-        } @else if (appInstallLoading) {
-          <small role="status">Preparing download…</small>
-        } @else if (appUpdateAvailable) {
-          <div class="shortcut-status">
-            <strong>New version available</strong>
-            <span>Version {{ appRelease?.versionName }} is ready</span>
-          </div>
-        } @else if (platform.isAndroidApp) {
-          <div class="shortcut-status">
-            <strong>App is up to date</strong>
-            <span>Version {{ appRelease?.versionName }}</span>
-          </div>
-        } @else {
-          <div class="shortcut-status">
-            <strong>Android installation available</strong>
-            <span>Install X-Tracker on your device</span>
-          </div>
-        }
-
-        <ion-button
-          expand="block"
-          [disabled]="appReleaseLoading || appInstallLoading || (platform.isAndroidApp && appRelease && !appUpdateAvailable)"
-          (click)="installOrUpdateAndroid()">
-          <ion-icon [name]="appUpdateAvailable ? 'refresh-outline' : 'download-outline'" slot="start"></ion-icon>
-          {{ appUpdateAvailable ? 'Update Android App' : platform.isAndroidApp ? 'App Installed' : 'Install Android App' }}
-        </ion-button>
-      </section>
+        <ion-item>
+          <ion-label>
+            <h2>X-Tracker for Android</h2>
+            <p>
+              @if (appReleaseLoading) {
+                Checking app version…
+              } @else if (appInstallLoading) {
+                Preparing download…
+              } @else if (appUpdateAvailable) {
+                Version {{ appRelease?.versionName }} is ready
+              } @else if (platform.isAndroidApp) {
+                Version {{ appRelease?.versionName || appVersion }} installed
+              } @else {
+                Install X-Tracker on your device
+              }
+            </p>
+          </ion-label>
+          <ion-button
+            slot="end"
+            fill="outline"
+            size="small"
+            [disabled]="appReleaseLoading || appInstallLoading || (platform.isAndroidApp && appRelease && !appUpdateAvailable)"
+            (click)="installOrUpdateAndroid()">
+            {{ appUpdateAvailable ? 'Update' : platform.isAndroidApp ? 'Installed' : 'Install' }}
+          </ion-button>
+        </ion-item>
+      </ion-list>
     }
 
     <!-- Android notifications -->
     @if (platform.isAndroidApp) {
-      <section class="shortcut-card app-card" aria-labelledby="android-tracking-title">
-        <span class="eyebrow">ANDROID NOTIFICATIONS</span>
-        <h2 id="android-tracking-title">Track transaction alerts with MacroDroid</h2>
-        <p>X-Tracker does not ask for notification access. Install MacroDroid, grant notification access to MacroDroid, and send matching alerts to X-Tracker with your token.</p>
-        <ion-button expand="block" fill="outline" [routerLink]="['/shortcut-setup']" [queryParams]="{ platform: 'android' }">Open Android setup</ion-button>
-        <small>Your token authorizes only the macro to send transaction data to your account. You can regenerate it at any time.</small>
+      <section class="info-card" aria-labelledby="android-tracking-title">
+        <h2 id="android-tracking-title">Track bank alerts</h2>
+        <p>X-Tracker does not ask for notification access. Install MacroDroid, allow notification access for MacroDroid, and send matching alerts to X-Tracker with your token.</p>
+        <ion-button fill="outline" size="small" [routerLink]="['/shortcut-setup']" [queryParams]="{ platform: 'android' }">Open Android setup</ion-button>
       </section>
     }
 
     <!-- iPhone Shortcut -->
     @if (isIosShortcutSection) {
-      <section class="shortcut-card app-card" aria-labelledby="shortcut-card-title">
-        <span class="eyebrow">IPHONE / IPAD SHORTCUTS</span>
+      <section class="info-card" aria-labelledby="shortcut-card-title">
         <h2 id="shortcut-card-title">Track bank SMS automatically</h2>
-        <p>Add the X-Tracker Shortcut, then create a personal automation that runs it when a bank SMS arrives. Your token authorizes only the Shortcut to send transaction data to your account.</p>
+        <p>Add the X-Tracker Shortcut, then create a personal automation that runs it when a bank SMS arrives.</p>
 
         @if (shortcutTokenLoading) {
-          <small role="status">Checking your Shortcut token…</small>
+          <p class="info-status" role="status">Checking your Shortcut token…</p>
         } @else if (shortcutTokenStatus.valid) {
-          <div class="shortcut-status">
-            <strong>Shortcut token configured</strong>
-            <span>Active until {{ shortcutTokenStatus.expiresAt | date:'mediumDate' }}</span>
-          </div>
-          <ion-button fill="outline" [disabled]="generatingShortcutToken" (click)="generateShortcutToken()">
+          <p class="info-status ok">
+            Token active until {{ shortcutTokenStatus.expiresAt | date:'mediumDate' }}
+          </p>
+          <ion-button fill="outline" size="small" [disabled]="generatingShortcutToken" (click)="generateShortcutToken()">
             {{ generatingShortcutToken ? 'Generating…' : 'Regenerate token' }}
           </ion-button>
         } @else {
-          <ion-button [disabled]="generatingShortcutToken" (click)="generateShortcutToken()">
+          <ion-button size="small" [disabled]="generatingShortcutToken" (click)="generateShortcutToken()">
             {{ generatingShortcutToken ? 'Generating…' : 'Generate Shortcut token' }}
           </ion-button>
         }
 
         @if (shortcutTokenOnce) {
-          <div class="shortcut-token">
+          <div class="token-box">
             <label for="shortcut-token">Copy this token now. It will not be shown again.</label>
             <div>
               <input id="shortcut-token" [value]="shortcutTokenOnce" readonly />
-              <ion-button fill="outline" (click)="copyShortcutToken()">{{ shortcutTokenCopied ? 'Copied' : 'Copy' }}</ion-button>
+              <ion-button fill="outline" size="small" (click)="copyShortcutToken()">{{ shortcutTokenCopied ? 'Copied' : 'Copy' }}</ion-button>
             </div>
           </div>
         }
 
-        <ol>
+        <ol class="info-steps">
           <li>Add the shared Shortcut from the link below.</li>
           <li>Open Shortcuts → Automation → New Automation → Notification.</li>
           <li>Choose your bank app or SMS notifications and run the X-Tracker Shortcut.</li>
           <li>Paste your token into the Shortcut's Authorization header as <code>Bearer &lt;token&gt;</code>.</li>
         </ol>
-        <a class="shortcut-link" [href]="shortcutICloudUrl" target="_blank" rel="noopener noreferrer">Add X-Tracker Shortcut</a>
+        <a class="info-link" [href]="shortcutICloudUrl" target="_blank" rel="noopener noreferrer">Add X-Tracker Shortcut</a>
       </section>
     }
 
@@ -191,7 +179,6 @@
 
       @for (connection of gmailConnections; track connection.id) {
         <ion-item>
-          <ion-icon name="shield-checkmark-outline" slot="start" class="item-icon success"></ion-icon>
           <ion-label>
             <h2>{{ connection.gmailAddress }}</h2>
             <p>
@@ -214,7 +201,6 @@
       }
 
       <ion-item button detail="true" (click)="connectGmail()">
-        <ion-icon name="wallet-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>
           <h2>{{ gmailConnections.length ? 'Add another Gmail' : 'Connect Gmail' }}</h2>
           <p>Read-only access for transaction emails</p>
@@ -223,7 +209,6 @@
 
       @if (hasPendingGmailImports) {
         <ion-item button detail="true" routerLink="/tabs/gmail-imports">
-          <ion-icon name="notifications-outline" slot="start" class="item-icon primary"></ion-icon>
           <ion-label>
             <h2>Review imported transactions</h2>
             <p>Confirm or dismiss your suggestions</p>
@@ -239,7 +224,6 @@
       </ion-list-header>
 
       <ion-item button detail="true" [disabled]="refreshingAppFiles" (click)="refreshAppFiles()">
-        <ion-icon name="refresh-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>
           <h2>Refresh app files</h2>
           <p>{{ refreshingAppFiles ? 'Clearing cached files…' : 'Clear cached pages and reload the latest version' }}</p>
@@ -247,7 +231,6 @@
       </ion-item>
 
       <ion-item button (click)="exportData('csv')">
-        <ion-icon name="download-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>
           <h2>Export CSV</h2>
           <p>Download your transactions</p>
@@ -255,7 +238,6 @@
       </ion-item>
 
       <ion-item button (click)="exportData('json')">
-        <ion-icon name="download-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>
           <h2>Export JSON</h2>
           <p>Download a complete backup</p>
@@ -263,7 +245,6 @@
       </ion-item>
 
       <ion-item button detail="true" routerLink="/tabs/dashboard">
-        <ion-icon name="shield-checkmark-outline" slot="start" class="item-icon primary"></ion-icon>
         <ion-label>
           <h2>Security</h2>
           <p>Review session and account security</p>
@@ -277,8 +258,7 @@
         <ion-label>Account</ion-label>
       </ion-list-header>
 
-      <ion-item button detail="false" class="danger-item" (click)="deleteAccount()">
-        <ion-icon name="trash-outline" slot="start" class="item-icon danger"></ion-icon>
+      <ion-item button class="danger-item" (click)="deleteAccount()">
         <ion-label>
           <h2>Delete my account</h2>
           <p>Permanently remove your data</p>
@@ -294,7 +274,6 @@
     </nav>
 
     <ion-button expand="block" fill="outline" class="sign-out-button" (click)="logout()">
-      <ion-icon name="log-out-outline" slot="start"></ion-icon>
       Sign out
     </ion-button>
 
@@ -315,7 +294,6 @@
           <ion-list>
             @for (item of notifications; track $index) {
               <ion-item>
-                <ion-icon name="notifications-outline" slot="start" class="item-icon primary"></ion-icon>
                 <ion-label>
                   <h2>{{ item.title }}</h2>
                   <p>{{ item.message }}</p>

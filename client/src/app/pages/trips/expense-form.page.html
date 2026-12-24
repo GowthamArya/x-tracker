@@ -63,7 +63,10 @@
               placeholder="e.g. Dinner at beach shack"
               class="custom-input desc-input"
               maxlength="200"
-              autocomplete="off">
+              autocomplete="on"
+              autocorrect="on"
+              spellcheck="true"
+              inputmode="text">
             </ion-input>
 
             @if (descriptionSuggestions.length > 0) {

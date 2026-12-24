@@ -100,7 +100,7 @@ export class TransactionDetailPage implements OnInit {
     }
     this.error = '';
 
-    this.transactions.getTransactionById(this.transactionId).subscribe({
+    this.transactions.getTransactionById(this.transactionId, { skipLoader: true }).subscribe({
       next: transaction => {
         this.transaction = transaction;
         this.loading = false;

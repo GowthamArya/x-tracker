@@ -54,6 +54,7 @@
 
           <div class="guest-picker" *ngIf="isLoggedIn && invite.guestOptions?.length">
             <p class="guest-picker__label">Which guest name belongs to you?</p>
+            <p class="guest-picker__hint" *ngIf="matchingGuestId !== null">We found your email in this list. That name is selected for you.</p>
 
             <div class="guest-list" role="radiogroup" aria-label="Select your guest profile">
               <label class="guest-option" [class.selected]="selectedGuestMemberId === null">
@@ -72,17 +73,24 @@
               </label>
 
               @for (guest of invite.guestOptions; track guest.id) {
-                <label class="guest-option" [class.selected]="selectedGuestMemberId === guest.id">
+                <label
+                  class="guest-option"
+                  [class.selected]="selectedGuestMemberId === guest.id"
+                  [class.matching]="isMatchingGuest(guest)"
+                  [class.disabled]="isGuestDisabled(guest)">
                   <input
                     type="radio"
                     name="guestMember"
                     [value]="guest.id"
-                    [disabled]="joining"
+                    [disabled]="joining || isGuestDisabled(guest)"
                     [(ngModel)]="selectedGuestMemberId"
                   />
                   <span class="guest-option__radio"></span>
                   <span class="guest-option__info">
-                    <span class="guest-option__name">{{ guest.name }}</span>
+                    <span class="guest-option__name">
+                      {{ guest.name }}
+                      <span class="guest-option__badge" *ngIf="isMatchingGuest(guest)">Matches your email</span>
+                    </span>
                     <span class="guest-option__email" *ngIf="guest.email">{{ guest.email }}</span>
                   </span>
                 </label>

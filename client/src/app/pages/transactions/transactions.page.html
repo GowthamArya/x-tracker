@@ -143,11 +143,13 @@
 
             @for (transaction of group.items; track transaction.id) {
 
-              <div class="transaction-row" [class.is-deleting]="deletingId === transaction.id">
+              <div class="transaction-row" [class.is-deleting]="deletingId === transaction.id" [class.is-opening]="openingId === transaction.id">
 
                 <a
                   class="transaction-main"
-                  [routerLink]="['/tabs/transactions', transaction.id]"
+                  [attr.href]="'/tabs/transactions/' + transaction.id"
+                  (click)="viewTransaction(transaction, $event)"
+                  [attr.aria-busy]="openingId === transaction.id"
                   [attr.aria-label]="'Open ' + transaction.title">
 
                   <span class="transaction-mark" [class.income]="transaction.type === 'income'">
@@ -171,7 +173,11 @@
                     {{ transaction.type === 'income' ? '+' : '-' }}₹{{ transaction.amount | number:'1.0-2' }}
                   </span>
 
-                  <ion-icon class="transaction-chevron" name="chevron-forward-outline"></ion-icon>
+                  @if (openingId === transaction.id) {
+                    <ion-spinner class="transaction-chevron row-spinner" name="crescent"></ion-spinner>
+                  } @else {
+                    <ion-icon class="transaction-chevron" name="chevron-forward-outline"></ion-icon>
+                  }
 
                 </a>
 

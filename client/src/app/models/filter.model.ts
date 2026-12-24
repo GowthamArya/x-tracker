@@ -9,5 +9,6 @@ export interface FilterValue {
   preset: DateFilterPreset;
   dateRange: DateRange;
   categoryId: number | null;
+  categoryName?: string | null;
   categoryType: 'income' | 'expense' | null;
 }

@@ -25,7 +25,7 @@ import {
   IonSkeletonText,
 } from '@ionic/angular/standalone';
 
-import { TransactionType } from '../../models/transaction.model';
+import { Transaction, TransactionType } from '../../models/transaction.model';
 import { TransactionRequest } from '../../models/transaction-request.model';
 import { Account } from '../../models/account.model';
 import { Category } from '../../models/category.model';
@@ -107,6 +107,13 @@ export class AddTransactionPage implements OnInit {
 
   categories: Category[] = [];
 
+  pastTransactions: Transaction[] = [];
+
+  private static readonly DEFAULT_TITLES: Record<TransactionType, string[]> = {
+    expense: ['Groceries', 'Food', 'Rent', 'Fuel', 'Transport', 'Bills', 'Shopping', 'Medicine'],
+    income: ['Salary', 'Freelance', 'Refund', 'Interest', 'Gift'],
+  };
+
   showCategoryInput = false;
 
   newCategoryName = '';
@@ -140,6 +147,7 @@ export class AddTransactionPage implements OnInit {
 
   ngOnInit(): void {
     this.loadAccounts();
+    this.loadPastTransactions();
 
     this.route.queryParams
       .pipe(
@@ -148,6 +156,70 @@ export class AddTransactionPage implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(editId => this.handleEditParam(editId));
+  }
+
+  private loadPastTransactions(): void {
+    this.transactionsService.getTransactions({ skipLoader: true }).subscribe({
+      next: (transactions) => {
+        this.pastTransactions = transactions;
+      },
+      error: () => {
+        this.pastTransactions = [];
+      },
+    });
+  }
+
+  get titleSuggestions(): string[] {
+    const query = this.title.trim().toLowerCase();
+    const seen = new Set<string>();
+    const pool: string[] = [];
+
+    const pastTitles = this.pastTransactions
+      .filter(t => t.type === this.transactionType)
+      .sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime())
+      .map(t => (t.title ?? '').trim())
+      .filter(Boolean);
+
+    for (const item of [...pastTitles, ...AddTransactionPage.DEFAULT_TITLES[this.transactionType]]) {
+      const key = item.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pool.push(item);
+    }
+
+    const matching = query
+      ? pool.filter(item => item.toLowerCase().includes(query) && item.toLowerCase() !== query)
+      : pool;
+
+    return matching.slice(0, 6);
+  }
+
+  get amountSuggestions(): number[] {
+    const title = this.title.trim().toLowerCase();
+    const sameType = this.pastTransactions
+      .filter(t => t.type === this.transactionType && t.amount > 0)
+      .sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime());
+    const matchingTitle = title
+      ? sameType.filter(t => (t.title ?? '').trim().toLowerCase() === title)
+      : [];
+
+    const seen = new Set<number>();
+    const amounts: number[] = [];
+    for (const item of [...matchingTitle, ...sameType]) {
+      if (seen.has(item.amount) || item.amount === this.amount) continue;
+      seen.add(item.amount);
+      amounts.push(item.amount);
+      if (amounts.length >= 4) break;
+    }
+    return amounts;
+  }
+
+  pickTitle(value: string): void {
+    this.title = value;
+  }
+
+  pickAmount(value: number): void {
+    this.amount = value;
   }
 
   onTransactionTypeChange(): void {

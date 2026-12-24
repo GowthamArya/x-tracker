@@ -73,7 +73,14 @@ export class FilterPage implements OnInit {
 
     request$.subscribe({
       next: (categories) => {
-        this.categories = categories;
+        // Show each category name once in the filter list.
+        const seen = new Set<string>();
+        this.categories = categories.filter(category => {
+          const key = (category.name ?? '').trim().toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
       },
       error: (error) => {
         console.error('Failed to load categories', error);
@@ -116,6 +123,7 @@ export class FilterPage implements OnInit {
       preset: this.selectedPreset,
       dateRange,
       categoryId: this.selectedCategoryId,
+      categoryName: this.categories.find(c => c.id === this.selectedCategoryId)?.name ?? null,
       categoryType: this.categoryType ?? this.selectedCategoryType ?? null
     });
   }

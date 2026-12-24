@@ -1,0 +1,37 @@
+.app-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(var(--app-primary-rgb), 0.18);
+  pointer-events: none;
+}
+
+.app-nav-progress span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--app-primary-color);
+  animation: app-nav-slide 0.9s ease-in-out infinite;
+}
+
+@keyframes app-nav-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-nav-progress span {
+    animation: none;
+    width: 100%;
+  }
+}

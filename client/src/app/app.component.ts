@@ -1,6 +1,6 @@
 import { ApplicationRef, Component } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { NavigationCancel, NavigationEnd, NavigationError, Router } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 import { IonApp, IonRouterOutlet, IonSpinner } from '@ionic/angular/standalone';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -16,10 +16,12 @@ import { AndroidSmsService } from './services/android-sms.service';
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
+  styleUrls: ['./app.component.scss'],
   imports: [AsyncPipe, IonApp, IonRouterOutlet, IonSpinner],
 })
 export class AppComponent {
   readonly loading$ = this.loading.loading$;
+  navigating = false;
 
   constructor(
     private readonly loading: LoadingService,
@@ -29,6 +31,17 @@ export class AppComponent {
     private readonly androidSms: AndroidSmsService
   ) {
     addIcons({ refreshOutline });
+    this.router.events.subscribe(event => {
+      if (event instanceof NavigationStart) {
+        this.navigating = true;
+      } else if (
+        event instanceof NavigationEnd ||
+        event instanceof NavigationCancel ||
+        event instanceof NavigationError
+      ) {
+        this.navigating = false;
+      }
+    });
     this.loading.start();
     void this.releaseInitialLoading();
     if (this.platform.isAndroidApp) {

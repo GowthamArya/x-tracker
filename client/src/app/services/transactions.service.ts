@@ -30,10 +30,15 @@ export class TransactionsService {
   }
 
   getTransactionById(
-    id: number
+    id: number,
+    options?: { skipLoader?: boolean }
   ): Observable<Transaction> {
+    const requestOptions = options?.skipLoader
+      ? { context: new HttpContext().set(SKIP_LOADING, true) }
+      : {};
     return this.http.get<Transaction>(
-      `${this.apiUrl}/${id}`
+      `${this.apiUrl}/${id}`,
+      requestOptions
     );
   }
 

@@ -22,6 +22,8 @@ export class JoinTripPage implements OnInit {
   isLoggedIn = false;
   joining = false;
   selectedGuestMemberId: number | null = null;
+  userEmail = '';
+  matchingGuestId: number | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -57,12 +59,36 @@ export class JoinTripPage implements OnInit {
   }
 
   private checkAuth(): void {
-    this.auth.isLoggedIn().subscribe({
-      next: (isLoggedIn) => {
-        this.isLoggedIn = isLoggedIn;
+    this.auth.getCurrentUser({ skipLoader: true }).subscribe({
+      next: (user) => {
+        this.isLoggedIn = user !== null;
+        this.userEmail = (user?.email ?? '').trim().toLowerCase();
+        this.matchingGuestId = this.findMatchingGuestId();
+        if (this.matchingGuestId !== null) {
+          this.selectedGuestMemberId = this.matchingGuestId;
+        }
+        this.loading = false;
+      },
+      error: () => {
+        this.isLoggedIn = false;
         this.loading = false;
       }
     });
+  }
+
+  private findMatchingGuestId(): number | null {
+    if (!this.userEmail) return null;
+    const options: Array<{ id: number; email?: string | null }> = this.invite?.guestOptions ?? [];
+    const match = options.find(g => (g.email ?? '').trim().toLowerCase() === this.userEmail);
+    return match ? match.id : null;
+  }
+
+  isMatchingGuest(guest: { id: number }): boolean {
+    return this.matchingGuestId !== null && guest.id === this.matchingGuestId;
+  }
+
+  isGuestDisabled(guest: { id: number }): boolean {
+    return this.matchingGuestId !== null && guest.id !== this.matchingGuestId;
   }
 
   login(): void {

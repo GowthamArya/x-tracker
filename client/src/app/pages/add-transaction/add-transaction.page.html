@@ -72,6 +72,14 @@
           ></ion-input>
         </div>
 
+        @if (amountSuggestions.length > 0) {
+          <div class="suggestions" aria-label="Amount suggestions">
+            @for (value of amountSuggestions; track value) {
+              <button type="button" class="suggestion-chip" (click)="pickAmount(value)">₹{{ value }}</button>
+            }
+          </div>
+        }
+
         @if (submitted && (amount === null || amount <= 0)) {
           <p class="error-message">
             Please enter an amount greater than 0.
@@ -87,12 +95,24 @@
 
         <ion-input
           type="text"
+          inputmode="text"
+          autocomplete="on"
+          autocorrect="on"
+          spellcheck="true"
           placeholder="e.g. Grocery Shopping"
           aria-label="Title"
           [class.invalid]="submitted && !title.trim()"
           [(ngModel)]="title"
           (ionBlur)="formatTitle()"
         ></ion-input>
+
+        @if (titleSuggestions.length > 0) {
+          <div class="suggestions" aria-label="Title suggestions">
+            @for (suggestion of titleSuggestions; track suggestion) {
+              <button type="button" class="suggestion-chip" (click)="pickTitle(suggestion)">{{ suggestion }}</button>
+            }
+          </div>
+        }
 
         @if (submitted && !title.trim()) {
           <p class="error-message">
