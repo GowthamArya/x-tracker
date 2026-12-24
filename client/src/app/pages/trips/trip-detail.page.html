@@ -593,7 +593,7 @@
 
           <div class="form-row">
             <label class="form-label" for="settle-notes">Notes / reference</label>
-            <ion-input id="settle-notes" [(ngModel)]="settleNotes" placeholder="e.g. UPI transfer, cash" class="custom-input"></ion-input>
+            <ion-input id="settle-notes" [(ngModel)]="settleNotes" appTitleCase placeholder="e.g. UPI transfer, cash" class="custom-input"></ion-input>
           </div>
 
           @if (settlePayerMemberId && settleReceiverMemberId && settlePayerMemberId !== settleReceiverMemberId && settleAmount && settleAmount > 0) {
@@ -646,7 +646,7 @@
 
           <div class="form-row">
             <label class="form-label" for="guest-name">Full name *</label>
-            <ion-input id="guest-name" [(ngModel)]="guestName" placeholder="e.g. Rahul Sharma" maxlength="200" class="custom-input"></ion-input>
+            <ion-input id="guest-name" [(ngModel)]="guestName" appTitleCase placeholder="e.g. Rahul Sharma" maxlength="200" class="custom-input"></ion-input>
           </div>
 
           <div class="form-row">

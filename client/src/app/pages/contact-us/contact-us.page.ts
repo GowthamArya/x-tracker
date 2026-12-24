@@ -4,13 +4,14 @@ import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonHeader, IonInput, IonTextarea, IonTitle, IonToolbar, IonList, IonItem } from '@ionic/angular/standalone';
 import { environment } from '../../../environments/environment';
+import { TitleCaseDirective } from '../../directives/title-case.directive';
 
 @Component({
   selector: 'app-contact-us',
   standalone: true,
   templateUrl: './contact-us.page.html',
   styleUrls: ['./contact-us.page.scss'],
-  imports: [FormsModule, RouterLink, IonButton, IonContent, IonHeader, IonInput, IonTextarea, IonTitle, IonToolbar]
+  imports: [FormsModule, RouterLink, IonButton, IonContent, IonHeader, IonInput, IonTextarea, IonTitle, IonToolbar, TitleCaseDirective]
 })
 export class ContactUsPage {
   name = '';

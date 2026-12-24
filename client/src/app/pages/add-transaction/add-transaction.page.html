@@ -99,11 +99,11 @@
           autocomplete="on"
           autocorrect="on"
           spellcheck="true"
+          appTitleCase
           placeholder="e.g. Grocery Shopping"
           aria-label="Title"
           [class.invalid]="submitted && !title.trim()"
           [(ngModel)]="title"
-          (ionBlur)="formatTitle()"
         ></ion-input>
 
         @if (titleSuggestions.length > 0) {
@@ -157,6 +157,7 @@
           <div class="new-category">
             <ion-input
               type="text"
+              appTitleCase
               placeholder="New category name"
               aria-label="New category name"
               [(ngModel)]="newCategoryName"
@@ -220,6 +221,7 @@
             <ion-label class="field-label"><ion-icon name="wallet-outline"></ion-icon>New Account</ion-label>
             <ion-input
               type="text"
+              appTitleCase
               placeholder="Account name"
               aria-label="Account name"
               [(ngModel)]="newAccountName"
@@ -283,6 +285,7 @@
         <ion-label class="field-label"><ion-icon name="document-text-outline"></ion-icon>Notes</ion-label>
 
         <ion-textarea
+          appTitleCase
           placeholder="Optional notes"
           aria-label="Notes"
           [autoGrow]="true"

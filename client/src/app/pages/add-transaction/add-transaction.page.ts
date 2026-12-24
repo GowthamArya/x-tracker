@@ -33,6 +33,7 @@ import { CategoriesService } from '../../services/categories.service';
 import { AccountsService } from '../../services/accounts.service';
 import { TransactionsService } from '../../services/transactions.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
+import { TitleCaseDirective } from '../../directives/title-case.directive';
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
@@ -70,6 +71,7 @@ import {
     IonSpinner,
     IonSkeletonText,
     PageRefresherComponent,
+    TitleCaseDirective,
   ],
 })
 export class AddTransactionPage implements OnInit {
@@ -534,10 +536,4 @@ export class AddTransactionPage implements OnInit {
     });
   }
 
-  formatTitle(): void {
-    this.title = this.title
-      .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/\b\w/g, (char: string) => char.toUpperCase());
-  }
 }

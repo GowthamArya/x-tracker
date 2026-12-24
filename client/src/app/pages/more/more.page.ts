@@ -25,8 +25,21 @@ import {
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
+  alertCircleOutline,
+  cashOutline,
   chevronForwardOutline,
-  trashOutline
+  codeDownloadOutline,
+  downloadOutline,
+  logoGoogle,
+  mailOutline,
+  moonOutline,
+  notificationsOutline,
+  phonePortraitOutline,
+  receiptOutline,
+  refreshOutline,
+  shieldCheckmarkOutline,
+  trashOutline,
+  walletOutline
 } from 'ionicons/icons';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { TransactionsService } from '../../services/transactions.service';
@@ -117,8 +130,21 @@ export class MorePage implements OnInit, AfterViewInit {
   ) {
     this.isIosShortcutSection = this.platform.isIos;
     addIcons({
+      alertCircleOutline,
+      cashOutline,
       chevronForwardOutline,
-      trashOutline
+      codeDownloadOutline,
+      downloadOutline,
+      logoGoogle,
+      mailOutline,
+      moonOutline,
+      notificationsOutline,
+      phonePortraitOutline,
+      receiptOutline,
+      refreshOutline,
+      shieldCheckmarkOutline,
+      trashOutline,
+      walletOutline
     });
   }
 

@@ -66,6 +66,7 @@
               autocomplete="on"
               autocorrect="on"
               spellcheck="true"
+              appTitleCase
               inputmode="text">
             </ion-input>
 
@@ -225,7 +226,7 @@
 
           <div class="form-group">
             <label class="form-label" for="expense-notes">Notes <span class="optional">(optional)</span></label>
-            <ion-input id="expense-notes" [(ngModel)]="notes" placeholder="Receipt, bill info..." maxlength="1000" class="custom-input"></ion-input>
+            <ion-input id="expense-notes" [(ngModel)]="notes" placeholder="Receipt, bill info..." maxlength="1000" class="custom-input" appTitleCase></ion-input>
             @if (noteSuggestions.length > 0) {
               <div class="suggestions" aria-label="Note suggestions">
                 @for (note of noteSuggestions; track note) {

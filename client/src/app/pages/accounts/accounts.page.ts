@@ -29,6 +29,7 @@ import { AccountInvitesService } from '../../services/account-invites.service';
 import { ShareService } from '../../services/share.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { environment } from '../../../environments/environment';
+import { TitleCaseDirective } from '../../directives/title-case.directive';
 
 @Component({
   selector: 'app-accounts',
@@ -51,6 +52,7 @@ import { environment } from '../../../environments/environment';
     DecimalPipe,
     FormsModule,
     PageRefresherComponent,
+    TitleCaseDirective,
   ],
 })
 export class AccountsPage {

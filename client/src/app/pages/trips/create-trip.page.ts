@@ -6,12 +6,13 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { addIcons } from 'ionicons';
 import { airplaneOutline } from 'ionicons/icons';
+import { TitleCaseDirective } from '../../directives/title-case.directive';
 
 @Component({
   selector: 'app-create-trip',
   templateUrl: './create-trip.page.html',
   styleUrls: ['./create-trip.page.scss'],
-  imports: [CommonModule, FormsModule, IonContent, IonButton, IonInput, IonTextarea, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonIcon]
+  imports: [CommonModule, FormsModule, IonContent, IonButton, IonInput, IonTextarea, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonIcon, TitleCaseDirective]
 })
 export class CreateTripPage {
   name = '';

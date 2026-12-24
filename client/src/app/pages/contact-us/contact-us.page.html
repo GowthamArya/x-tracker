@@ -23,6 +23,7 @@
             [(ngModel)]="name"
             name="name"
             autocomplete="name"
+            appTitleCase
             required>
           </ion-input>
 
@@ -42,7 +43,8 @@
             labelPlacement="floating"
             fill="outline"
             [(ngModel)]="subject"
-            name="subject">
+            name="subject"
+            appTitleCase>
           </ion-input>
 
           <ion-textarea
@@ -53,6 +55,7 @@
             name="message"
             rows="7"
             maxlength="2000"
+            appTitleCase
             required>
           </ion-textarea>
 

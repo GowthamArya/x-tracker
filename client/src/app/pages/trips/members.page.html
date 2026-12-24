@@ -48,7 +48,7 @@
         <h2>Add a guest</h2>
         <p class="hint">For friends who do not use the app. Split expenses with them by name.</p>
         <div class="form-grid">
-          <ion-input [(ngModel)]="guestName" placeholder="Full name" maxlength="200" class="field" aria-label="Guest full name"></ion-input>
+          <ion-input [(ngModel)]="guestName" appTitleCase placeholder="Full name" maxlength="200" class="field" aria-label="Guest full name"></ion-input>
           <ion-input [(ngModel)]="guestEmail" type="email" inputmode="email" placeholder="Email (optional)" maxlength="255" class="field" aria-label="Guest email"></ion-input>
           <ion-button fill="solid" class="primary-btn" (click)="addGuest()" [disabled]="addingGuest">
             @if (addingGuest) { <ion-spinner name="crescent" slot="start"></ion-spinner> }

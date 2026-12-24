@@ -30,6 +30,7 @@ import { TripMembersService } from '../../services/trip-members.service';
 import { TripMember } from '../../models/trip-member.model';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
+import { TitleCaseDirective } from '../../directives/title-case.directive';
 
 @Component({
   selector: 'app-trip-members',
@@ -49,7 +50,8 @@ import { PageRefresherComponent } from '../../components/page-refresher/page-ref
     IonIcon,
     IonSkeletonText,
     IonSpinner,
-    PageRefresherComponent
+    PageRefresherComponent,
+    TitleCaseDirective
   ]
 })
 export class MembersPage implements OnInit {

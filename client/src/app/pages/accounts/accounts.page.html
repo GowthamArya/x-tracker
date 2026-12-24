@@ -53,7 +53,7 @@
     @if (showForm) {
       <section class="account-form">
         <h2>{{ isEditMode ? 'Edit account' : 'New account' }}</h2>
-        <ion-input label="Account name" labelPlacement="stacked" placeholder="e.g. Personal savings" [(ngModel)]="accountName"></ion-input>
+        <ion-input label="Account name" labelPlacement="stacked" appTitleCase placeholder="e.g. Personal savings" [(ngModel)]="accountName"></ion-input>
         <ion-input label="Opening balance" labelPlacement="stacked" type="number" inputmode="decimal" [(ngModel)]="openingBalance"></ion-input>
         <ion-select label="Account type" labelPlacement="stacked" [(ngModel)]="accountType" interface="popover">
           <ion-select-option value="personal">Personal · only me</ion-select-option>

@@ -49,6 +49,7 @@ import { AuthService } from '../../services/auth.service';
 import { TripExpenseRequest, ParticipantShareRequest } from '../../models/trip-expense-request.model';
 import { TripMember } from '../../models/trip-member.model';
 import { TripExpense } from '../../models/trip-expense.model';
+import { TitleCaseDirective } from '../../directives/title-case.directive';
 
 export interface ParticipantShareInput {
   memberId: number;
@@ -93,7 +94,8 @@ const DEFAULT_DESCRIPTIONS = [
     IonCheckbox,
     IonSpinner,
     IonSkeletonText,
-    IonBackButton
+    IonBackButton,
+    TitleCaseDirective
   ]
 })
 export class ExpenseFormPage implements OnInit {

@@ -35,6 +35,7 @@
       </ion-list-header>
 
       <ion-item>
+        <ion-icon slot="start" name="moon-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>Dark mode</h2>
           <p>Adjust the app appearance</p>
@@ -43,6 +44,7 @@
       </ion-item>
 
       <ion-item>
+        <ion-icon slot="start" name="cash-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>Currency</ion-label>
         <ion-select slot="end" [value]="currency" (ionChange)="setCurrency($event)" interface="popover" aria-label="Currency">
           <ion-select-option value="₹">₹ INR</ion-select-option>
@@ -53,6 +55,7 @@
       </ion-item>
 
       <ion-item button detail="true" routerLink="/tabs/accounts">
+        <ion-icon slot="start" name="wallet-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>Accounts</h2>
           <p>Manage bank and cash accounts</p>
@@ -61,6 +64,7 @@
 
       @if (isIosShortcutSection) {
         <ion-item button detail="true" routerLink="/shortcut-setup">
+          <ion-icon slot="start" name="phone-portrait-outline" class="row-icon" aria-hidden="true"></ion-icon>
           <ion-label>
             <h2>iPhone Shortcut</h2>
             <p>Set up transaction alerts and manage your token</p>
@@ -70,6 +74,7 @@
 
       @if (platform.isAndroid) {
         <ion-item button detail="true" [routerLink]="['/shortcut-setup']" [queryParams]="{ platform: 'android' }">
+          <ion-icon slot="start" name="notifications-outline" class="row-icon" aria-hidden="true"></ion-icon>
           <ion-label>
             <h2>Android notifications</h2>
             <p>Set up MacroDroid tracking and manage your token</p>
@@ -78,6 +83,7 @@
       }
 
       <ion-item button detail="true" (click)="openNotifications()">
+        <ion-icon slot="start" name="alert-circle-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>Notifications</h2>
           <p>View alerts and reminders</p>
@@ -93,6 +99,7 @@
         </ion-list-header>
 
         <ion-item>
+          <ion-icon slot="start" name="phone-portrait-outline" class="row-icon" aria-hidden="true"></ion-icon>
           <ion-label>
             <h2>X-Tracker for Android</h2>
             <p>
@@ -179,6 +186,7 @@
 
       @for (connection of gmailConnections; track connection.id) {
         <ion-item>
+          <ion-icon slot="start" name="logo-google" class="row-icon" aria-hidden="true"></ion-icon>
           <ion-label>
             <h2>{{ connection.gmailAddress }}</h2>
             <p>
@@ -201,6 +209,7 @@
       }
 
       <ion-item button detail="true" (click)="connectGmail()">
+        <ion-icon slot="start" name="mail-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>{{ gmailConnections.length ? 'Add another Gmail' : 'Connect Gmail' }}</h2>
           <p>Read-only access for transaction emails</p>
@@ -209,6 +218,7 @@
 
       @if (hasPendingGmailImports) {
         <ion-item button detail="true" routerLink="/tabs/gmail-imports">
+          <ion-icon slot="start" name="receipt-outline" class="row-icon" aria-hidden="true"></ion-icon>
           <ion-label>
             <h2>Review imported transactions</h2>
             <p>Confirm or dismiss your suggestions</p>
@@ -224,6 +234,7 @@
       </ion-list-header>
 
       <ion-item button detail="true" [disabled]="refreshingAppFiles" (click)="refreshAppFiles()">
+        <ion-icon slot="start" name="refresh-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>Refresh app files</h2>
           <p>{{ refreshingAppFiles ? 'Clearing cached files…' : 'Clear cached pages and reload the latest version' }}</p>
@@ -231,6 +242,7 @@
       </ion-item>
 
       <ion-item button (click)="exportData('csv')">
+        <ion-icon slot="start" name="download-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>Export CSV</h2>
           <p>Download your transactions</p>
@@ -238,6 +250,7 @@
       </ion-item>
 
       <ion-item button (click)="exportData('json')">
+        <ion-icon slot="start" name="code-download-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>Export JSON</h2>
           <p>Download a complete backup</p>
@@ -245,6 +258,7 @@
       </ion-item>
 
       <ion-item button detail="true" routerLink="/tabs/dashboard">
+        <ion-icon slot="start" name="shield-checkmark-outline" class="row-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>Security</h2>
           <p>Review session and account security</p>
@@ -259,6 +273,7 @@
       </ion-list-header>
 
       <ion-item button class="danger-item" (click)="deleteAccount()">
+        <ion-icon slot="start" name="trash-outline" class="row-icon danger-icon" aria-hidden="true"></ion-icon>
         <ion-label>
           <h2>Delete my account</h2>
           <p>Permanently remove your data</p>

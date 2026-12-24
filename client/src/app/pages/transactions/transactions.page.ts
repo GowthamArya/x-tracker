@@ -93,6 +93,12 @@ export class TransactionsPage implements OnInit {
 
   filteredTransactions: Transaction[] = [];
 
+  displayedIncome = 0;
+
+  displayedExpense = 0;
+
+  groupedTransactions: TransactionGroup[] = [];
+
   activeFilter: TransactionFilter = 'all';
 
   searchQuery = '';
@@ -166,20 +172,6 @@ export class TransactionsPage implements OnInit {
   }
 
 
-  get displayedIncome(): number {
-    return this.filteredTransactions
-      .filter(tx => tx.type === 'income')
-      .reduce((sum, tx) => sum + tx.amount, 0);
-  }
-
-
-  get displayedExpense(): number {
-    return this.filteredTransactions
-      .filter(tx => tx.type === 'expense')
-      .reduce((sum, tx) => sum + tx.amount, 0);
-  }
-
-
   get hasActiveFilters(): boolean {
     return this.activeFilter !== 'all' ||
       this.searchQuery.trim().length > 0 ||
@@ -190,10 +182,10 @@ export class TransactionsPage implements OnInit {
   /**
    * Group the visible transactions by day, newest first.
    */
-  get groupedTransactions(): TransactionGroup[] {
+  private buildGroups(transactions: Transaction[]): TransactionGroup[] {
     const groups = new Map<string, TransactionGroup>();
 
-    for (const transaction of this.filteredTransactions) {
+    for (const transaction of transactions) {
       const date = new Date(transaction.transactionDate);
       const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
@@ -381,6 +373,19 @@ export class TransactionsPage implements OnInit {
           new Date(b.transactionDate).getTime() -
           new Date(a.transactionDate).getTime()
       );
+
+    let income = 0;
+    let expense = 0;
+    for (const transaction of this.filteredTransactions) {
+      if (transaction.type === 'income') {
+        income += transaction.amount;
+      } else {
+        expense += transaction.amount;
+      }
+    }
+    this.displayedIncome = income;
+    this.displayedExpense = expense;
+    this.groupedTransactions = this.buildGroups(this.filteredTransactions);
   }
 
 

@@ -68,6 +68,7 @@ import { TripMember } from '../../models/trip-member.model';
 import { TripMemberBalance, TripDebt } from '../../models/trip-member-balance.model';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { ShareService } from '../../services/share.service';
+import { TitleCaseDirective } from '../../directives/title-case.directive';
 
 export interface CategoryAnalytic {
   name: string;
@@ -117,7 +118,8 @@ const CATEGORY_META: Record<number, { name: string; icon: string }> = {
     IonFab,
     IonFabButton,
     IonSkeletonText,
-    IonSpinner
+    IonSpinner,
+    TitleCaseDirective
   ]
 })
 export class TripDetailPage implements OnInit {
