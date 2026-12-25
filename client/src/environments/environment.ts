@@ -11,7 +11,7 @@ export const environment = {
     : 'https://localhost:7043/api',
   appUrl: 'https://x-tracker.runasp.net',
   oauthCallbackUrl: 'com.gowthamarya.xtracker://oauth/callback',
-  shortcutICloudUrl: 'https://www.icloud.com/shortcuts/2cd755430c374c96b390f939bf2dbcf1'
+  shortcutICloudUrl: 'https://www.icloud.com/shortcuts/db23fcbb73c6497baa75eed9f8d94fb0'
 };
 
 /*
