@@ -19,10 +19,12 @@ import {
   IonBackButton,
   IonSkeletonText,
   IonSpinner,
+  IonInfiniteScroll,
+  IonInfiniteScrollContent,
   IonToast
 } from '@ionic/angular/standalone';
 
-import type { SegmentCustomEvent } from '@ionic/angular';
+import type { InfiniteScrollCustomEvent, SegmentCustomEvent } from '@ionic/angular';
 
 import {
   addOutline,
@@ -30,8 +32,6 @@ import {
   checkmarkOutline,
   pencilOutline,
   trashOutline,
-  arrowUpOutline,
-  arrowDownOutline,
   chevronForwardOutline,
   receiptOutline,
   alertCircleOutline
@@ -47,6 +47,7 @@ import { FilterValue } from '../../models/filter.model';
 import { FilterPage } from '../filters/filters.page';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { MoneyPipe } from '../../pipes/money.pipe';
+import { transactionIcon } from '../../utils/transaction-icon';
 
 
 type TransactionFilter = 'all' | 'income' | 'expense';
@@ -91,6 +92,8 @@ interface ToastButton {
     IonSkeletonText,
     IonSpinner,
     IonToast,
+    IonInfiniteScroll,
+    IonInfiniteScrollContent,
     MoneyPipe
   ]
 })
@@ -135,6 +138,9 @@ export class TransactionsPage implements OnInit {
 
   private restoreTarget: Transaction | null = null;
 
+  /** The scroll event that waits for the next page. */
+  private infiniteEvent: InfiniteScrollCustomEvent | null = null;
+
   deleteAlertOpen = false;
 
   transactionToDelete: Transaction | null = null;
@@ -169,8 +175,6 @@ export class TransactionsPage implements OnInit {
       checkmarkOutline,
       pencilOutline,
       trashOutline,
-      arrowUpOutline,
-      arrowDownOutline,
       chevronForwardOutline,
       receiptOutline,
       alertCircleOutline
@@ -295,11 +299,16 @@ export class TransactionsPage implements OnInit {
 
 
   /**
-   * Load the next page and add it to the list.
+   * Load the next page when the user scrolls near the end of the list.
    */
-  loadMore(): void {
+  onInfiniteScroll(event: InfiniteScrollCustomEvent): void {
 
-    if (this.loadingMore || !this.canLoadMore) return;
+    this.infiniteEvent = event;
+
+    if (!this.canLoadMore) {
+      event.target.complete();
+      return;
+    }
 
     this.loadingMore = true;
     this.fetchPage(this.filteredTransactions.length);
@@ -335,6 +344,7 @@ export class TransactionsPage implements OnInit {
           this.canLoadMore = transactions.length === this.pageSize;
           this.filteredTransactions = rows;
           this.groupedTransactions = this.buildGroups(rows);
+          this.completeInfiniteScroll();
         },
 
         error: (error) => {
@@ -347,9 +357,25 @@ export class TransactionsPage implements OnInit {
           this.loading = false;
           this.loadingMore = false;
           this.loadError = 'Could not load your transactions. Check your connection and try again.';
+          this.completeInfiniteScroll();
         }
 
       });
+  }
+
+
+  private completeInfiniteScroll(): void {
+
+    this.infiniteEvent?.target.complete();
+    this.infiniteEvent = null;
+  }
+
+
+  /**
+   * A picture that shows what the transaction was for.
+   */
+  categoryIcon(transaction: Transaction): string {
+    return transactionIcon(transaction.categoryName, transaction.title, transaction.type);
   }
 
 

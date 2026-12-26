@@ -10,6 +10,8 @@ public class TripMemberDto
 
     public string? Email { get; set; }
 
+    public string? PhotoUrl { get; set; }
+
     public DateTime JoinedAt { get; set; }
 
     public bool IsOwner { get; set; }

@@ -1,6 +1,7 @@
 import { Component, OnDestroy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MoneyPipe } from '../../pipes/money.pipe';
+import { transactionIcon } from '../../utils/transaction-icon';
 import { RouterLink } from '@angular/router';
 
 import {
@@ -267,6 +268,13 @@ export class DashboardPage implements OnDestroy {
         console.error('Logout failed', error);
     }
     });
+  }
+
+  /**
+   * A picture that shows what the transaction was for.
+   */
+  categoryIcon(transaction: Transaction): string {
+    return transactionIcon(transaction.categoryName, transaction.title, transaction.type);
   }
 
   get profileAvatar(): string | null {

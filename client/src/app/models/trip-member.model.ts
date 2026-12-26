@@ -3,6 +3,7 @@ export interface TripMember {
   userId?: number | null;
   name: string;
   email?: string | null;
+  photoUrl?: string | null;
   joinedAt: string;
   isOwner: boolean;
 }

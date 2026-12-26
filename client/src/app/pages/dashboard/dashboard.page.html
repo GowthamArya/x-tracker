@@ -234,7 +234,7 @@
               [routerLink]="['/tabs/transactions', transaction.id]"
               [attr.aria-label]="transaction.title + ', ' + transaction.type + ', ' + transaction.amount">
               <div class="transaction-mark" [class.income]="transaction.type === 'income'" aria-hidden="true">
-                {{ transaction.type === 'income' ? '↗' : '↘' }}
+                <ion-icon [name]="categoryIcon(transaction)" aria-hidden="true"></ion-icon>
               </div>
               <div class="transaction-info">
                 <strong>{{ transaction.title }}</strong>

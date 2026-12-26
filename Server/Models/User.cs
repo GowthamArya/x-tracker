@@ -18,6 +18,9 @@ public class User
     [MaxLength(255)]
     public string GoogleId { get; set; } = string.Empty;
 
+    [MaxLength(500)]
+    public string? PhotoUrl { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     // Navigation properties

@@ -127,7 +127,7 @@
                   [attr.aria-label]="'Open ' + transaction.title + ', ' + formatDate(transaction.transactionDate) + ', ' + transaction.amount">
 
                   <span class="transaction-mark" [class.income]="transaction.type === 'income'">
-                    <ion-icon [name]="transaction.type === 'income' ? 'arrow-up-outline' : 'arrow-down-outline'"></ion-icon>
+                    <ion-icon [name]="categoryIcon(transaction)" aria-hidden="true"></ion-icon>
                   </span>
 
                   <span class="transaction-info">
@@ -179,15 +179,6 @@
 
         }
 
-
-        <!-- Next page -->
-        @if (canLoadMore) {
-          <div class="load-more">
-            <ion-button fill="outline" size="small" [disabled]="loadingMore" (click)="loadMore()">
-              {{ loadingMore ? 'Loading…' : 'Load more' }}
-            </ion-button>
-          </div>
-        }
 
         <!-- Empty state -->
         @if (filteredTransactions.length === 0) {
@@ -272,6 +263,19 @@
       </ng-template>
 
     </ion-modal>
+
+    <!-- Next page loads by itself near the end of the list -->
+    <ion-infinite-scroll
+      [disabled]="!canLoadMore || loadingMore"
+      threshold="160px"
+      (ionInfinite)="onInfiniteScroll($event)">
+
+      <ion-infinite-scroll-content
+        loadingSpinner="crescent"
+        loadingText="Loading more…">
+      </ion-infinite-scroll-content>
+
+    </ion-infinite-scroll>
 
   </div>
 

@@ -286,18 +286,6 @@ ion-skeleton-text.skel {
   gap: 0;
 }
 
-/* Next page */
-.load-more {
-  display: flex;
-  justify-content: center;
-  padding: 18px 0 4px;
-}
-
-.load-more ion-button {
-  --border-radius: 999px;
-  min-height: 44px;
-}
-
 /* Empty state */
 .empty-state {
   display: flex;

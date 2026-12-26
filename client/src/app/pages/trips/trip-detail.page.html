@@ -431,7 +431,13 @@
             <div class="members-grid">
               @for (m of members; track m.id) {
                 <div class="member-card" [class.is-pending]="removingMemberId === m.id">
-                  <span class="avatar large" aria-hidden="true">{{ (m.name || 'M')[0] | uppercase }}</span>
+                  <span class="avatar large" aria-hidden="true">
+                    @if (m.photoUrl) {
+                      <img [src]="m.photoUrl" alt="" referrerpolicy="no-referrer" loading="lazy" />
+                    } @else {
+                      {{ (m.name || 'M')[0] | uppercase }}
+                    }
+                  </span>
                   <div class="member-details">
                     <h3>{{ m.name }}</h3>
                     <p>{{ m.email || 'Guest member' }}</p>

@@ -128,11 +128,18 @@ public class AuthController : ControllerBase
                 Name = name ?? email,
                 Email = email,
                 GoogleId = googleId,
+                PhotoUrl = string.IsNullOrWhiteSpace(photoUrl) ? null : photoUrl,
                 CreatedAt = DateTime.UtcNow
             };
 
             _context.Users.Add(user);
 
+            await _context.SaveChangesAsync();
+        }
+        else if (!string.IsNullOrWhiteSpace(photoUrl) && user.PhotoUrl != photoUrl)
+        {
+            // Google can change the picture link. Keep the newest one.
+            user.PhotoUrl = photoUrl;
             await _context.SaveChangesAsync();
         }
 
@@ -249,7 +256,7 @@ public class AuthController : ControllerBase
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.Name),
             new(ClaimTypes.Email, user.Email),
-            new("picture", string.Empty)
+            new("picture", user.PhotoUrl ?? string.Empty)
         };
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "XTrackerCookie"));
 
@@ -275,7 +282,7 @@ public class AuthController : ControllerBase
         var user = await _context.Users
             .AsNoTracking()
             .Where(x => x.Id == userId)
-            .Select(x => new { x.Id, x.Name, x.Email })
+            .Select(x => new { x.Id, x.Name, x.Email, x.PhotoUrl })
             .FirstOrDefaultAsync();
 
         if (user is null)
@@ -283,7 +290,13 @@ public class AuthController : ControllerBase
             return Unauthorized();
         }
 
-        return Ok(new { user.Id, user.Name, user.Email, PhotoUrl = User.FindFirstValue("picture") });
+        return Ok(new
+        {
+            user.Id,
+            user.Name,
+            user.Email,
+            PhotoUrl = user.PhotoUrl ?? User.FindFirstValue("picture")
+        });
     }
 
     [HttpPut("me")]
@@ -308,7 +321,13 @@ public class AuthController : ControllerBase
         user.Name = request.Name.Trim();
         await _context.SaveChangesAsync();
 
-        return Ok(new { user.Id, user.Name, user.Email, PhotoUrl = User.FindFirstValue("picture") });
+        return Ok(new
+        {
+            user.Id,
+            user.Name,
+            user.Email,
+            PhotoUrl = user.PhotoUrl ?? User.FindFirstValue("picture")
+        });
     }
 
     [HttpPost("logout")]

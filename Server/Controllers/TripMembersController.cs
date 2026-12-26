@@ -39,6 +39,12 @@ public class MembersController : BaseController
                 UserId = m.UserId,
                 Name = m.Name,
                 Email = m.Email,
+                PhotoUrl = m.UserId == null
+                    ? null
+                    : _context.Users
+                        .Where(u => u.Id == m.UserId)
+                        .Select(u => u.PhotoUrl)
+                        .FirstOrDefault(),
                 JoinedAt = m.JoinedAt,
                 IsOwner = m.IsOwner
             })
@@ -95,6 +101,7 @@ public class MembersController : BaseController
             UserId = member.UserId,
             Name = member.Name,
             Email = member.Email,
+            PhotoUrl = user.PhotoUrl,
             JoinedAt = member.JoinedAt,
             IsOwner = member.IsOwner
         });
