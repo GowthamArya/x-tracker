@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, inject } from '@angular/core';
+import { AfterViewInit, Component, DOCUMENT, ElementRef, inject, OnDestroy } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonToolbar } from '@ionic/angular/standalone';
@@ -14,7 +14,9 @@ import { PlatformService } from '../../services/platform.service';
   styleUrls: ['./public-home.page.scss'],
   imports: [IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonToolbar, RouterLink],
 })
-export class PublicHomePage {
+export class PublicHomePage implements AfterViewInit, OnDestroy {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private revealObserver?: IntersectionObserver;
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly document = inject(DOCUMENT);
@@ -34,6 +36,31 @@ export class PublicHomePage {
     if (platform.isAndroidApp || platform.showAndroidInstall) {
       void this.loadAndroidRelease();
     }
+  }
+
+  ngAfterViewInit(): void {
+    const root = this.host.nativeElement as HTMLElement;
+    const items = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'));
+    const reduceMotion = this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!items.length || reduceMotion || typeof IntersectionObserver === 'undefined') return;
+
+    root.querySelector('.home-page')?.classList.add('reveal-ready');
+    this.revealObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('is-visible');
+        this.revealObserver?.unobserve(entry.target);
+      }
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+    items.forEach((item, index) => {
+      item.style.setProperty('--reveal-order', String(index % 3));
+      this.revealObserver?.observe(item);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.revealObserver?.disconnect();
   }
 
   private async loadAndroidRelease(): Promise<void> {

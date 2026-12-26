@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MoneyPipe } from '../../pipes/money.pipe';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -68,7 +69,8 @@ import { AuthService } from '../../services/auth.service';
     IonBackButton,
     IonFab,
     IonFabButton,
-    IonSkeletonText
+    IonSkeletonText,
+    MoneyPipe
   ]
 })
 export class TripsPage implements OnInit {

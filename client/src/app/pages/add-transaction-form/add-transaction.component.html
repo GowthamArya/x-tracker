@@ -30,7 +30,7 @@
         </label>
         <label class="field">
           <span>Amount</span>
-          <div class="amount-input"><span>₹</span><input name="amount" [(ngModel)]="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></div>
+          <div class="amount-input"><span>{{ null | money }}</span><input name="amount" [(ngModel)]="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></div>
           <small *ngIf="submitted && (!amount || amount <= 0)">Enter an amount greater than zero.</small>
         </label>
       </div>

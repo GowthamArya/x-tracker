@@ -12,6 +12,8 @@
   --app-primary-color: #c86b6b;
   /* Text-safe versions. The bright brand colours fail the contrast check as text. */
   --app-primary-text: #9f2f38;
+  /* Solid primary for buttons with white text. #c86b6b gives only 3.6:1. */
+  --app-primary-solid: #b0555c;
   --app-success-text: #2f6b47;
   --app-muted-color: #556070;
   --app-icon-color: #687386;
@@ -64,6 +66,7 @@ body.app-dark {
   --app-card-bg: #171923;
   --app-card-border: #2d3342;
   --app-primary-text: #ffb4b4;
+  --app-primary-solid: #b0555c;
   --app-success-text: #7fc69d;
   --app-muted-color: #a8b0c0;
   --app-icon-color: #d3d8e2;

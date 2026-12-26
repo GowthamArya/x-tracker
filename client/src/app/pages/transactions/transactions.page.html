@@ -32,22 +32,13 @@
     <!-- Search -->
     <ion-searchbar
       [(ngModel)]="searchQuery"
-      (ionInput)="applyFilter()"
+      (ionInput)="onSearchInput()"
       placeholder="Search title, category, or account"
       class="transaction-search">
     </ion-searchbar>
 
 
     @if (loading) {
-
-      <div class="summary-strip" aria-hidden="true">
-        @for (item of [1, 2, 3]; track item) {
-          <div class="summary-tile">
-            <ion-skeleton-text class="skel skel-label" animated></ion-skeleton-text>
-            <ion-skeleton-text class="skel skel-value" animated></ion-skeleton-text>
-          </div>
-        }
-      </div>
 
       <div class="transaction-list" aria-label="Loading transactions">
         @for (item of [1, 2, 3, 4, 5]; track item) {
@@ -74,23 +65,6 @@
 
     } @else {
 
-      <!-- Summary for the current result -->
-      <div class="summary-strip">
-        <div class="summary-tile">
-          <span>Transactions</span>
-          <strong>{{ filteredTransactions.length }}</strong>
-        </div>
-        <div class="summary-tile income">
-          <span>Income</span>
-          <strong>+₹{{ displayedIncome | number:'1.0-2' }}</strong>
-        </div>
-        <div class="summary-tile expense">
-          <span>Expenses</span>
-          <strong>-₹{{ displayedExpense | number:'1.0-2' }}</strong>
-        </div>
-      </div>
-
-
       <!-- Transaction type -->
       <ion-segment
         class="type-segment"
@@ -116,7 +90,7 @@
       <!-- Result count -->
       <div class="list-toolbar">
         <span class="result-count">
-          Showing {{ filteredTransactions.length }} of {{ transactions.length }}
+          Showing {{ filteredTransactions.length }} {{ filteredTransactions.length === 1 ? 'transaction' : 'transactions' }}
         </span>
 
         @if (hasActiveFilters) {
@@ -137,7 +111,7 @@
             <div class="group-header">
               <span class="group-label">{{ group.label }}</span>
               <span class="group-net" [class.income]="group.net >= 0">
-                Net {{ group.net >= 0 ? '+' : '-' }}₹{{ abs(group.net) | number:'1.0-2' }}
+                Net {{ group.net >= 0 ? '+' : '-' }}{{ abs(group.net) | money:'1.0-2' }}
               </span>
             </div>
 
@@ -150,7 +124,7 @@
                   [attr.href]="'/tabs/transactions/' + transaction.id"
                   (click)="viewTransaction(transaction, $event)"
                   [attr.aria-busy]="openingId === transaction.id"
-                  [attr.aria-label]="'Open ' + transaction.title + ', ' + formatDate(transaction.transactionDate) + ', ₹' + transaction.amount">
+                  [attr.aria-label]="'Open ' + transaction.title + ', ' + formatDate(transaction.transactionDate) + ', ' + transaction.amount">
 
                   <span class="transaction-mark" [class.income]="transaction.type === 'income'">
                     <ion-icon [name]="transaction.type === 'income' ? 'arrow-up-outline' : 'arrow-down-outline'"></ion-icon>
@@ -170,7 +144,7 @@
                   </span>
 
                   <span class="transaction-amount" [class.income]="transaction.type === 'income'">
-                    {{ transaction.type === 'income' ? '+' : '-' }}₹{{ transaction.amount | number:'1.0-2' }}
+                    {{ transaction.type === 'income' ? '+' : '-' }}{{ transaction.amount | money:'1.0-2' }}
                   </span>
 
                   @if (openingId === transaction.id) {
@@ -205,6 +179,15 @@
 
         }
 
+
+        <!-- Next page -->
+        @if (canLoadMore) {
+          <div class="load-more">
+            <ion-button fill="outline" size="small" [disabled]="loadingMore" (click)="loadMore()">
+              {{ loadingMore ? 'Loading…' : 'Load more' }}
+            </ion-button>
+          </div>
+        }
 
         <!-- Empty state -->
         @if (filteredTransactions.length === 0) {
@@ -281,7 +264,7 @@
         <ion-content class="ion-padding">
           <app-transaction-filter
             [showCategory]="true"
-            defaultPreset="thisYear"
+            defaultPreset="thisMonth"
             (filterChange)="onFilterChange($event)">
           </app-transaction-filter>
         </ion-content>
@@ -309,9 +292,10 @@
   <ion-toast
     [isOpen]="toastOpen"
     [message]="toastMessage"
-    [duration]="2400"
+    [buttons]="toastButtons"
+    [duration]="toastButtons.length ? 5000 : 2400"
     position="bottom"
-    (didDismiss)="toastOpen = false">
+    (didDismiss)="onToastDismiss()">
   </ion-toast>
 
 </ion-content>

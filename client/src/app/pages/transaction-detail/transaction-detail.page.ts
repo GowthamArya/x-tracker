@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { MoneyPipe } from '../../pipes/money.pipe';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -50,6 +51,7 @@ import { TransactionsService } from '../../services/transactions.service';
     IonSkeletonText,
     IonTitle,
     IonToolbar,
+    MoneyPipe,
   ],
   templateUrl: './transaction-detail.page.html',
   styleUrl: './transaction-detail.page.scss',

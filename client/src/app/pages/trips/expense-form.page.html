@@ -87,7 +87,7 @@
           <div class="form-group amount-group">
             <label class="form-label" for="expense-amount">Total amount <span class="req">*</span></label>
             <div class="amount-wrap">
-              <span class="currency-prefix" aria-hidden="true">₹</span>
+              <span class="currency-prefix" aria-hidden="true">{{ null | money }}</span>
               <ion-input
                 id="expense-amount"
                 type="number"
@@ -169,7 +169,7 @@
             </div>
 
             @if (equalSharePreview > 0) {
-              <p class="split-preview">Each of {{ selectedParticipantCount }} {{ selectedParticipantCount === 1 ? 'person' : 'people' }} pays about <strong>₹{{ equalSharePreview | number:'1.0-2' }}</strong>.</p>
+              <p class="split-preview">Each of {{ selectedParticipantCount }} {{ selectedParticipantCount === 1 ? 'person' : 'people' }} pays about <strong>{{ equalSharePreview | money:'1.0-2' }}</strong>.</p>
             }
           </div>
         }
@@ -188,7 +188,7 @@
                   <ion-checkbox [(ngModel)]="p.selected" aria-label="Include {{ p.memberName }}"></ion-checkbox>
                   <span class="p-member-name">{{ p.memberName }}</span>
                   <div class="p-input-wrapper">
-                    <span class="curr" aria-hidden="true">₹</span>
+                    <span class="curr" aria-hidden="true">{{ null | money }}</span>
                     <ion-input
                       type="number"
                       inputmode="decimal"
@@ -204,12 +204,12 @@
             </div>
 
             <div class="custom-sum-bar" [class.mismatch]="customMismatch">
-              <span>Shares: <strong>₹{{ customTotal | number:'1.0-2' }}</strong></span>
-              <span>Total: <strong>₹{{ (amount || 0) | number:'1.0-2' }}</strong></span>
+              <span>Shares: <strong>{{ customTotal | money:'1.0-2' }}</strong></span>
+              <span>Total: <strong>{{ (amount || 0) | money:'1.0-2' }}</strong></span>
             </div>
             @if (customMismatch) {
               <p class="mismatch-note">
-                Shares differ from the total by ₹{{ (customDifference < 0 ? -customDifference : customDifference) | number:'1.0-2' }}.
+                Shares differ from the total by {{ (customDifference < 0 ? -customDifference : customDifference) | money:'1.0-2' }}.
               </p>
             }
           </div>

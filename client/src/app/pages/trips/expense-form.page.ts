@@ -1,6 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { MoneyPipe } from '../../pipes/money.pipe';
+import { CurrencyService } from '../../services/currency.service';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import {
@@ -95,10 +97,12 @@ const DEFAULT_DESCRIPTIONS = [
     IonSpinner,
     IonSkeletonText,
     IonBackButton,
-    TitleCaseDirective
+    TitleCaseDirective,
+    MoneyPipe
   ]
 })
 export class ExpenseFormPage implements OnInit {
+  private readonly currency = inject(CurrencyService);
   tripId = 0;
   expenseId: number | null = null;
 
@@ -387,7 +391,7 @@ export class ExpenseFormPage implements OnInit {
 
     if (this.splitMode === 'custom') {
       if (selectedParts.some(p => !p.amount || p.amount <= 0)) {
-        this.saveError = 'Give each selected member a share above ₹0.';
+        this.saveError = 'Give each selected member a share above ' + this.currency.symbol() + '0.';
         return;
       }
     }
@@ -412,7 +416,7 @@ export class ExpenseFormPage implements OnInit {
       if (this.customMismatch) {
         const confirm = await this.alertCtrl.create({
           header: 'Shares do not match total',
-          message: `The sum of shares (₹${this.customTotal.toFixed(2)}) does not match the amount (₹${this.amount.toFixed(2)}). Save anyway?`,
+          message: `The sum of shares (${this.currency.symbol()}${this.customTotal.toFixed(2)}) does not match the amount (${this.currency.symbol()}${this.amount.toFixed(2)}). Save anyway?`,
           buttons: [
             { text: 'Adjust shares', role: 'cancel' },
             { text: 'Save anyway', role: 'confirm' }

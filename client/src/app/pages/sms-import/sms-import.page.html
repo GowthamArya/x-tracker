@@ -17,7 +17,7 @@
           <ion-input [(ngModel)]="title" maxlength="200" autocomplete="off" appTitleCase></ion-input>
         </ion-item>
         <ion-item>
-          <ion-label position="stacked">Amount (₹)</ion-label>
+          <ion-label position="stacked">Amount ({{ null | money }})</ion-label>
           <ion-input [(ngModel)]="amount" type="number" min="0.01" step="0.01" inputmode="decimal"></ion-input>
         </ion-item>
         <ion-item>

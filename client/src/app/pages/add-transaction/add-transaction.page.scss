@@ -234,7 +234,7 @@ ion-skeleton-text.skel {
 }
 
 .form-actions ion-button {
-  --background: var(--app-primary-color);
+  --background: var(--app-primary-solid);
   --background-activated: var(--ion-color-primary-shade);
   --border-radius: 15px;
   --box-shadow: 0 10px 24px rgba(var(--app-primary-rgb), 0.24);

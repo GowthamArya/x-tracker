@@ -9,12 +9,12 @@
             error }}</div> } @else if (summary) {
         <p class="active-period">{{ summary.from }} to {{ summary.to }} · Tap Filter to change</p>
         <section class="summary-grid">
-            <div><span>Total spent</span><strong class="expense">₹{{summary.totalExpenses|number:'1.0-0'}}</strong>
+            <div><span>Total spent</span><strong class="expense">{{summary.totalExpenses|money:'1.0-0'}}</strong>
             </div>
-            <div><span>Total income</span><strong class="income">₹{{summary.totalIncome|number:'1.0-0'}}</strong></div>
-            <div><span>Net balance</span><strong>₹{{summary.balance|number:'1.0-0'}}</strong></div>
+            <div><span>Total income</span><strong class="income">{{summary.totalIncome|money:'1.0-0'}}</strong></div>
+            <div><span>Net balance</span><strong>{{summary.balance|money:'1.0-0'}}</strong></div>
             <div><span>Expenses</span><strong>{{summary.expenseCount}}</strong></div>
-            <div><span>Average spend</span><strong>₹{{summary.averageExpense|number:'1.0-0'}}</strong></div>
+            <div><span>Average spend</span><strong>{{summary.averageExpense|money:'1.0-0'}}</strong></div>
         </section>
         <section class="card spending-card">
             <div class="section-heading">
@@ -91,14 +91,14 @@
                 @for(week of calendarWeeks;track $index){@for(day of week;track
                 day?.date||$index){@if(day){<button class="calendar-day" [class.today]="day.isToday"
                     [class.has-data]="day.hasData" (click)="selectDay(day)"><b>{{day.day}}</b>@if(day.expense){<small
-                        class="expense">−₹{{day.expense|number:'1.0-0'}}</small>}@if(day.income){<small
-                        class="income">+₹{{day.income|number:'1.0-0'}}</small>}</button>}@else{<span></span>}}}</div>
+                        class="expense">−{{day.expense|money:'1.0-0'}}</small>}@if(day.income){<small
+                        class="income">+{{day.income|money:'1.0-0'}}</small>}</button>}@else{<span></span>}}}</div>
                         @if(selectedDate){
                             <div class="details">
                                 <h3>{{selectedDate}}</h3>
                                 @for(tx of selectedTransactions;track tx.id){<div><span>{{tx.title}} ·
                         {{tx.category}}</span><strong
-                        [class.expense]="tx.type==='expense'">{{tx.type==='expense'?'−':'+'}}₹{{tx.amount|number:'1.0-0'}}</strong>
+                        [class.expense]="tx.type==='expense'">{{tx.type==='expense'?'−':'+'}}{{tx.amount|money:'1.0-0'}}</strong>
                             </div>}
                             @empty{<p class="muted">No transactions on this date.</p>}
             </div>}
@@ -106,7 +106,7 @@
         <section class="card">
             <h2>Spending by category</h2>@if(categories.length){@for(c of categories;track c.category){<div
                 class="category">
-                <div><strong>{{c.category}}</strong><span>₹{{c.amount|number:'1.0-0'}} · {{c.percentage}}%</span></div>
+                <div><strong>{{c.category}}</strong><span>{{c.amount|money:'1.0-0'}} · {{c.percentage}}%</span></div>
                 <i><b [style.width.%]="c.percentage"></b></i>
             </div>}}@else{<p class="muted">No expense categories for this period.</p>}
         </section>

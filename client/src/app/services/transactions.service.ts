@@ -1,11 +1,22 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable, shareReplay, tap } from 'rxjs';
 
 import { Transaction } from '../models/transaction.model';
 import { TransactionRequest } from '../models/transaction-request.model';
 import { environment } from '../../environments/environment';
 import { SKIP_LOADING } from '../interceptors/api-interceptor';
+
+export interface TransactionQuery {
+  from?: string | null;
+  to?: string | null;
+  type?: string | null;
+  search?: string | null;
+  categoryId?: number | null;
+  categoryName?: string | null;
+  skip?: number | null;
+  take?: number | null;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -19,14 +30,47 @@ export class TransactionsService {
     private readonly http: HttpClient
   ) {}
 
-  getTransactions(options?: { skipLoader?: boolean }): Observable<Transaction[]> {
+  /**
+   * Get transactions. The API does the filtering, so only the
+   * matching rows travel over the network.
+   */
+  getTransactions(options?: { skipLoader?: boolean; query?: TransactionQuery }): Observable<Transaction[]> {
+    const context = options?.skipLoader
+      ? new HttpContext().set(SKIP_LOADING, true)
+      : undefined;
+
+    const params = this.buildParams(options?.query);
+
+    // Filtered calls are not cached, because the result depends on the filter.
+    if (params.keys().length > 0) {
+      return this.http.get<Transaction[]>(
+        this.apiUrl,
+        context ? { params, context } : { params }
+      );
+    }
+
     if (!this.transactionsCache$) {
-      const requestOptions = options?.skipLoader
-        ? { context: new HttpContext().set(SKIP_LOADING, true) }
-        : {};
+      const requestOptions = context ? { context } : {};
       this.transactionsCache$ = this.http.get<Transaction[]>(this.apiUrl, requestOptions).pipe(shareReplay({ bufferSize: 1, refCount: true }));
     }
     return this.transactionsCache$;
+  }
+
+
+  private buildParams(query?: TransactionQuery): HttpParams {
+    let params = new HttpParams();
+    if (!query) return params;
+
+    if (query.from) params = params.set('from', query.from);
+    if (query.to) params = params.set('to', query.to);
+    if (query.type) params = params.set('type', query.type);
+    if (query.search) params = params.set('search', query.search);
+    if (query.categoryId != null) params = params.set('categoryId', String(query.categoryId));
+    if (query.categoryName) params = params.set('categoryName', query.categoryName);
+    if (query.skip != null) params = params.set('skip', String(query.skip));
+    if (query.take != null) params = params.set('take', String(query.take));
+
+    return params;
   }
 
   getTransactionById(

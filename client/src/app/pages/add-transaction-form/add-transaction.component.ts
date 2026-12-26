@@ -10,11 +10,12 @@ import { TransactionType } from '../../models/transaction.model';
 import { AccountsService } from '../../services/accounts.service';
 import { CategoriesService } from '../../services/categories.service';
 import { TransactionsService } from '../../services/transactions.service';
+import { MoneyPipe } from '../../pipes/money.pipe';
 
 @Component({
   selector: 'app-add-transaction-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IonContent],
+  imports: [CommonModule, FormsModule, RouterLink, IonContent, MoneyPipe],
   templateUrl: './add-transaction.component.html',
   styleUrl: './add-transaction.component.scss',
 })

@@ -1,5 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MoneyPipe } from '../../pipes/money.pipe';
+import { HapticsService } from '../../services/haptics.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -72,9 +74,11 @@ import {
     IonSkeletonText,
     PageRefresherComponent,
     TitleCaseDirective,
+    MoneyPipe,
   ],
 })
 export class AddTransactionPage implements OnInit {
+  private readonly haptics = inject(HapticsService);
   transactionType: TransactionType = 'expense';
 
   amount: number | null = null;
@@ -413,6 +417,7 @@ export class AddTransactionPage implements OnInit {
       .subscribe({
         next: () => {
           this.saving = false;
+          this.haptics.success();
           this.clearForm();
 
           void this.router.navigate([
@@ -426,6 +431,7 @@ export class AddTransactionPage implements OnInit {
             'Failed to add transaction',
             error
           );
+          this.haptics.error();
           this.saveError = 'Could not save the transaction. Check the fields and try again.';
         },
       });
@@ -458,6 +464,7 @@ export class AddTransactionPage implements OnInit {
       .subscribe({
         next: () => {
           this.saving = false;
+          this.haptics.success();
           this.clearForm();
 
           void this.router.navigate([
@@ -471,6 +478,7 @@ export class AddTransactionPage implements OnInit {
             'Failed to update transaction',
             error
           );
+          this.haptics.error();
           this.saveError = 'Could not update the transaction. Check the fields and try again.';
         },
       });

@@ -371,7 +371,7 @@
 }
 
 .primary-action {
-    --background: var(--app-primary-color);
+    --background: var(--app-primary-solid);
     --background-activated: var(--ion-color-primary-shade);
 }
 
@@ -540,13 +540,6 @@
         flex-direction: column;
     }
 
-    .month-stats {
-        gap: 8px;
-    }
-
-    .month-stat strong {
-        font-size: 1.05rem;
-    }
 }
 
 /* Loading, error and interactive states */
@@ -675,39 +668,6 @@ ion-skeleton-text.skel {
     font-weight: 750;
     text-decoration: none;
 }
-
-.month-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin: 14px 0;
-}
-
-.month-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--app-surface-strong);
-}
-
-.month-stat span {
-    color: var(--app-muted-color);
-    font-size: .72rem;
-    font-weight: 650;
-}
-
-.month-stat strong {
-    color: var(--app-heading-color);
-    font-size: 1.15rem;
-    letter-spacing: -.03em;
-}
-
-/* Darker amounts. The light colours failed the contrast check. */
-.month-stat strong.expense { color: #a3312f; }
-.month-stat strong.income { color: #2f6b47; }
-.month-stat strong.negative { color: #b3323c; }
 
 .category-list {
     display: grid;

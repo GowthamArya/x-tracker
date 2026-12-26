@@ -1,6 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { MoneyPipe } from '../../pipes/money.pipe';
+import { CurrencyService } from '../../services/currency.service';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import {
@@ -119,10 +121,12 @@ const CATEGORY_META: Record<number, { name: string; icon: string }> = {
     IonFabButton,
     IonSkeletonText,
     IonSpinner,
-    TitleCaseDirective
+    TitleCaseDirective,
+    MoneyPipe
   ]
 })
 export class TripDetailPage implements OnInit {
+  private readonly currency = inject(CurrencyService);
   tripId = 0;
   trip: Trip | null = null;
   expenses: TripExpense[] = [];
@@ -593,7 +597,7 @@ export class TripDetailPage implements OnInit {
 
   async shareExpenseSummary(): Promise<void> {
     if (!this.trip) return;
-    const money = (amount: number) => `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const money = (amount: number) => `${this.currency.symbol()}${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const lines = [
       `${this.trip.name} · Expense summary`,
       '',

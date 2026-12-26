@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { MoneyPipe } from '../../pipes/money.pipe';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -49,7 +49,7 @@ import { TitleCaseDirective } from '../../directives/title-case.directive';
     IonSelect,
     IonSelectOption,
     IonBadge,
-    DecimalPipe,
+    MoneyPipe,
     FormsModule,
     PageRefresherComponent,
     TitleCaseDirective,

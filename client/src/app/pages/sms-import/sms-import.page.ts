@@ -4,11 +4,12 @@ import { Router } from '@angular/router';
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 import { ShortcutService } from '../../services/shortcut.service';
 import { TitleCaseDirective } from '../../directives/title-case.directive';
+import { MoneyPipe } from '../../pipes/money.pipe';
 
 @Component({
   selector: 'app-sms-import',
   standalone: true,
-  imports: [FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonTitle, IonToolbar, TitleCaseDirective],
+  imports: [FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonTitle, IonToolbar, TitleCaseDirective, MoneyPipe],
   templateUrl: './sms-import.page.html',
   styleUrl: './sms-import.page.scss',
 })

@@ -30,7 +30,7 @@
               <span>{{ account.accountType === 'joint' ? 'Shared account' : 'Personal account' }}</span>
             </div>
             <div class="account-right">
-              <strong>₹{{ account.openingBalance | number:'1.0-0' }}</strong>
+              <strong>{{ account.openingBalance | money:'1.0-0' }}</strong>
               <ion-badge [color]="account.accountType === 'joint' ? 'secondary' : 'medium'">
                 {{ account.accountType === 'joint' ? 'Joint' : 'Personal' }}
               </ion-badge>

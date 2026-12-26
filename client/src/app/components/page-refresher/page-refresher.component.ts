@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { IonRefresher, IonRefresherContent } from '@ionic/angular/standalone';
+import { HapticsService } from '../../services/haptics.service';
 
 /** Adds the same pull-down reload gesture to any page content. */
 @Component({
@@ -16,7 +17,10 @@ import { IonRefresher, IonRefresherContent } from '@ionic/angular/standalone';
   `,
 })
 export class PageRefresherComponent {
+  private readonly haptics = inject(HapticsService);
+
   reload(event: { target: { complete: () => void } }): void {
+    this.haptics.tap();
     // Complete the native control before reloading so the gesture never gets
     // stuck if the browser delays the navigation.
     event.target.complete();

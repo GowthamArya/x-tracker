@@ -96,18 +96,18 @@
         <div class="hero-stats">
           <div class="stat">
             <span>Group spending</span>
-            <strong>₹{{ totalTripExpense | number:'1.0-2' }}</strong>
+            <strong>{{ totalTripExpense | money:'1.0-2' }}</strong>
           </div>
           <div class="stat">
             <span>Your share</span>
-            <strong>₹{{ yourShare | number:'1.0-2' }}</strong>
+            <strong>{{ yourShare | money:'1.0-2' }}</strong>
           </div>
           <div class="stat">
             <span>Your balance</span>
             @if (myBalance && myBalance.balance > 0.01) {
-              <strong class="positive">+₹{{ myBalance.balance | number:'1.0-2' }}</strong>
+              <strong class="positive">+{{ myBalance.balance | money:'1.0-2' }}</strong>
             } @else if (myBalance && myBalance.balance < -0.01) {
-              <strong class="negative">-₹{{ -myBalance.balance | number:'1.0-2' }}</strong>
+              <strong class="negative">-{{ -myBalance.balance | money:'1.0-2' }}</strong>
             } @else {
               <strong class="settled-text">Settled</strong>
             }
@@ -245,7 +245,7 @@
                   <div class="expense-body">
                     <div class="expense-title-row">
                       <h3 class="expense-desc">{{ exp.description }}</h3>
-                      <span class="expense-amount" [class.settlement]="exp.isSettlement">₹{{ exp.amount | number:'1.0-2' }}</span>
+                      <span class="expense-amount" [class.settlement]="exp.isSettlement">{{ exp.amount | money:'1.0-2' }}</span>
                     </div>
 
                     <div class="expense-sub-row">
@@ -297,14 +297,14 @@
               <div class="balance-copy">
                 <span class="balance-label">Your balance</span>
                 @if (myBalance.balance > 0.01) {
-                  <h2>You get back <strong>₹{{ myBalance.balance | number:'1.0-2' }}</strong></h2>
+                  <h2>You get back <strong>{{ myBalance.balance | money:'1.0-2' }}</strong></h2>
                 } @else if (myBalance.balance < -0.01) {
-                  <h2>You owe <strong>₹{{ -myBalance.balance | number:'1.0-2' }}</strong></h2>
+                  <h2>You owe <strong>{{ -myBalance.balance | money:'1.0-2' }}</strong></h2>
                 } @else {
                   <h2>You are all settled</h2>
                 }
                 <p class="balance-sub">
-                  You paid ₹{{ myBalance.totalPaid | number:'1.0-2' }} · your share is ₹{{ myBalance.totalShare | number:'1.0-2' }}
+                  You paid {{ myBalance.totalPaid | money:'1.0-2' }} · your share is {{ myBalance.totalShare | money:'1.0-2' }}
                 </p>
               </div>
               <ion-button fill="outline" shape="round" size="small" class="settle-top-btn" (click)="openSettleUp()">
@@ -354,7 +354,7 @@
                         <span>owes</span>
                         <strong [class.me]="debt.isToCurrentUser">{{ debt.isToCurrentUser ? 'you' : debt.toTripMemberName }}</strong>
                       </p>
-                      <span class="debt-amount">₹{{ debt.amount | number:'1.0-2' }}</span>
+                      <span class="debt-amount">{{ debt.amount | money:'1.0-2' }}</span>
                     </div>
                     <ion-button size="small" shape="round" fill="solid" (click)="openSettleUp(debt)">Settle up</ion-button>
                   </div>
@@ -385,14 +385,14 @@
                         {{ b.name }}
                         @if (b.isCurrentUser) { <ion-badge class="you-badge">You</ion-badge> }
                       </span>
-                      <span class="person-sub">Paid ₹{{ b.totalPaid | number:'1.0-2' }} · share ₹{{ b.totalShare | number:'1.0-2' }}</span>
+                      <span class="person-sub">Paid {{ b.totalPaid | money:'1.0-2' }} · share {{ b.totalShare | money:'1.0-2' }}</span>
                     </div>
                   </div>
                   <div class="balance-tags">
                     @if (b.balance > 0.01) {
-                      <span class="balance-tag positive">+₹{{ b.balance | number:'1.0-2' }}</span>
+                      <span class="balance-tag positive">+{{ b.balance | money:'1.0-2' }}</span>
                     } @else if (b.balance < -0.01) {
-                      <span class="balance-tag negative">-₹{{ -b.balance | number:'1.0-2' }}</span>
+                      <span class="balance-tag negative">-{{ -b.balance | money:'1.0-2' }}</span>
                     } @else {
                       <span class="balance-tag zero">Settled</span>
                     }
@@ -464,12 +464,12 @@
           <div class="overview-grid">
             <div class="overview-card">
               <span>Total trip expenses</span>
-              <strong>₹{{ totalTripExpense | number:'1.0-2' }}</strong>
+              <strong>{{ totalTripExpense | money:'1.0-2' }}</strong>
               <small>{{ realExpenseCount }} {{ realExpenseCount === 1 ? 'expense' : 'expenses' }}</small>
             </div>
             <div class="overview-card">
               <span>Average per member</span>
-              <strong>₹{{ members.length > 0 ? (totalTripExpense / members.length) : 0 | number:'1.0-2' }}</strong>
+              <strong>{{ members.length > 0 ? (totalTripExpense / members.length) : 0 | money:'1.0-2' }}</strong>
               <small>{{ members.length }} {{ members.length === 1 ? 'member' : 'members' }}</small>
             </div>
           </div>
@@ -494,7 +494,7 @@
                         <span>{{ cat.name }}</span>
                       </div>
                       <div class="cat-values">
-                        <strong>₹{{ cat.totalAmount | number:'1.0-2' }}</strong>
+                        <strong>{{ cat.totalAmount | money:'1.0-2' }}</strong>
                         <span class="pct">{{ cat.percentage }}%</span>
                       </div>
                     </div>
@@ -519,7 +519,7 @@
                     <span class="avatar" aria-hidden="true">{{ (b.name || 'M')[0] | uppercase }}</span>
                     <div class="spend-info">
                       <span class="spend-name">{{ b.name }}</span>
-                      <span class="spend-sub">Paid ₹{{ b.totalPaid | number:'1.0-2' }} · Share ₹{{ b.totalShare | number:'1.0-2' }}</span>
+                      <span class="spend-sub">Paid {{ b.totalPaid | money:'1.0-2' }} · Share {{ b.totalShare | money:'1.0-2' }}</span>
                     </div>
                     <div class="spend-bar" aria-hidden="true">
                       <span [style.width.%]="totalTripExpense > 0 ? (b.totalShare / totalTripExpense * 100) : 0"></span>
@@ -587,7 +587,7 @@
           </div>
 
           <div class="form-row">
-            <label class="form-label" for="settle-amount">Amount (₹)</label>
+            <label class="form-label" for="settle-amount">Amount ({{ null | money }})</label>
             <ion-input id="settle-amount" type="number" inputmode="decimal" [(ngModel)]="settleAmount" placeholder="0.00" class="custom-input"></ion-input>
           </div>
 
@@ -598,7 +598,7 @@
 
           @if (settlePayerMemberId && settleReceiverMemberId && settlePayerMemberId !== settleReceiverMemberId && settleAmount && settleAmount > 0) {
             <p class="form-preview">
-              <strong>{{ getMemberName(settlePayerMemberId) }}</strong> paid <strong>₹{{ settleAmount | number:'1.0-2' }}</strong> to
+              <strong>{{ getMemberName(settlePayerMemberId) }}</strong> paid <strong>{{ settleAmount | money:'1.0-2' }}</strong> to
               <strong>{{ getMemberName(settleReceiverMemberId) }}</strong>.
             </p>
           }

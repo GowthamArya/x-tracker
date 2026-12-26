@@ -172,12 +172,12 @@
             <div class="spending-block">
               <div class="spending-column">
                 <span class="spending-label">Group spending</span>
-                <span class="spending-amount">₹{{ trip.totalPaid || 0 | number:'1.0-2' }}</span>
+                <span class="spending-amount">{{ trip.totalPaid || 0 | money:'1.0-2' }}</span>
               </div>
 
               <div class="spending-column right">
                 <span class="spending-label">Your share</span>
-                <span class="spending-amount share">₹{{ trip.yourShare || 0 | number:'1.0-2' }}</span>
+                <span class="spending-amount share">{{ trip.yourShare || 0 | money:'1.0-2' }}</span>
               </div>
             </div>
 

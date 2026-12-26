@@ -45,6 +45,7 @@ import { AuthService, CurrentUser } from '../../services/auth.service';
 import { TransactionsService } from '../../services/transactions.service';
 import { TripsService } from '../../services/trips.service';
 import { ThemeService } from '../../services/theme.service';
+import { CurrencyService } from '../../services/currency.service';
 import { GmailConnection, GmailService } from '../../services/gmail.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { PlatformService } from '../../services/platform.service';
@@ -122,6 +123,7 @@ export class MorePage implements OnInit, AfterViewInit {
     private readonly transactions: TransactionsService,
     private readonly trips: TripsService,
     private readonly theme: ThemeService,
+    private readonly currencyService: CurrencyService,
     private readonly gmail: GmailService,
     private readonly route: ActivatedRoute,
     readonly platform: PlatformService,
@@ -164,7 +166,7 @@ export class MorePage implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.darkMode = this.theme.getTheme() === 'dark';
-    this.currency = localStorage.getItem('xtracker-currency') || '₹';
+    this.currency = this.currencyService.symbol();
     this.theme.initialize();
     this.auth.getCurrentUser({ skipLoader: true }).subscribe(user => this.user = user);
     if (this.platform.isAndroidApp || this.platform.showAndroidInstall) this.loadAndroidRelease();
@@ -270,8 +272,8 @@ export class MorePage implements OnInit, AfterViewInit {
   }
 
   setCurrency(event: CustomEvent): void {
-    this.currency = event.detail.value || '₹';
-    localStorage.setItem('xtracker-currency', this.currency);
+    this.currencyService.setSymbol(event.detail.value);
+    this.currency = this.currencyService.symbol();
   }
 
   openNotifications(): void {

@@ -61,7 +61,7 @@
         <ion-label class="field-label"><ion-icon name="cash-outline"></ion-icon>Amount</ion-label>
 
         <div class="amount-field" [class.invalid]="submitted && (amount === null || amount <= 0)">
-          <span class="currency-prefix">₹</span>
+          <span class="currency-prefix">{{ null | money }}</span>
           <ion-input
             type="number"
             inputmode="decimal"
@@ -75,7 +75,7 @@
         @if (amountSuggestions.length > 0) {
           <div class="suggestions" aria-label="Amount suggestions">
             @for (value of amountSuggestions; track value) {
-              <button type="button" class="suggestion-chip" (click)="pickAmount(value)">₹{{ value }}</button>
+              <button type="button" class="suggestion-chip" (click)="pickAmount(value)">{{ value | money:'1.0-0' }}</button>
             }
           </div>
         }

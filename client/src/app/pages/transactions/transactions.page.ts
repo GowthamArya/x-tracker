@@ -1,5 +1,4 @@
 import { Component, OnInit } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -41,10 +40,13 @@ import {
 import { addIcons } from 'ionicons';
 
 import { TransactionsService } from '../../services/transactions.service';
+import { HapticsService } from '../../services/haptics.service';
 import { Transaction } from '../../models/transaction.model';
+import { TransactionRequest } from '../../models/transaction-request.model';
 import { FilterValue } from '../../models/filter.model';
 import { FilterPage } from '../filters/filters.page';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
+import { MoneyPipe } from '../../pipes/money.pipe';
 
 
 type TransactionFilter = 'all' | 'income' | 'expense';
@@ -54,6 +56,11 @@ interface TransactionGroup {
   label: string;
   items: Transaction[];
   net: number;
+}
+
+interface ToastButton {
+  text: string;
+  handler?: () => void;
 }
 
 
@@ -76,7 +83,6 @@ interface TransactionGroup {
     IonSegment,
     IonSegmentButton,
     IonLabel,
-    DecimalPipe,
     FormsModule,
     RouterLink,
     FilterPage,
@@ -84,18 +90,16 @@ interface TransactionGroup {
     IonBackButton,
     IonSkeletonText,
     IonSpinner,
-    IonToast
+    IonToast,
+    MoneyPipe
   ]
 })
 export class TransactionsPage implements OnInit {
 
-  transactions: Transaction[] = [];
+  /** Rows per request. "Load more" asks for the next page. */
+  readonly pageSize = 50;
 
   filteredTransactions: Transaction[] = [];
-
-  displayedIncome = 0;
-
-  displayedExpense = 0;
 
   groupedTransactions: TransactionGroup[] = [];
 
@@ -103,11 +107,19 @@ export class TransactionsPage implements OnInit {
 
   searchQuery = '';
 
-  filter: FilterValue | null = null;
+  filter: FilterValue = this.restoreFilter();
+
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly filterKey = 'xtracker-transactions-filter';
 
   filtersOpen = false;
 
   loading = true;
+
+  loadingMore = false;
+
+  canLoadMore = false;
 
   loadError = '';
 
@@ -118,6 +130,10 @@ export class TransactionsPage implements OnInit {
   toastOpen = false;
 
   toastMessage = '';
+
+  toastButtons: ToastButton[] = [];
+
+  private restoreTarget: Transaction | null = null;
 
   deleteAlertOpen = false;
 
@@ -144,7 +160,8 @@ export class TransactionsPage implements OnInit {
 
   constructor(
     private readonly transactionsService: TransactionsService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly haptics: HapticsService
   ) {
     addIcons({
       addOutline,
@@ -175,7 +192,63 @@ export class TransactionsPage implements OnInit {
   get hasActiveFilters(): boolean {
     return this.activeFilter !== 'all' ||
       this.searchQuery.trim().length > 0 ||
-      this.filter !== null;
+      this.filter.categoryId !== null ||
+      this.filter.preset !== 'thisMonth';
+  }
+
+
+  /**
+   * Default date range: the current month.
+   */
+  private thisMonthFilter(): FilterValue {
+    const now = new Date();
+    return {
+      preset: 'thisMonth',
+      dateRange: {
+        from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+        to: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString()
+      },
+      categoryId: null,
+      categoryName: null,
+      categoryType: null
+    };
+  }
+
+
+  /**
+   * The last filter the user picked stays after a reload.
+   */
+  private restoreFilter(): FilterValue {
+    try {
+      const raw = localStorage.getItem('xtracker-transactions-filter');
+      if (!raw) return this.thisMonthFilter();
+
+      const saved = JSON.parse(raw) as { filter?: FilterValue; activeFilter?: TransactionFilter };
+
+      if (saved.activeFilter === 'income' || saved.activeFilter === 'expense' || saved.activeFilter === 'all') {
+        this.activeFilter = saved.activeFilter;
+      }
+
+      if (saved.filter?.dateRange?.from && saved.filter?.dateRange?.to) {
+        return saved.filter;
+      }
+    } catch {
+      // A broken entry must not block the page.
+    }
+
+    return this.thisMonthFilter();
+  }
+
+
+  private saveFilter(): void {
+    try {
+      localStorage.setItem(this.filterKey, JSON.stringify({
+        filter: this.filter,
+        activeFilter: this.activeFilter
+      }));
+    } catch {
+      // Restricted storage: the filter still works for this session.
+    }
   }
 
 
@@ -209,22 +282,59 @@ export class TransactionsPage implements OnInit {
 
 
   /**
-   * Load transactions from API
+   * Load the first page of transactions from the API.
    */
   loadTransactions(): void {
 
     this.loading = true;
     this.loadError = '';
+    this.canLoadMore = false;
+
+    this.fetchPage(0);
+  }
+
+
+  /**
+   * Load the next page and add it to the list.
+   */
+  loadMore(): void {
+
+    if (this.loadingMore || !this.canLoadMore) return;
+
+    this.loadingMore = true;
+    this.fetchPage(this.filteredTransactions.length);
+  }
+
+
+  private fetchPage(skip: number): void {
 
     this.transactionsService
-      .getTransactions({ skipLoader: true })
+      .getTransactions({
+        skipLoader: true,
+        query: {
+          from: this.filter.dateRange.from,
+          to: this.filter.dateRange.to,
+          type: this.activeFilter === 'all' ? null : this.activeFilter,
+          search: this.searchQuery.trim() || null,
+          categoryId: this.filter.categoryId,
+          categoryName: this.filter.categoryName ?? null,
+          skip,
+          take: this.pageSize
+        }
+      })
       .subscribe({
 
         next: (transactions) => {
 
-          this.transactions = transactions;
+          const rows = skip > 0
+            ? [...this.filteredTransactions, ...transactions]
+            : transactions;
+
           this.loading = false;
-          this.applyFilter();
+          this.loadingMore = false;
+          this.canLoadMore = transactions.length === this.pageSize;
+          this.filteredTransactions = rows;
+          this.groupedTransactions = this.buildGroups(rows);
         },
 
         error: (error) => {
@@ -235,6 +345,7 @@ export class TransactionsPage implements OnInit {
           );
 
           this.loading = false;
+          this.loadingMore = false;
           this.loadError = 'Could not load your transactions. Check your connection and try again.';
         }
 
@@ -259,7 +370,9 @@ export class TransactionsPage implements OnInit {
 
       this.activeFilter = value;
 
-      this.applyFilter();
+      this.saveFilter();
+      this.haptics.tap();
+      this.loadTransactions();
     }
   }
 
@@ -273,7 +386,24 @@ export class TransactionsPage implements OnInit {
 
     this.filter = filter;
 
-    this.applyFilter();
+    this.saveFilter();
+    this.loadTransactions();
+  }
+
+
+  /**
+   * Search typing is debounced, then sent to the API.
+   */
+  onSearchInput(): void {
+
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = null;
+      this.loadTransactions();
+    }, 300);
   }
 
 
@@ -291,101 +421,15 @@ export class TransactionsPage implements OnInit {
   clearFilters(): void {
     this.searchQuery = '';
     this.activeFilter = 'all';
-    this.filter = null;
-    this.applyFilter();
-  }
+    this.filter = this.thisMonthFilter();
 
-
-  /**
-   * Apply all active filters
-   */
-  applyFilter(): void {
-
-    let filtered =
-      this.activeFilter === 'all'
-        ? this.transactions
-        : this.transactions.filter(
-            transaction =>
-              transaction.type === this.activeFilter
-          );
-
-
-    // Search filter
-    if (this.searchQuery.trim()) {
-
-      const query =
-        this.searchQuery
-          .toLowerCase()
-          .trim();
-
-      filtered = filtered.filter(transaction =>
-        `${transaction.title}
-         ${transaction.categoryName}
-         ${transaction.accountName}
-         ${transaction.addedByName || ''}`
-          .toLowerCase()
-          .includes(query)
-      );
+    try {
+      localStorage.removeItem(this.filterKey);
+    } catch {
+      // Nothing to clear.
     }
 
-
-    // Date range filter
-    if (this.filter?.dateRange) {
-
-      const from =
-        new Date(
-          this.filter.dateRange.from
-        ).getTime();
-
-      const to =
-        new Date(
-          this.filter.dateRange.to
-        ).getTime();
-
-      filtered = filtered.filter(transaction => {
-
-        const date =
-          new Date(
-            transaction.transactionDate
-          ).getTime();
-
-        return date >= from && date <= to;
-      });
-    }
-
-
-    // Category filter
-    if (this.filter?.categoryId != null) {
-
-      const selectedName = (this.filter?.categoryName ?? '').trim().toLowerCase();
-      filtered = filtered.filter(
-        transaction =>
-          transaction.categoryId === this.filter?.categoryId ||
-          (!!selectedName && (transaction.categoryName ?? '').trim().toLowerCase() === selectedName)
-      );
-    }
-
-
-    // Sort newest first
-    this.filteredTransactions =
-      [...filtered].sort(
-        (a, b) =>
-          new Date(b.transactionDate).getTime() -
-          new Date(a.transactionDate).getTime()
-      );
-
-    let income = 0;
-    let expense = 0;
-    for (const transaction of this.filteredTransactions) {
-      if (transaction.type === 'income') {
-        income += transaction.amount;
-      } else {
-        expense += transaction.amount;
-      }
-    }
-    this.displayedIncome = income;
-    this.displayedExpense = expense;
-    this.groupedTransactions = this.buildGroups(this.filteredTransactions);
+    this.loadTransactions();
   }
 
 
@@ -442,22 +486,24 @@ export class TransactionsPage implements OnInit {
       return;
     }
 
-    const transactionId =
-      this.transactionToDelete.id;
+    const transaction =
+      this.transactionToDelete;
 
     this.deleteAlertOpen = false;
 
     this.transactionToDelete = null;
 
-    this.deletingId = transactionId;
+    this.deletingId = transaction.id;
 
     this.transactionsService
-      .deleteTransaction(transactionId)
+      .deleteTransaction(transaction.id)
       .subscribe({
 
         next: () => {
           this.deletingId = null;
-          this.showToast('Transaction deleted');
+          this.haptics.success();
+          this.restoreTarget = transaction;
+          this.showToast('Transaction deleted', 'Undo');
           this.loadTransactions();
         },
 
@@ -467,10 +513,46 @@ export class TransactionsPage implements OnInit {
             'Failed to delete transaction',
             error
           );
+          this.haptics.error();
           this.showToast('Could not delete the transaction. Try again.');
         }
 
       });
+  }
+
+
+  /**
+   * Put the deleted transaction back.
+   */
+  private undoDelete(): void {
+
+    const transaction = this.restoreTarget;
+    if (!transaction) return;
+
+    this.restoreTarget = null;
+
+    const request: TransactionRequest = {
+      accountId: transaction.accountId,
+      categoryId: transaction.categoryId,
+      title: transaction.title,
+      amount: transaction.amount,
+      type: transaction.type,
+      transactionDate: transaction.transactionDate,
+      notes: transaction.notes
+    };
+
+    this.transactionsService.addTransaction(request).subscribe({
+      next: () => {
+        this.haptics.success();
+        this.showToast('Transaction restored');
+        this.loadTransactions();
+      },
+      error: (error) => {
+        console.error('Failed to restore transaction', error);
+        this.haptics.error();
+        this.showToast('Could not restore the transaction. Try again.');
+      }
+    });
   }
 
 
@@ -482,6 +564,12 @@ export class TransactionsPage implements OnInit {
     this.deleteAlertOpen = false;
 
     this.transactionToDelete = null;
+  }
+
+
+  onToastDismiss(): void {
+    this.toastOpen = false;
+    this.restoreTarget = null;
   }
 
 
@@ -517,8 +605,14 @@ export class TransactionsPage implements OnInit {
   }
 
 
-  private showToast(message: string): void {
+  private showToast(message: string, action?: string): void {
+
     this.toastMessage = message;
+
+    this.toastButtons = action === 'Undo'
+      ? [{ text: 'Undo', handler: () => this.undoDelete() }]
+      : [];
+
     this.toastOpen = true;
   }
 

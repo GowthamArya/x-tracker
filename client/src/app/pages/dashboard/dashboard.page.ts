@@ -1,5 +1,6 @@
 import { Component, OnDestroy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { MoneyPipe } from '../../pipes/money.pipe';
 import { RouterLink } from '@angular/router';
 
 import {
@@ -37,6 +38,7 @@ import { GoldHistoryChartComponent } from './gold-history-chart.component';
     IonHeader,
     IonToolbar,
     DecimalPipe,
+    MoneyPipe,
     RouterLink,
     IonButton,
     IonIcon,
@@ -53,12 +55,9 @@ export class DashboardPage implements OnDestroy {
   isLoggedIn = false;
   user: CurrentUser | null = null;
 
-  totalIncome = 0;
-  totalExpenses = 0;
-  balance = 0;
-  transactionCount = 0;
   monthIncome = 0;
   monthExpenses = 0;
+  monthTransactionCount = 0;
   monthLabel = '';
   topCategories: DashboardCategory[] = [];
   loading = true;
@@ -165,12 +164,9 @@ export class DashboardPage implements OnDestroy {
     this.dashboardService.getSummary().subscribe({
       next: summary => {
         this.transactions = summary.recent;
-        this.totalIncome = summary.income;
-        this.totalExpenses = summary.expenses;
-        this.balance = summary.balance;
-        this.transactionCount = summary.transactionCount;
         this.monthIncome = summary.monthIncome;
         this.monthExpenses = summary.monthExpenses;
+        this.monthTransactionCount = summary.monthTransactionCount;
         this.monthLabel = summary.monthLabel;
         this.topCategories = summary.topCategories;
         this.loading = false;
@@ -183,9 +179,13 @@ export class DashboardPage implements OnDestroy {
     });
   }
 
+  get monthBalance(): number {
+    return this.monthIncome - this.monthExpenses;
+  }
+
   get expenseShare(): number {
-    const total = this.totalIncome + this.totalExpenses;
-    return total > 0 ? Math.round((this.totalExpenses * 100) / total) : 0;
+    const total = this.monthIncome + this.monthExpenses;
+    return total > 0 ? Math.round((this.monthExpenses * 100) / total) : 0;
   }
 
   get savingsRate(): number {

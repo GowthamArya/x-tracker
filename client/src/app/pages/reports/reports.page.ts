@@ -1,5 +1,4 @@
-import { Component } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import { IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonModal, IonIcon, IonBackButton } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { calendarOutline, checkmarkOutline, chevronBackOutline, chevronForwardOutline, optionsOutline, refreshOutline } from 'ionicons/icons';
@@ -8,9 +7,12 @@ import { FilterValue } from '../../models/filter.model';
 import { FilterPage } from '../filters/filters.page';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { ReportTrendChartComponent } from './report-trend-chart.component';
+import { MoneyPipe } from '../../pipes/money.pipe';
+import { CurrencyService } from '../../services/currency.service';
 interface CalendarDay { date: string; day: number; income: number; expense: number; isToday: boolean; hasData: boolean; }
-@Component({ selector: 'app-reports', templateUrl: './reports.page.html', styleUrls: ['./reports.page.scss'], imports: [IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonModal, IonIcon, DecimalPipe, FilterPage, PageRefresherComponent, ReportTrendChartComponent, IonBackButton] })
+@Component({ selector: 'app-reports', templateUrl: './reports.page.html', styleUrls: ['./reports.page.scss'], imports: [IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonModal, IonIcon, MoneyPipe, FilterPage, PageRefresherComponent, ReportTrendChartComponent, IonBackButton] })
 export class ReportsPage {
+  private readonly currency = inject(CurrencyService);
   filter: FilterValue | null = null; summary: ReportSummary | null = null; loading = false; error = ''; filtersOpen = false; chartPeriod: 'week' | 'month' = 'month'; displayedMonth = new Date(); calendarWeeks: Array<Array<CalendarDay | null>> = []; selectedDate = ''; selectedTransactions: ReportTransaction[] = []; private weekOffset = 0;
   constructor(private readonly reports: ReportsService) {
     addIcons({ calendarOutline, checkmarkOutline, chevronBackOutline, chevronForwardOutline, optionsOutline, refreshOutline });
@@ -263,8 +265,8 @@ export class ReportsPage {
   }
 
   formatAmount(amount: number): string {
-    return `₹${amount.toLocaleString('en-IN', {
+    return this.currency.symbol() + amount.toLocaleString('en-IN', {
       maximumFractionDigits: 0
-    })}`;
+    });
   }
 }

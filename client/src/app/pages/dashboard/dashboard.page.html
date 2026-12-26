@@ -70,13 +70,13 @@
         </div>
       </section>
     } @else {
-      <section class="balance-card" [class.positive]="balance >= 0" [class.negative]="balance < 0">
+      <section class="balance-card" [class.positive]="monthBalance >= 0" [class.negative]="monthBalance < 0">
         <div class="balance-topline">
-          <span>Available balance</span>
-          <span class="balance-period">{{ transactionCount }} {{ transactionCount === 1 ? 'transaction' : 'transactions' }}</span>
+          <span>This month balance</span>
+          <span class="balance-period">{{ monthTransactionCount }} {{ monthTransactionCount === 1 ? 'transaction' : 'transactions' }}</span>
         </div>
-        <h2>₹{{ balance | number:'1.0-0' }}</h2>
-        @if (totalIncome + totalExpenses > 0) {
+        <h2>{{ monthBalance | money:'1.0-0' }}</h2>
+        @if (monthIncome + monthExpenses > 0) {
           <div class="split-bar" role="img" [attr.aria-label]="'Expenses are ' + expenseShare + ' percent of total activity'">
             <span class="split-expense" [style.width.%]="expenseShare"></span>
           </div>
@@ -86,21 +86,21 @@
           </div>
         }
         <div class="balance-foot">
-          <span>{{ balance >= 0 ? 'You are in a positive position' : 'Review your spending this month' }}</span>
-          <ion-icon name="arrow-up-outline" aria-hidden="true"></ion-icon>
+          <span>{{ monthIncome > 0 ? savingsRate + '% of income saved this month' : 'No income logged this month yet' }}</span>
+          <a class="panel-link" routerLink="/tabs/reports">Full reports</a>
         </div>
       </section>
 
-      <section class="summary-grid" aria-label="Financial summary">
+      <section class="summary-grid" aria-label="This month summary">
         <div class="summary-card income-card">
           <span class="label">Income</span>
-          <strong>₹{{ totalIncome | number:'1.0-0'}}</strong>
-          <span class="summary-note">Money in</span>
+          <strong>{{ monthIncome | money:'1.0-0'}}</strong>
+          <span class="summary-note">Money in this month</span>
         </div>
         <div class="summary-card expense-card">
           <span class="label">Expenses</span>
-          <strong>₹{{ totalExpenses | number:'1.0-0' }}</strong>
-          <span class="summary-note">Money out</span>
+          <strong>{{ monthExpenses | money:'1.0-0' }}</strong>
+          <span class="summary-note">Money out this month</span>
         </div>
       </section>
 
@@ -113,20 +113,6 @@
             </div>
             <a routerLink="/tabs/reports" class="panel-link">Reports</a>
           </div>
-          <div class="month-stats">
-            <div class="month-stat">
-              <span>Spent</span>
-              <strong class="expense">₹{{ monthExpenses | number:'1.0-0' }}</strong>
-            </div>
-            <div class="month-stat">
-              <span>Received</span>
-              <strong class="income">₹{{ monthIncome | number:'1.0-0' }}</strong>
-            </div>
-            <div class="month-stat">
-              <span>Saved</span>
-              <strong [class.positive]="savingsRate >= 0" [class.negative]="savingsRate < 0">{{ savingsRate }}%</strong>
-            </div>
-          </div>
 
           @if (topCategories.length) {
             <div class="category-list">
@@ -135,7 +121,7 @@
                 <div class="category-row">
                   <div class="category-row-head">
                     <span class="category-name">{{ category.name }}</span>
-                    <span class="category-amount">₹{{ category.amount | number:'1.0-0' }} · {{ category.percentage }}%</span>
+                    <span class="category-amount">{{ category.amount | money:'1.0-0' }} · {{ category.percentage }}%</span>
                   </div>
                   <div class="category-bar" aria-hidden="true">
                     <span [style.width.%]="category.percentage"></span>
@@ -246,7 +232,7 @@
             <a
               class="transaction"
               [routerLink]="['/tabs/transactions', transaction.id]"
-              [attr.aria-label]="transaction.title + ', ' + transaction.type + ', ₹' + transaction.amount">
+              [attr.aria-label]="transaction.title + ', ' + transaction.type + ', ' + transaction.amount">
               <div class="transaction-mark" [class.income]="transaction.type === 'income'" aria-hidden="true">
                 {{ transaction.type === 'income' ? '↗' : '↘' }}
               </div>
@@ -259,7 +245,7 @@
               </div>
               <div class="transaction-end">
                 <div class="transaction-amount" [class.income]="transaction.type === 'income'">
-                  {{ transaction.type === 'income' ? '+' : '-' }}₹{{ transaction.amount | number:'1.0-0' }}
+                  {{ transaction.type === 'income' ? '+' : '-' }}{{ transaction.amount | money:'1.0-0' }}
                 </div>
                 <ion-icon name="chevron-forward-outline" class="transaction-arrow" aria-hidden="true"></ion-icon>
               </div>

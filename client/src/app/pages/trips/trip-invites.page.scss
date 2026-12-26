@@ -130,7 +130,7 @@ h1 {
   }
 
   .primary-btn {
-    --background: var(--app-primary-color);
+    --background: var(--app-primary-solid);
     --background-activated: var(--ion-color-primary-shade);
     --color: #ffffff;
   }
@@ -188,7 +188,7 @@ h1 {
 
   .primary-btn {
     --border-radius: 12px;
-    --background: var(--app-primary-color);
+    --background: var(--app-primary-solid);
     --color: #ffffff;
     font-weight: 700;
   }

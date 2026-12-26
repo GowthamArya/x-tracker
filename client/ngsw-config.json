@@ -23,5 +23,27 @@
         "files": ["/assets/**"]
       }
     }
+  ],
+  "dataGroups": [
+    {
+      "name": "transactions",
+      "urls": ["/api/Transactions", "/api/Transactions?**"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 40,
+        "maxAge": "6h",
+        "timeout": "3s"
+      }
+    },
+    {
+      "name": "dashboard-summary",
+      "urls": ["/api/Transactions/summary"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 1,
+        "maxAge": "6h",
+        "timeout": "3s"
+      }
+    }
   ]
 }

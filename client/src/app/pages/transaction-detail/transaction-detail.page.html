@@ -60,7 +60,7 @@
         </div>
 
         <strong class="amount-value">
-          {{ transaction.type === 'income' ? '+' : '−' }}₹{{ transaction.amount | number:'1.2-2' }}
+          {{ transaction.type === 'income' ? '+' : '−' }}{{ transaction.amount | money:'1.2-2' }}
         </strong>
 
         <h1 class="tx-title">{{ transaction.title }}</h1>
