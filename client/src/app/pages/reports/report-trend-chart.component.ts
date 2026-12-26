@@ -1,6 +1,20 @@
 import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, ViewChild } from '@angular/core';
-import { Chart, ChartOptions } from 'chart.js/auto';
+import {
+  CategoryScale,
+  Chart,
+  Legend,
+  LineController,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Tooltip,
+} from 'chart.js';
+import type { ChartOptions } from 'chart.js';
 import { ReportBucket } from '../../services/reports.service';
+
+// Register only the chart.js parts this chart uses, so the whole library
+// is not bundled.
+Chart.register(CategoryScale, LinearScale, LineController, LineElement, PointElement, Legend, Tooltip);
 
 @Component({
   selector: 'app-report-trend-chart',

@@ -2,8 +2,6 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import {
   RouteReuseStrategy,
   provideRouter,
-  withPreloading,
-  PreloadAllModules,
 } from '@angular/router';
 
 import {
@@ -40,10 +38,9 @@ bootstrapApplication(AppComponent, {
       backButtonText: ''
     }),
 
-    provideRouter(
-      routes,
-      withPreloading(PreloadAllModules)
-    ),
+    // Pages load on first visit only. Preloading every page at start-up
+    // fetched about 40 extra scripts during the first page load.
+    provideRouter(routes),
 
     provideHttpClient(
       withInterceptors([
