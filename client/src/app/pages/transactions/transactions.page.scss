@@ -48,8 +48,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.summary-tile.income strong { color: var(--ion-color-success); }
-.summary-tile.expense strong { color: var(--app-primary-color); }
+.summary-tile.income strong { color: var(--app-success-text); }
+.summary-tile.expense strong { color: var(--app-primary-text); }
 
 /* Type segment */
 .type-segment {
@@ -90,7 +90,7 @@
   padding: 4px 6px;
   border: 0;
   background: transparent;
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -124,13 +124,13 @@
 }
 
 .group-net {
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-size: 0.76rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
-.group-net.income { color: var(--ion-color-success); }
+.group-net.income { color: var(--app-success-text); }
 
 .transaction-list {
   display: flex;
@@ -166,7 +166,7 @@
 .row-spinner {
   width: 16px;
   height: 16px;
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   opacity: 1;
 }
 
@@ -195,13 +195,13 @@
   height: 38px;
   border-radius: 12px;
   background: rgba(var(--app-primary-rgb), 0.12);
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-size: 1.1rem;
 }
 
 .transaction-mark.income {
   background: rgba(var(--ion-color-success-rgb), 0.14);
-  color: var(--ion-color-success);
+  color: var(--app-success-text);
 }
 
 .transaction-info {
@@ -234,7 +234,7 @@
 }
 
 .transaction-amount {
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-size: 0.95rem;
   font-weight: 750;
   white-space: nowrap;
@@ -242,7 +242,7 @@
 }
 
 .transaction-amount.income {
-  color: var(--ion-color-success);
+  color: var(--app-success-text);
 }
 
 .transaction-chevron {
@@ -259,9 +259,10 @@
 }
 
 .transaction-actions ion-button {
-  --padding-start: 6px;
-  --padding-end: 6px;
-  height: 34px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+  height: 44px;
+  min-width: 44px;
   margin: 0;
   color: var(--app-muted-color);
 }
@@ -407,9 +408,10 @@ ion-modal.compact-filters-modal::part(content) {
   }
 
   .transaction-actions ion-button {
-    --padding-start: 3px;
-    --padding-end: 3px;
-    height: 30px;
+    --padding-start: 6px;
+    --padding-end: 6px;
+    height: 44px;
+    min-width: 44px;
   }
 
   .load-error {

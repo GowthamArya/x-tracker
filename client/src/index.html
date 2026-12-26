@@ -12,12 +12,23 @@
   <meta name="description"
     content="Track everyday spending, shared accounts, and trip expenses in one clear view with X-Tracker." />
   <meta name="viewport"
-    content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    content="viewport-fit=cover, width=device-width, initial-scale=1.0" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="msapplication-tap-highlight" content="no" />
 
   <link rel="icon" type="image/png" href="assets/pwa/icon-192.png" />
-  <link rel="canonical" href="https://x-tracker.runasp.net/" />
+  <link rel="preload" as="image" href="assets/xtracker-logo.png" fetchpriority="high" />
+  <link rel="canonical" id="canonical-url" href="https://x-tracker.runasp.net/" />
+  <script>
+    // Each page needs its own canonical URL. The static file marks every page
+    // as the home page, so point it at the page that is opening now.
+    (function () {
+      var link = document.getElementById('canonical-url');
+      if (link) {
+        link.setAttribute('href', location.origin + location.pathname);
+      }
+    }());
+  </script>
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="X-Tracker" />
   <meta property="og:title" content="X-Tracker | Personal and shared expense tracking" />
@@ -48,15 +59,69 @@
     {"@context":"https://schema.org","@type":"WebApplication","name":"X-Tracker","url":"https://x-tracker.runasp.net/","applicationCategory":"FinanceApplication","description":"Personal and shared expense tracking for everyday spending, accounts, and trips."}
   </script>
   <meta name="google-site-verification" content="yTtEs0pu_05aBPDN_4GVeB6V1RKJ0x_-72_tKXhXQWk" />
+  <style>
+    /* The first screen comes from this file. The app scripts take about one
+       second on a slow phone, so the logo shows before Angular starts. */
+    .boot-splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #f7f7f9;
+      color: #556070;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .boot-splash img {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+    }
+
+    html.app-dark .boot-splash {
+      background: #0f1117;
+      color: #a8b0c0;
+    }
+  </style>
 </head>
 
 <body>
-  <app-root></app-root>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5CPLTQKM"></script>
+  <app-root>
+    <div class="boot-splash">
+      <img src="assets/xtracker-logo.png" alt="X-Tracker" width="88" height="88" fetchpriority="high" />
+      <span>Loading…</span>
+    </div>
+  </app-root>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+  </script>
+  <script>
+    // Tag Manager is 180 KB of work for the main thread. Load it after the
+    // page is done, so it cannot slow down the first screen.
+    (function () {
+      function loadTagManager() {
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-5CPLTQKM';
+        document.head.appendChild(script);
+      }
+      function schedule() {
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(loadTagManager, { timeout: 4000 });
+        } else {
+          setTimeout(loadTagManager, 1200);
+        }
+      }
+      if (document.readyState === 'complete') { schedule(); }
+      else { window.addEventListener('load', schedule); }
+    }());
   </script>
 </body>
 

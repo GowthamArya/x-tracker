@@ -150,7 +150,7 @@
                   [attr.href]="'/tabs/transactions/' + transaction.id"
                   (click)="viewTransaction(transaction, $event)"
                   [attr.aria-busy]="openingId === transaction.id"
-                  [attr.aria-label]="'Open ' + transaction.title">
+                  [attr.aria-label]="'Open ' + transaction.title + ', ' + formatDate(transaction.transactionDate) + ', ₹' + transaction.amount">
 
                   <span class="transaction-mark" [class.income]="transaction.type === 'income'">
                     <ion-icon [name]="transaction.type === 'income' ? 'arrow-up-outline' : 'arrow-down-outline'"></ion-icon>

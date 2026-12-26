@@ -33,7 +33,7 @@ ion-content {
 
 .eyebrow {
   margin: 0 0 12px;
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -63,7 +63,7 @@ ion-content {
   place-items: center;
   flex: 0 0 auto;
   border-radius: 16px;
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   background: var(--app-selection-bg);
 }
 
@@ -115,7 +115,7 @@ h1 {
 }
 
 .feature-list ion-icon {
-  color: var(--ion-color-success);
+  color: var(--app-success-text);
   font-size: 18px;
 }
 
@@ -282,7 +282,7 @@ h1 {
 }
 
 .secure-note ion-icon {
-  color: var(--ion-color-success);
+  color: var(--app-success-text);
   font-size: 15px;
 }
 
@@ -296,7 +296,7 @@ h1 {
   width: 30px;
   height: 30px;
   margin: 0 auto 20px;
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
 }
 
 .state-card h1 {

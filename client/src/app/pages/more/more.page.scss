@@ -53,7 +53,7 @@ ion-content {
   border: 2px solid rgba(var(--app-primary-rgb), 0.32);
   border-radius: 50%;
   background: rgba(var(--app-primary-rgb), 0.14);
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-size: 1.2rem;
   font-weight: 650;
 }
@@ -91,7 +91,7 @@ ion-content {
 
 .profile-chevron {
   margin-left: auto;
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-size: 1.05rem;
   opacity: 0.85;
 }
@@ -152,7 +152,7 @@ ion-label p {
 
 .row-icon {
   margin-inline-end: 14px;
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-size: 1.18rem;
   opacity: 0.88;
 }
@@ -204,7 +204,7 @@ ion-label p {
 }
 
 .info-status.ok {
-  color: var(--ion-color-success);
+  color: var(--app-success-text);
 }
 
 .token-box {
@@ -247,7 +247,7 @@ ion-label p {
 }
 
 .info-link {
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-size: 0.84rem;
   font-weight: 550;
   text-decoration: none;
@@ -276,7 +276,7 @@ ion-label p {
 
 .legal-links a:hover,
 .legal-links a:focus-visible {
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   text-decoration: underline;
 }
 

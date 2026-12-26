@@ -87,7 +87,7 @@
 }
 
 .accent-dot {
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
 }
 
 .welcome p {
@@ -227,7 +227,7 @@
     padding: 0 8px;
     border: 0;
     background: transparent;
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font: inherit;
     font-size: .78rem;
     font-weight: 700;
@@ -237,7 +237,7 @@
 .gold-empty,
 .gold-disclaimer { color: var(--app-muted-color); font-size: .72rem; line-height: 1.5; }
 .gold-disclaimer { margin: 10px 0 0; }
-.gold-disclaimer a { color: var(--app-primary-color); }
+.gold-disclaimer a { color: var(--app-primary-text); }
 
 @media (max-width: 420px) {
     .gold-panel { padding: 14px; }
@@ -258,6 +258,8 @@
     --balance-accent-rgb: 23, 132, 86;
     position: relative;
     overflow: hidden;
+    /* Same height while loading, so the page does not jump. */
+    min-height: 200px;
     padding: 18px 20px;
     border-radius: 24px;
     color: #fff;
@@ -323,6 +325,8 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
+    /* Same height while loading, so the page does not jump. */
+    min-height: 116px;
     padding: 18px 20px;
     border: 1px solid var(--app-card-border);
     border-radius: 18px;
@@ -386,7 +390,7 @@
 }
 
 .section-header a {
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font-size: 0.82rem;
     font-weight: 750;
     text-decoration: none;
@@ -416,7 +420,7 @@
     height: 34px;
     border-radius: 11px;
     background: rgba(var(--app-primary-rgb), 0.12);
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font-weight: 800;
 }
 
@@ -444,7 +448,7 @@
 }
 
 .transaction-info small {
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font-size: 0.68rem;
     font-weight: 650;
 }
@@ -452,7 +456,7 @@
 .transaction-amount {
     display: flex;
     align-items: center;
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font-weight: 750;
     white-space: nowrap;
 }
@@ -471,7 +475,7 @@
 }
 
 .empty-activity a {
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font-weight: 700;
     text-decoration: none;
 }
@@ -666,7 +670,7 @@ ion-skeleton-text.skel {
 .panel-link {
     flex: 0 0 auto;
     padding: 6px 4px;
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font-size: .82rem;
     font-weight: 750;
     text-decoration: none;
@@ -700,9 +704,10 @@ ion-skeleton-text.skel {
     letter-spacing: -.03em;
 }
 
-.month-stat strong.expense { color: var(--app-primary-color); }
-.month-stat strong.income { color: #429664; }
-.month-stat strong.negative { color: #c84b54; }
+/* Darker amounts. The light colours failed the contrast check. */
+.month-stat strong.expense { color: #a3312f; }
+.month-stat strong.income { color: #2f6b47; }
+.month-stat strong.negative { color: #b3323c; }
 
 .category-list {
     display: grid;

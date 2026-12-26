@@ -49,7 +49,7 @@
   color: var(--app-muted-color);
 
   ion-icon {
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
   }
 }
 
@@ -115,7 +115,7 @@
     margin-bottom: 6px;
 
     .req {
-      color: var(--app-primary-color);
+      color: var(--app-primary-text);
     }
 
     .optional {
@@ -161,7 +161,7 @@
     --padding-start: 6px;
     border: 0;
     font-weight: 800;
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     min-height: 44px;
   }
 }

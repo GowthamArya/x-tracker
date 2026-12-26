@@ -168,7 +168,40 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseStaticFiles();
+// Static files. The bundles have a hash in the file name, so they can stay in
+// the browser cache for a year. The page shell, the service worker and the
+// crawler files must be checked with the server on every visit.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        var path = context.Context.Request.Path.Value ?? string.Empty;
+        var headers = context.Context.Response.Headers;
+
+        var mustRevalidate =
+            path == "/"
+            || path.EndsWith("index.html", StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith("ngsw-worker.js", StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith("ngsw.json", StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith("manifest.webmanifest", StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith("sitemap.xml", StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith("robots.txt", StringComparison.OrdinalIgnoreCase);
+
+        if (mustRevalidate)
+        {
+            headers.CacheControl = "no-cache";
+            return;
+        }
+
+        if (path.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase))
+        {
+            headers.CacheControl = "public, max-age=604800";
+            return;
+        }
+
+        headers.CacheControl = "public, max-age=31536000, immutable";
+    }
+});
 
 app.UseCors("XTrackerClient");
 

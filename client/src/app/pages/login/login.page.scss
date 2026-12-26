@@ -191,7 +191,7 @@ ion-content {
 
   font-size: 18px;
 
-  color: var(--ion-color-success);
+  color: var(--app-success-text);
 }
 
 
@@ -213,7 +213,7 @@ ion-content {
 
 .privacy-text a,
 .legal-links a {
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
   font-weight: 600;
   text-decoration: none;
 }

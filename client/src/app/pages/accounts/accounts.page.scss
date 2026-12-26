@@ -7,7 +7,7 @@
   p:not(.eyebrow) { margin: 7px 0 0; color: var(--app-muted-color); line-height: 1.45; }
 }
 
-.eyebrow { margin: 0 0 8px; color: var(--app-primary-color); font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
+.eyebrow { margin: 0 0 8px; color: var(--app-primary-text); font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
 .account-list { display: flex; flex-direction: column; gap: 12px; }
 
 .account-card {
@@ -18,7 +18,7 @@
 
 .account-icon {
   width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto;
-  border-radius: 14px; color: var(--app-primary-color); background: rgba(var(--app-primary-rgb), .12); font-size: 1.25rem;
+  border-radius: 14px; color: var(--app-primary-text); background: rgba(var(--app-primary-rgb), .12); font-size: 1.25rem;
 }
 
 .account-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px;

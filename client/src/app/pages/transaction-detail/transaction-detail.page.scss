@@ -72,7 +72,7 @@
 
   .income & {
     background: color-mix(in srgb, var(--ion-color-success) 15%, transparent);
-    color: var(--ion-color-success);
+    color: var(--app-success-text);
   }
 }
 
@@ -95,7 +95,7 @@
   }
 
   .income & {
-    color: var(--ion-color-success);
+    color: var(--app-success-text);
   }
 }
 

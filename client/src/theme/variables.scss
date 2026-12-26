@@ -10,7 +10,10 @@
   --app-card-border: #e5e7eb;
   --app-radius-lg: 20px;
   --app-primary-color: #c86b6b;
-  --app-muted-color: #64748b;
+  /* Text-safe versions. The bright brand colours fail the contrast check as text. */
+  --app-primary-text: #9f2f38;
+  --app-success-text: #2f6b47;
+  --app-muted-color: #556070;
   --app-icon-color: #687386;
   --app-primary-rgb: 200, 107, 107;
   --app-surface-strong: #f8fafc;
@@ -60,6 +63,8 @@
 body.app-dark {
   --app-card-bg: #171923;
   --app-card-border: #2d3342;
+  --app-primary-text: #ffb4b4;
+  --app-success-text: #7fc69d;
   --app-muted-color: #a8b0c0;
   --app-icon-color: #d3d8e2;
   --app-primary-rgb: 200, 107, 107;

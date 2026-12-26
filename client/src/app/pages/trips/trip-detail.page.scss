@@ -83,7 +83,7 @@
     }
 
     &.settled {
-      color: var(--ion-color-success);
+      color: var(--app-success-text);
       background: rgba(var(--ion-color-success-rgb), 0.12);
     }
 
@@ -124,7 +124,7 @@
       text-overflow: ellipsis;
       white-space: nowrap;
 
-      &.positive { color: var(--ion-color-success); }
+      &.positive { color: var(--app-success-text); }
       &.negative { color: var(--ion-color-danger); }
       &.settled-text { color: var(--app-muted-color); }
     }
@@ -200,7 +200,7 @@
       padding: 1px 5px;
       border-radius: 999px;
       background: rgba(var(--app-primary-rgb), 0.16);
-      color: var(--app-primary-color);
+      color: var(--app-primary-text);
       font-size: 0.66rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
@@ -345,7 +345,7 @@
     border: 0;
     background: transparent;
     padding: 4px 6px;
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font: inherit;
     font-weight: 700;
     cursor: pointer;
@@ -371,7 +371,7 @@
     height: 64px;
     border-radius: 50%;
     background: rgba(var(--app-primary-rgb), 0.14);
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font-size: 1.8rem;
 
     &.search {
@@ -430,12 +430,12 @@
     height: 42px;
     border-radius: 12px;
     background: rgba(var(--app-primary-rgb), 0.12);
-    color: var(--app-primary-color);
+    color: var(--app-primary-text);
     font-size: 1.2rem;
 
     &.settlement {
       background: rgba(var(--ion-color-success-rgb), 0.14);
-      color: var(--ion-color-success);
+      color: var(--app-success-text);
     }
   }
 
@@ -467,7 +467,7 @@
         white-space: nowrap;
 
         &.settlement {
-          color: var(--ion-color-success);
+          color: var(--app-success-text);
         }
       }
     }
@@ -522,7 +522,7 @@
 
         &.settlement {
           background: rgba(var(--ion-color-success-rgb), 0.12);
-          color: var(--ion-color-success);
+          color: var(--app-success-text);
         }
       }
     }
@@ -622,7 +622,7 @@
     }
   }
 
-  &.positive h2 strong { color: var(--ion-color-success); }
+  &.positive h2 strong { color: var(--app-success-text); }
   &.negative h2 strong { color: var(--ion-color-danger); }
 
   .balance-sub {
@@ -699,12 +699,12 @@
 
   ion-icon {
     font-size: 2.2rem;
-    color: var(--ion-color-success);
+    color: var(--app-success-text);
   }
 
   h3 {
     margin: 0;
-    color: var(--ion-color-success);
+    color: var(--app-success-text);
     font-size: 1rem;
     font-weight: 750;
   }
@@ -761,7 +761,7 @@
           font-weight: 700;
 
           &.me {
-            color: var(--app-primary-color);
+            color: var(--app-primary-text);
           }
         }
 
@@ -896,7 +896,7 @@
 
     &.positive {
       background: rgba(var(--ion-color-success-rgb), 0.13);
-      color: var(--ion-color-success);
+      color: var(--app-success-text);
     }
 
     &.negative {
@@ -973,7 +973,7 @@
 
           &.linked {
             background: rgba(var(--ion-color-success-rgb), 0.14);
-            color: var(--ion-color-success);
+            color: var(--app-success-text);
           }
 
           &.guest {
@@ -1058,7 +1058,7 @@
           height: 28px;
           border-radius: 8px;
           background: rgba(var(--app-primary-rgb), 0.12);
-          color: var(--app-primary-color);
+          color: var(--app-primary-text);
           font-size: 0.9rem;
           flex: 0 0 auto;
         }

@@ -107,6 +107,9 @@ ion-header.app-header ion-toolbar ion-button.header-action {
   --border-radius: 999px;
   --padding-start: 10px;
   --padding-end: 10px;
+  /* Small buttons are hard to tap. Keep them at 44 px. */
+  min-width: 44px;
+  min-height: 44px;
   font-weight: 500;
   letter-spacing: 0.01em;
 }
@@ -216,7 +219,7 @@ ion-app {
 .app-loading-indicator ion-spinner {
   width: 30px;
   height: 30px;
-  color: var(--app-primary-color);
+  color: var(--app-primary-text);
 }
 
 .app-loading-indicator span {
