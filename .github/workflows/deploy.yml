@@ -36,6 +36,8 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
 
@@ -208,9 +210,8 @@ jobs:
           apk=client/android/app/build/outputs/apk/release/app-release.apk
           test -s "$apk"
 
-          mkdir -p android-release/deploy
-          cp "$apk" "android-release/deploy/x-tracker-${VERSION_NAME}.apk"
-          cp "$apk" android-release/deploy/x-tracker-latest.apk
+          mkdir -p android-release/apk android-release/deploy
+          cp "$apk" "android-release/apk/x-tracker-${VERSION_NAME}.apk"
 
           checksum=$(sha256sum "$apk" | awk '{print $1}')
           size=$(stat -c '%s' "$apk")
@@ -220,7 +221,7 @@ jobs:
             --arg versionName "$VERSION_NAME" \
             --argjson versionCode "$VERSION_CODE" \
             --arg releaseNotes "$RELEASE_NOTES" \
-            --arg apkDownloadUrl "https://x-tracker.runasp.net/api/app/releases/download" \
+            --arg apkDownloadUrl "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/v${VERSION_NAME}/x-tracker-${VERSION_NAME}.apk" \
             --argjson apkSizeBytes "$size" \
             --arg sha256Checksum "$checksum" \
             --argjson minimumSupportedVersionCode "$MINIMUM_SUPPORTED" \
@@ -240,6 +241,28 @@ jobs:
 
           echo "APK SHA256: $checksum"
           echo "APK size: $size bytes"
+
+
+      # 11b. Publish the APK on GitHub Releases. The web site must not host
+      # install files, because Google Safe Browsing flags them.
+      - name: Publish APK to GitHub Releases
+        if: ${{ steps.apk-release.outputs.publish == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_NAME: ${{ steps.android-version.outputs.version_name }}
+          RELEASE_NOTES: ${{ steps.android-version.outputs.release_notes }}
+        run: |
+          tag="v${VERSION_NAME}"
+          apk="android-release/apk/x-tracker-${VERSION_NAME}.apk"
+          test -s "$apk"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --clobber
+          else
+            gh release create "$tag" "$apk" \
+              --title "X-Tracker ${VERSION_NAME}" \
+              --notes "$RELEASE_NOTES"
+          fi
 
 
       # 12. Copy Angular build into ASP.NET Core wwwroot
@@ -393,8 +416,8 @@ jobs:
             "$FTP_BASE/"
 
 
-      # 14. Publish APKs and metadata together so FTP sync retains both.
-      - name: Publish Android release files to MonsterASP
+      # 14. Publish only the release metadata. The APK lives on GitHub Releases.
+      - name: Publish Android release metadata to MonsterASP
         if: ${{ steps.apk-release.outputs.publish == 'true' }}
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
         with:

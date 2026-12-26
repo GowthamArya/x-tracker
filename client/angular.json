@@ -40,6 +40,11 @@
                 "output": "."
               },
               {
+                "glob": "google*.html",
+                "input": "src",
+                "output": "."
+              },
+              {
                 "glob": "robots.txt",
                 "input": "src",
                 "output": "."
@@ -131,6 +136,11 @@
               },
               {
                 "glob": "sitemap.xml",
+                "input": "src",
+                "output": "."
+              },
+              {
+                "glob": "google*.html",
                 "input": "src",
                 "output": "."
               }

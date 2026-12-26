@@ -179,14 +179,19 @@ GET /api/app/releases/latest
 GET /api/app/releases/check?versionCode=<number>
 ```
 
-The release metadata is read from `wwwroot/releases/android/releases.json`. MonsterASP serves the APK and metadata from:
+The release metadata is read from `wwwroot/releases/android/releases.json`. MonsterASP serves only the metadata from:
 
 ```text
-https://x-tracker.runasp.net/releases/android/x-tracker-latest.apk
 https://x-tracker.runasp.net/releases/android/releases.json
 ```
 
-The deployment workflow uploads the APK first, then publishes `releases.json`. It keeps versioned APK files such as `x-tracker-1.0.1.apk` and overwrites only `x-tracker-latest.apk`.
+The APK file is not hosted on the web site. Google Safe Browsing marks APK downloads from small sites as harmful. The deployment workflow uploads the signed APK to GitHub Releases and writes that URL into `releases.json`:
+
+```text
+https://github.com/GowthamArya/x-tracker/releases/download/v<version>/x-tracker-<version>.apk
+```
+
+The workflow uploads the metadata after the deploy. Delete any old `x-tracker-*.apk` files in `/wwwroot/wwwroot/releases/android/` on the host one time.
 
 ### GitHub Actions APK release
 
@@ -198,7 +203,7 @@ The existing `Deploy XTracker to MonsterASP` workflow:
 - Reads the current release from the backend and increments `versionCode` by one.
 - Builds with JDK 17 and Android SDK 36.
 - Generates SHA-256 checksum and release metadata.
-- Uploads the APK to `/wwwroot/releases/android/` before metadata.
+- Uploads the signed APK to GitHub Releases (tag `v<version>`) and keeps only `releases.json` on MonsterASP.
 
 Configure these repository secrets:
 

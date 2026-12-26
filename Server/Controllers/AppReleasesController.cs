@@ -33,36 +33,7 @@ public sealed class AppReleasesController : ControllerBase
             return NotFound(new { message = "No Android release is available." });
         }
 
-        SetDownloadUrl(release);
         return Ok(release);
-    }
-
-    [HttpGet("download")]
-    [AllowAnonymous]
-    public async Task<IActionResult> DownloadLatest(
-        CancellationToken cancellationToken)
-    {
-        var release = await ReadRelease(cancellationToken);
-        if (release is null)
-        {
-            return NotFound(new { message = "No Android release is available." });
-        }
-
-        var path = Path.Combine(
-            _environment.WebRootPath,
-            "releases",
-            "android",
-            "x-tracker-latest.apk");
-        if (!System.IO.File.Exists(path))
-        {
-            return NotFound(new { message = "The latest Android APK is unavailable." });
-        }
-
-        return PhysicalFile(
-            path,
-            "application/vnd.android.package-archive",
-            $"x-tracker-{release.VersionName}.apk",
-            enableRangeProcessing: true);
     }
 
     [HttpGet("check")]
@@ -82,7 +53,6 @@ public sealed class AppReleasesController : ControllerBase
             return NotFound(new { message = "No Android release is available." });
         }
 
-        SetDownloadUrl(release);
         return Ok(new AppReleaseCheckDto
         {
             UpdateAvailable = release.VersionCode > versionCode,
@@ -136,11 +106,6 @@ public sealed class AppReleasesController : ControllerBase
                 path);
             throw;
         }
-    }
-
-    private void SetDownloadUrl(AppReleaseDto release)
-    {
-        release.ApkDownloadUrl = Url.ActionLink(nameof(DownloadLatest)) ?? release.ApkDownloadUrl;
     }
 
     private static bool IsSha256(string value)
