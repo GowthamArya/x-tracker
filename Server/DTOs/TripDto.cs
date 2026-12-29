@@ -25,6 +25,13 @@ public class TripDto
     public decimal YourShare { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public string? CoverImageUrl { get; set; }
+}
+
+public sealed class TripCoverRequestDto
+{
+    public string? CoverImageUrl { get; set; }
 }
 
 public sealed class TripStatusRequestDto

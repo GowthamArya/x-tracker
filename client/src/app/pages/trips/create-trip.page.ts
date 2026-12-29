@@ -11,7 +11,8 @@ import { TripMembersService } from '../../services/trip-members.service';
 import { MemberSuggestion } from '../../models/trip-member.model';
 import { appUserSuggestions, memberSuggestionKey } from '../../utils/member-suggestions';
 import { TitleCaseDirective } from '../../directives/title-case.directive';
-import { resolveAvatar } from '../../utils/avatar';
+import { isValidPhotoUrl, resolveAvatar } from '../../utils/avatar';
+import { TRIP_COVER_PRESETS, TripCoverPreset } from '../../utils/trip-theme';
 
 @Component({
   selector: 'app-create-trip',
@@ -30,6 +31,9 @@ export class CreateTripPage implements OnInit {
 
   guestName = '';
   guestEmail = '';
+
+  coverUrl = '';
+  readonly coverPresets: TripCoverPreset[] = TRIP_COVER_PRESETS;
 
   creating = false;
   error = '';
@@ -77,12 +81,29 @@ export class CreateTripPage implements OnInit {
     }
   }
 
-  create(): void {
-    const payload = { name: this.name.trim(), description: this.description.trim() };
+  chooseCover(url: string): void {
+    this.coverUrl = url;
+    this.error = '';
+  }
 
-    if (!payload.name || this.creating) {
+  create(): void {
+    const name = this.name.trim();
+    const coverImageUrl = this.coverUrl.trim();
+
+    if (!name || this.creating) {
       return;
     }
+
+    if (coverImageUrl && (!isValidPhotoUrl(coverImageUrl) || coverImageUrl.length > 500)) {
+      this.error = 'Enter a valid cover image URL that starts with http:// or https://.';
+      return;
+    }
+
+    const payload = {
+      name,
+      description: this.description.trim(),
+      coverImageUrl: coverImageUrl || undefined
+    };
 
     this.creating = true;
     this.error = '';

@@ -9,4 +9,6 @@ public class TripCreateRequestDto
     public DateTime? StartDate { get; set; }
 
     public DateTime? EndDate { get; set; }
+
+    public string? CoverImageUrl { get; set; }
 }

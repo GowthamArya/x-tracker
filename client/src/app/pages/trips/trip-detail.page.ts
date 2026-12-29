@@ -60,7 +60,8 @@ import {
   closeOutline,
   alertCircleOutline,
   refreshOutline,
-  searchOutline
+  searchOutline,
+  imageOutline
 } from 'ionicons/icons';
 
 import { TripsService } from '../../services/trips.service';
@@ -74,7 +75,8 @@ import { AuthService, CurrentUser } from '../../services/auth.service';
 import { ShareService } from '../../services/share.service';
 import { TitleCaseDirective } from '../../directives/title-case.directive';
 import { appUserSuggestions, memberSuggestionKey } from '../../utils/member-suggestions';
-import { resolveAvatar } from '../../utils/avatar';
+import { isValidPhotoUrl, resolveAvatar } from '../../utils/avatar';
+import { TRIP_COVER_PRESETS, TripCoverPreset, tripThemeClass as tripThemeClassFor } from '../../utils/trip-theme';
 
 export interface CategoryAnalytic {
   name: string;
@@ -180,6 +182,13 @@ export class TripDetailPage implements OnInit {
   savingPeople = false;
   private readonly pickedPeople = new Set<string>();
 
+  /** Trip cover editor: suggested photo or custom image URL. */
+  coverModalOpen = false;
+  coverUrlInput = '';
+  coverError = '';
+  savingCover = false;
+  readonly coverPresets: TripCoverPreset[] = TRIP_COVER_PRESETS;
+
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
@@ -219,7 +228,8 @@ export class TripDetailPage implements OnInit {
       closeOutline,
       alertCircleOutline,
       refreshOutline,
-      searchOutline
+      searchOutline,
+      imageOutline
     });
   }
 
@@ -593,6 +603,64 @@ export class TripDetailPage implements OnInit {
         this.settleError = typeof err?.error === 'string'
           ? err.error
           : 'Failed to record the settlement. Try again.';
+      }
+    });
+  }
+
+  // Trip cover
+  tripThemeClass(title?: string | null): string {
+    return tripThemeClassFor(title);
+  }
+
+  get hasCoverImage(): boolean {
+    return Boolean(this.trip?.coverImageUrl?.trim());
+  }
+
+  openCoverModal(): void {
+    this.coverUrlInput = this.trip?.coverImageUrl?.trim() ?? '';
+    this.coverError = '';
+    this.coverModalOpen = true;
+  }
+
+  closeCoverModal(): void {
+    if (this.savingCover) return;
+    this.coverModalOpen = false;
+    this.coverError = '';
+  }
+
+  chooseCoverPreset(url: string): void {
+    this.coverUrlInput = url;
+    this.coverError = '';
+  }
+
+  removeCover(): void {
+    this.coverUrlInput = '';
+    this.coverError = '';
+    this.saveCover();
+  }
+
+  saveCover(): void {
+    if (this.savingCover) return;
+    const url = this.coverUrlInput.trim();
+    if (url && (!isValidPhotoUrl(url) || url.length > 500)) {
+      this.coverError = 'Enter a valid image URL that starts with http:// or https://.';
+      return;
+    }
+
+    this.savingCover = true;
+    this.coverError = '';
+    this.tripsService.updateCover(this.tripId, url).subscribe({
+      next: updated => {
+        this.savingCover = false;
+        this.coverModalOpen = false;
+        this.trip = { ...(this.trip as Trip), ...updated };
+        void this.showToast(url ? 'Trip cover updated.' : 'Trip cover removed.', 'success');
+      },
+      error: error => {
+        this.savingCover = false;
+        this.coverError = typeof error?.error === 'string'
+          ? error.error
+          : 'Unable to update the cover. Check the URL and try again.';
       }
     });
   }

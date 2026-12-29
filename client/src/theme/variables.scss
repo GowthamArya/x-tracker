@@ -24,6 +24,8 @@
   --app-heading-color: #0f172a;
   --app-selection-bg: #fff1f1;
   --app-selection-text: #a9363f;
+  /* Soft neutral behind animal avatars, so the animal is easy to see. */
+  --app-avatar-bg: #eef1f6;
   --ion-color-primary: #c86b6b;
   --ion-color-primary-rgb: 200, 107, 107;
   --ion-color-primary-contrast: #ffffff;
@@ -59,7 +61,21 @@
   --ion-color-medium-contrast: #ffffff;
   --ion-color-medium-shade: #5c6576;
   --ion-color-medium-tint: #788192;
+
+  /* Trip themes: gradient for the hero, tint and accent for cards. */
+  --trip-gradient: linear-gradient(135deg, #9f2f48 0%, #d9778a 100%);
+  --trip-tint: rgba(200, 107, 107, 0.12);
+  --trip-accent: #c86b6b;
 }
+
+.trip-theme-0 { --trip-gradient: linear-gradient(135deg, #9f2f48 0%, #d9778a 100%); --trip-tint: rgba(200, 107, 107, 0.12); --trip-accent: #c86b6b; }
+.trip-theme-1 { --trip-gradient: linear-gradient(135deg, #0f5e75 0%, #2fa4c4 100%); --trip-tint: rgba(47, 164, 196, 0.12); --trip-accent: #2fa4c4; }
+.trip-theme-2 { --trip-gradient: linear-gradient(135deg, #2f4b7c 0%, #6c8fd6 100%); --trip-tint: rgba(108, 143, 214, 0.12); --trip-accent: #6c8fd6; }
+.trip-theme-3 { --trip-gradient: linear-gradient(135deg, #334155 0%, #7c8aa5 100%); --trip-tint: rgba(124, 138, 165, 0.12); --trip-accent: #7c8aa5; }
+.trip-theme-4 { --trip-gradient: linear-gradient(135deg, #22614a 0%, #55a878 100%); --trip-tint: rgba(85, 168, 120, 0.12); --trip-accent: #55a878; }
+.trip-theme-5 { --trip-gradient: linear-gradient(135deg, #9a5b18 0%, #e0a458 100%); --trip-tint: rgba(224, 164, 88, 0.14); --trip-accent: #e0a458; }
+.trip-theme-6 { --trip-gradient: linear-gradient(135deg, #4c3f91 0%, #9b8ae6 100%); --trip-tint: rgba(155, 138, 230, 0.12); --trip-accent: #9b8ae6; }
+.trip-theme-7 { --trip-gradient: linear-gradient(135deg, #8a3d64 0%, #e08b9f 100%); --trip-tint: rgba(224, 139, 159, 0.12); --trip-accent: #e08b9f; }
 
 :root.app-dark,
 body.app-dark {
@@ -82,6 +98,7 @@ body.app-dark {
   --app-heading-color: #f8fafc;
   --app-selection-bg: #3a252a;
   --app-selection-text: #ffb4b4;
+  --app-avatar-bg: #252b3a;
   --ion-tab-bar-background: #121521;
   --ion-tab-bar-border-color: #2d3342;
   --ion-tab-bar-color: #a8b0c0;

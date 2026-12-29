@@ -52,19 +52,29 @@
     } @else if (trip) {
 
       <!-- TRIP HERO -->
-      <section class="hero-card">
-        <div class="hero-top">
-          <div class="hero-title">
-            <h1>{{ trip.name }}</h1>
-            @if (trip.description) {
-              <p class="hero-desc">{{ trip.description }}</p>
-            }
+      <section class="hero-card" [ngClass]="tripThemeClass(trip.name)">
+        <div
+          class="hero-cover"
+          [class.with-image]="hasCoverImage"
+          [style.background-image]="hasCoverImage ? 'url(' + trip.coverImageUrl + ')' : null">
+          <div class="hero-top">
+            <div class="hero-title">
+              <h1>{{ trip.name }}</h1>
+              @if (trip.description) {
+                <p class="hero-desc">{{ trip.description }}</p>
+              }
+            </div>
+            <span class="status-badge" [class.completed]="trip.isActive === false">
+              {{ trip.isActive === false ? 'Completed' : 'Active' }}
+            </span>
           </div>
-          <span class="status-badge" [class.completed]="trip.isActive === false">
-            {{ trip.isActive === false ? 'Completed' : 'Active' }}
-          </span>
+          <button type="button" class="cover-btn" (click)="openCoverModal()">
+            <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+            {{ hasCoverImage ? 'Change cover' : 'Add cover' }}
+          </button>
         </div>
 
+        <div class="hero-body">
         <div class="hero-meta">
           <span class="meta-pill">
             <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
@@ -132,6 +142,7 @@
             </ion-button>
           </div>
         }
+        </div>
       </section>
 
       <!-- TABS -->
@@ -163,6 +174,7 @@
           (click)="activeSegment = 'members'">
           <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
           <span>Members</span>
+          @if (members.length > 0) { <span class="tab-dot">{{ members.length }}</span> }
         </button>
         <button
           type="button"
@@ -653,6 +665,80 @@
                 <ion-icon name="checkmark-outline" slot="start"></ion-icon>
               }
               {{ savingSettlement ? 'Saving…' : 'Record payment' }}
+            </ion-button>
+          </div>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- TRIP COVER MODAL -->
+  <ion-modal [isOpen]="coverModalOpen" (didDismiss)="closeCoverModal()">
+    <ng-template>
+      <ion-header class="app-header navbar-header ion-no-border">
+        <ion-toolbar>
+          <ion-title>Trip cover</ion-title>
+          <ion-buttons slot="end">
+            <ion-button fill="clear" (click)="closeCoverModal()" [disabled]="savingCover" aria-label="Close">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="modal-content">
+        <div class="modal-form">
+          <p class="modal-sub">Pick a suggested cover or paste an image URL. The image fills the banner and stays sharp.</p>
+
+          @if (coverError) {
+            <div class="form-error" role="alert">
+              <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+              <span>{{ coverError }}</span>
+            </div>
+          }
+
+          <div class="cover-grid">
+            @for (preset of coverPresets; track preset.url) {
+              <button
+                type="button"
+                class="cover-option"
+                [class.selected]="coverUrlInput.trim() === preset.url"
+                [attr.aria-pressed]="coverUrlInput.trim() === preset.url"
+                [attr.aria-label]="preset.label"
+                (click)="chooseCoverPreset(preset.url)">
+                <img [src]="preset.url" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                <span>{{ preset.label }}</span>
+              </button>
+            }
+          </div>
+
+          <div class="form-row">
+            <label class="form-label" for="trip-cover-url">Or paste your own image URL</label>
+            <ion-input
+              id="trip-cover-url"
+              [(ngModel)]="coverUrlInput"
+              inputmode="url"
+              maxlength="500"
+              placeholder="https://example.com/cover.jpg"
+              class="custom-input"></ion-input>
+          </div>
+
+          @if (coverUrlInput.trim()) {
+            <div class="cover-preview" [style.background-image]="'url(' + coverUrlInput.trim() + ')'" aria-hidden="true"></div>
+          }
+
+          <div class="modal-actions">
+            @if (hasCoverImage) {
+              <ion-button fill="clear" color="danger" (click)="removeCover()" [disabled]="savingCover">Remove</ion-button>
+            }
+            <ion-button fill="clear" (click)="closeCoverModal()" [disabled]="savingCover">Cancel</ion-button>
+            <ion-button fill="solid" class="primary-btn" (click)="saveCover()" [disabled]="savingCover">
+              @if (savingCover) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              } @else {
+                <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+              }
+              {{ savingCover ? 'Saving…' : 'Save cover' }}
             </ion-button>
           </div>
         </div>

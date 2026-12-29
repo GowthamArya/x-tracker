@@ -126,6 +126,7 @@
         @for (trip of filteredTrips; track trip.id; let idx = $index) {
           <article
             class="trip-card"
+            [ngClass]="tripThemeClass(trip.name)"
             [class.is-pending]="deletingId === trip.id || updatingStatusId === trip.id"
             tabindex="0"
             role="button"
@@ -134,9 +135,13 @@
             (keydown.enter)="openTrip(trip)">
 
             <div class="trip-card-header">
-              <div class="trip-avatar" [style.background]="getAvatarColor(idx)" aria-hidden="true">
-                {{ (trip.name || 'T')[0] | uppercase }}
-              </div>
+              @if (trip.coverImageUrl) {
+                <div class="trip-avatar has-cover" [style.background-image]="'url(' + trip.coverImageUrl + ')'" aria-hidden="true"></div>
+              } @else {
+                <div class="trip-avatar" [style.background]="getAvatarColor(idx)" aria-hidden="true">
+                  {{ (trip.name || 'T')[0] | uppercase }}
+                </div>
+              }
               <div class="trip-title-area">
                 <div class="title-row">
                   <h3 [title]="trip.name">{{ trip.name }}</h3>

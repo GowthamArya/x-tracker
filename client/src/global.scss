@@ -147,11 +147,20 @@ ion-header.app-header ion-toolbar ion-button.header-action ion-icon {
   border-radius: var(--app-radius-lg);
 }
 
-/* Animal avatar fallback: keep the whole animal in view. */
+/* Animal avatar fallback: keep the whole animal in view on a soft,
+   theme-aware background instead of the coloured avatar circle. */
 img.animal-avatar {
   padding: 3px;
   box-sizing: border-box;
   object-fit: contain !important;
+  background: var(--app-avatar-bg);
+}
+
+.avatar:has(> img.animal-avatar),
+.pick-avatar:has(> img.animal-avatar),
+.header-avatar:has(> img.animal-avatar),
+.profile-avatar:has(> img.animal-avatar) {
+  background: var(--app-avatar-bg);
 }
 
 .gradient-toolbar {
@@ -567,5 +576,63 @@ app-trip-detail {
       font-weight: 750;
       font-variant-numeric: tabular-nums;
     }
+  }
+
+  /* Trip cover modal */
+  .cover-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+
+    @media (max-width: 480px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .cover-option {
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--app-surface-strong);
+    cursor: pointer;
+    aspect-ratio: 16 / 10;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 4px 6px;
+      background: linear-gradient(180deg, transparent, rgba(15, 23, 42, 0.75));
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 650;
+      text-align: left;
+    }
+
+    &.selected {
+      border-color: var(--app-primary-color);
+      box-shadow: 0 0 0 3px rgba(var(--app-primary-rgb), 0.18);
+    }
+  }
+
+  .cover-preview {
+    height: 120px;
+    margin-top: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--app-card-border);
+    background-color: var(--app-surface-strong);
+    background-size: cover;
+    background-position: center;
   }
 }

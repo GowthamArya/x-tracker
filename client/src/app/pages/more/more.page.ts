@@ -30,12 +30,9 @@ import {
   chevronForwardOutline,
   codeDownloadOutline,
   downloadOutline,
-  logoGoogle,
-  mailOutline,
   moonOutline,
   notificationsOutline,
   phonePortraitOutline,
-  receiptOutline,
   refreshOutline,
   shieldCheckmarkOutline,
   trashOutline,
@@ -46,7 +43,6 @@ import { TransactionsService } from '../../services/transactions.service';
 import { TripsService } from '../../services/trips.service';
 import { ThemeService } from '../../services/theme.service';
 import { CurrencyService } from '../../services/currency.service';
-import { GmailConnection, GmailService } from '../../services/gmail.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { PlatformService } from '../../services/platform.service';
 import { ShortcutService, ShortcutTokenStatus } from '../../services/shortcut.service';
@@ -95,8 +91,6 @@ export class MorePage implements OnInit, AfterViewInit {
   darkMode = false;
   currency = '₹';
   notificationsOpen = false;
-  gmailConnections: GmailConnection[] = [];
-  syncingGmailId: number | null = null;
   notifications: AppNotification[] = [
     { title: 'Welcome to X-Tracker', message: 'Your spending insights and trip activity will appear here.', read: false }
   ];
@@ -131,7 +125,6 @@ export class MorePage implements OnInit, AfterViewInit {
     private readonly trips: TripsService,
     private readonly theme: ThemeService,
     private readonly currencyService: CurrencyService,
-    private readonly gmail: GmailService,
     private readonly route: ActivatedRoute,
     readonly platform: PlatformService,
     private readonly shortcut: ShortcutService,
@@ -144,12 +137,9 @@ export class MorePage implements OnInit, AfterViewInit {
       chevronForwardOutline,
       codeDownloadOutline,
       downloadOutline,
-      logoGoogle,
-      mailOutline,
       moonOutline,
       notificationsOutline,
       phonePortraitOutline,
-      receiptOutline,
       refreshOutline,
       shieldCheckmarkOutline,
       trashOutline,
@@ -183,10 +173,6 @@ export class MorePage implements OnInit, AfterViewInit {
       try { this.notifications = JSON.parse(saved); } catch { /* reset invalid local data */ }
     }
     if (this.isIosShortcutSection) this.loadShortcutTokenStatus();
-  }
-
-  ionViewWillEnter(): void {
-    this.loadGmailConnections();
   }
 
   private loadShortcutTokenStatus(): void {
@@ -232,45 +218,6 @@ export class MorePage implements OnInit, AfterViewInit {
     } catch {
       this.showToast('Clipboard access is unavailable. Select and copy the token manually.');
     }
-  }
-
-  loadGmailConnections(): void {
-    this.gmail.getConnections().subscribe({
-      next: connections => this.gmailConnections = connections,
-      error: () => this.gmailConnections = []
-    });
-  }
-
-  connectGmail(): void {
-    window.location.assign(this.gmail.connectUrl());
-  }
-
-  syncGmail(connection: GmailConnection): void {
-    this.syncingGmailId = connection.id;
-    this.gmail.sync(connection.id).subscribe({
-      next: result => {
-        this.syncingGmailId = null;
-        this.showToast(result.autoAdded
-          ? `${result.autoAdded} transaction${result.autoAdded === 1 ? '' : 's'} added${result.pending ? `, ${result.pending} need review` : ''}.`
-          : (result.pending ? `${result.pending} email${result.pending === 1 ? '' : 's'} need review.` : 'No new transaction emails found.'));
-        this.loadGmailConnections();
-      },
-      error: error => {
-        this.syncingGmailId = null;
-        this.showToast(error?.error?.message || 'Gmail sync failed.');
-        this.loadGmailConnections();
-      }
-    });
-  }
-
-  disconnectGmail(connection: GmailConnection): void {
-    this.gmail.disconnect(connection.id).subscribe({
-      next: () => {
-        this.gmailConnections = this.gmailConnections.filter(item => item.id !== connection.id);
-        this.showToast('Gmail disconnected.');
-      },
-      error: () => this.showToast('Unable to disconnect Gmail.')
-    });
   }
 
   toggleTheme(event: CustomEvent): void {
@@ -435,10 +382,6 @@ export class MorePage implements OnInit, AfterViewInit {
 
   private get userSeed(): string {
     return this.user?.id || this.user?.email || this.user?.name || 'x-tracker';
-  }
-
-  get hasPendingGmailImports(): boolean {
-    return this.gmailConnections.some(connection => connection.pendingImports > 0);
   }
 
   exportData(format: 'csv' | 'json'): void {

@@ -46,6 +46,7 @@ import { TripsService } from '../../services/trips.service';
 import { TripInvitesService } from '../../services/trip-invites.service';
 import { ShareService } from '../../services/share.service';
 import { AuthService } from '../../services/auth.service';
+import { tripThemeClass } from '../../utils/trip-theme';
 
 @Component({
   selector: 'app-trips',
@@ -208,6 +209,10 @@ export class TripsPage implements OnInit {
     } catch {
       void this.showToast('Unable to copy link', 'warning', 1500);
     }
+  }
+
+  tripThemeClass(name?: string | null): string {
+    return tripThemeClass(name);
   }
 
   getAvatarColor(index: number): string {

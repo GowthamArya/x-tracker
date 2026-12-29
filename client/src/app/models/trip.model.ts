@@ -12,4 +12,5 @@ export interface Trip {
   totalPaid?: number;
   yourShare?: number;
   isActive: boolean;
+  coverImageUrl?: string | null;
 }

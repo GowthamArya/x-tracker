@@ -55,6 +55,33 @@
         ></ion-textarea>
       </div>
 
+      <div class="field-group">
+        <ion-label class="field-label" for="trip-cover-url">Trip cover (optional)</ion-label>
+        <p class="field-help">Pick a suggestion or paste an image URL. The image fills the trip banner.</p>
+        <div class="cover-grid">
+          @for (preset of coverPresets; track preset.url) {
+            <button
+              type="button"
+              class="cover-option"
+              [class.selected]="coverUrl.trim() === preset.url"
+              [attr.aria-pressed]="coverUrl.trim() === preset.url"
+              [attr.aria-label]="preset.label"
+              (click)="chooseCover(preset.url)">
+              <img [src]="preset.url" alt="" loading="lazy" referrerpolicy="no-referrer" />
+              <span>{{ preset.label }}</span>
+            </button>
+          }
+        </div>
+        <ion-input
+          id="trip-cover-url"
+          class="create-input"
+          [(ngModel)]="coverUrl"
+          inputmode="url"
+          maxlength="500"
+          placeholder="Or paste an image URL, e.g. https://example.com/cover.jpg"
+        ></ion-input>
+      </div>
+
       <div class="form-hint">
         A clear trip title helps everyone spot the right expense space quickly.
       </div>

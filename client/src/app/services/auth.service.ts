@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Capacitor } from '@capacitor/core';
-import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SKIP_LOADING } from '../interceptors/api-interceptor';
 
@@ -19,17 +19,25 @@ export class AuthService {
 
   private readonly apiUrl = environment.apiUrl;
   private currentUser: CurrentUser | null = null;
+  private cachedUser$: Observable<CurrentUser | null> | null = null;
+  private cachedAt = 0;
+  /** Short cache so the guard and the page do not each request /auth/me. */
+  private readonly cacheTtlMs = 30000;
 
   constructor(
     private readonly http: HttpClient
   ) {}
 
   getCurrentUser(options?: { skipLoader?: boolean }): Observable<CurrentUser | null> {
+    if (this.cachedUser$ && Date.now() - this.cachedAt < this.cacheTtlMs) {
+      return this.cachedUser$;
+    }
+
     const httpOptions = {
       withCredentials: true,
       ...(options?.skipLoader ? { context: new HttpContext().set(SKIP_LOADING, true) } : {}),
     };
-    return this.http
+    const request$ = this.http
       .get<CurrentUser>(`${this.apiUrl}/auth/me`, httpOptions)
       .pipe(
         tap(user => {
@@ -38,7 +46,10 @@ export class AuthService {
         catchError(error => {
           if (error?.status === 401 && Capacitor.isNativePlatform()) {
             return this.refreshNativeSession().pipe(
-              switchMap(() => this.http.get<CurrentUser>(`${this.apiUrl}/auth/me`, { withCredentials: true })),
+              switchMap(() => this.http.get<CurrentUser>(`${this.apiUrl}/auth/me`, {
+                withCredentials: true,
+                context: new HttpContext().set(SKIP_LOADING, true),
+              })),
               tap(user => this.currentUser = user),
               catchError(refreshError => {
                 if (refreshError?.status === 401) {
@@ -64,8 +75,18 @@ export class AuthService {
           });
 
           return of(this.currentUser);
-        })
+        }),
+        shareReplay(1)
       );
+    this.cachedUser$ = request$;
+    this.cachedAt = Date.now();
+    return request$;
+  }
+
+  /** Force the next auth check to ask the server again. */
+  clearCache(): void {
+    this.cachedUser$ = null;
+    this.cachedAt = 0;
   }
 
   isLoggedIn(): Observable<boolean> {
@@ -85,10 +106,14 @@ export class AuthService {
       `${this.apiUrl}/auth/me`,
       body,
       { withCredentials: true }
-    ).pipe(tap(user => this.currentUser = user));
+    ).pipe(tap(user => {
+      this.currentUser = user;
+      this.clearCache();
+    }));
   }
 
   exchangeNativeCode(code: string): Observable<{ token: string }> {
+    this.clearCache();
     return this.http.post<{ token: string }>(
       `${this.apiUrl}/auth/exchange`,
       { code },
@@ -116,6 +141,7 @@ export class AuthService {
       .pipe(
         tap(() => {
           this.currentUser = null;
+          this.clearCache();
           localStorage.removeItem('xtracker_token');
         })
       );
@@ -129,6 +155,7 @@ export class AuthService {
       .pipe(
         tap(() => {
           this.currentUser = null;
+          this.clearCache();
           localStorage.removeItem('xtracker_token');
         })
       );

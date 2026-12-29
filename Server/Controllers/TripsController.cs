@@ -306,7 +306,30 @@ public class TripsController : BaseController
             TotalPaid = totalPaid,
             YourShare = yourShare,
             IsActive = trip.IsActive,
+            CoverImageUrl = trip.CoverImageUrl,
         };
+    }
+
+    private static bool TryNormalizeCoverUrl(string? raw, out string? value, out string? error)
+    {
+        value = null;
+        error = null;
+        var trimmed = raw?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return true;
+        }
+
+        if (trimmed.Length > 500 ||
+            !Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            error = "Enter a valid image URL that starts with http:// or https://.";
+            return false;
+        }
+
+        value = trimmed;
+        return true;
     }
 
     // POST: api/Trips
@@ -318,6 +341,11 @@ public class TripsController : BaseController
             return BadRequest("Trip name is required.");
         }
 
+        if (!TryNormalizeCoverUrl(request.CoverImageUrl, out var coverUrl, out var coverError))
+        {
+            return BadRequest(coverError);
+        }
+
         var trip = new Trip
         {
             Name = request.Name.Trim(),
@@ -325,7 +353,8 @@ public class TripsController : BaseController
             StartDate = request.StartDate,
             EndDate = request.EndDate,
             CreatedByUserId = CurrentUserId,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            CoverImageUrl = coverUrl
         };
 
         _context.Trips.Add(trip);
@@ -360,6 +389,7 @@ public class TripsController : BaseController
             CreatedByUserId = trip.CreatedByUserId,
             CreatedAt = trip.CreatedAt,
             IsActive = trip.IsActive,
+            CoverImageUrl = trip.CoverImageUrl,
             MemberCount = 1,
             ExpenseCount = 0
         });
@@ -422,6 +452,37 @@ public class TripsController : BaseController
             _cache.InvalidateUser(memberId);
         }
         return NoContent();
+    }
+
+    // PUT: api/Trips/{id}/cover
+    [HttpPut("{id:int}/cover")]
+    public async Task<ActionResult<TripDto>> UpdateCover(int id, [FromBody] TripCoverRequestDto request)
+    {
+        var trip = await _context.Trips
+            .Include(t => t.Members)
+            .Include(t => t.Expenses)
+                .ThenInclude(e => e.Participants)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (trip is null) return NotFound();
+
+        var isMember = trip.Members.Any(m => m.UserId == CurrentUserId);
+        if (!isMember) return Forbid();
+
+        if (!TryNormalizeCoverUrl(request.CoverImageUrl, out var coverUrl, out var coverError))
+        {
+            return BadRequest(coverError);
+        }
+
+        trip.CoverImageUrl = coverUrl;
+        await _context.SaveChangesAsync();
+
+        foreach (var memberId in trip.Members.Where(m => m.UserId.HasValue).Select(m => m.UserId!.Value).Distinct())
+        {
+            _cache.InvalidateUser(memberId);
+        }
+
+        return Ok(ToTripDto(trip, CurrentUserId));
     }
 
     // PATCH/POST/PUT: api/Trips/{id}/status

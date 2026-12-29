@@ -65,7 +65,8 @@ ion-content {
 }
 
 .profile-avatar.is-animal {
-  background: linear-gradient(135deg, #fde68a, #f9a8d4);
+  background: var(--app-avatar-bg);
+  border-color: var(--app-card-border);
 }
 
 .profile-avatar img.animal-avatar {

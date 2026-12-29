@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { SKIP_LOADING } from '../interceptors/api-interceptor';
 
 export interface GoldPrice {
   updatedAt: string;
@@ -24,6 +25,9 @@ export class GoldPriceService {
   constructor(private readonly http: HttpClient) {}
 
   getSpotPrice(): Observable<GoldPrice> {
-    return this.http.get<GoldPrice>(`${environment.apiUrl}/gold-rates/hyderabad`);
+    // Rates load in the background. They must not block the app start.
+    return this.http.get<GoldPrice>(`${environment.apiUrl}/gold-rates/hyderabad`, {
+      context: new HttpContext().set(SKIP_LOADING, true)
+    });
   }
 }

@@ -24,6 +24,9 @@ public class Trip
 
     public bool IsActive { get; set; } = true;
 
+    [MaxLength(500)]
+    public string? CoverImageUrl { get; set; }
+
     // Navigation
     public virtual ICollection<TripMember> Members { get; set; } = new List<TripMember>();
 

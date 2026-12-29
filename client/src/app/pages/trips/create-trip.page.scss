@@ -122,6 +122,53 @@
   margin-top: 10px;
 }
 
+.cover-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+
+  @media (max-width: 520px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cover-option {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--app-surface-strong);
+  cursor: pointer;
+  aspect-ratio: 16 / 10;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 4px 6px;
+    background: linear-gradient(180deg, transparent, rgba(15, 23, 42, 0.75));
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 650;
+    text-align: left;
+  }
+
+  &.selected {
+    border-color: var(--app-primary-color);
+    box-shadow: 0 0 0 3px rgba(var(--app-primary-rgb), 0.18);
+  }
+}
+
 .suggestion-loading {
   display: grid;
   place-items: center;

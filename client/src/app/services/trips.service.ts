@@ -12,6 +12,7 @@ export interface CreateTripRequest {
   description?: string;
   startDate?: string;
   endDate?: string;
+  coverImageUrl?: string;
 }
 
 @Injectable({
@@ -48,6 +49,10 @@ export class TripsService {
       ...(options?.skipLoader ? { context: new HttpContext().set(SKIP_LOADING, true) } : {}),
     };
     return this.http.get<Trip>(`${this.apiUrl}/${id}`, requestOptions);
+  }
+
+  updateCover(tripId: number, coverImageUrl: string): Observable<Trip> {
+    return this.http.put<Trip>(`${this.apiUrl}/${tripId}/cover`, { coverImageUrl }, { withCredentials: true });
   }
 
   deleteTrip(id: number): Observable<void> {

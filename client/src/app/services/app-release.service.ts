@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { SKIP_LOADING } from '../interceptors/api-interceptor';
 
 export interface AppRelease {
   versionName: string;
@@ -29,13 +30,15 @@ export class AppReleaseService {
   constructor(private readonly http: HttpClient) {}
 
   getLatest(): Observable<AppRelease> {
-    return this.http.get<AppRelease>(`${this.baseUrl}/latest`);
+    return this.http.get<AppRelease>(`${this.baseUrl}/latest`, {
+      context: new HttpContext().set(SKIP_LOADING, true)
+    });
   }
 
   check(versionCode: number): Observable<AppReleaseCheck> {
     return this.http.get<AppReleaseCheck>(
       `${this.baseUrl}/check`,
-      { params: { versionCode } }
+      { params: { versionCode }, context: new HttpContext().set(SKIP_LOADING, true) }
     );
   }
 }

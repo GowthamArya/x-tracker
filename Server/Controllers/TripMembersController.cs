@@ -23,7 +23,7 @@ public class MembersController : BaseController
     {
         var currentUserId = CurrentUserId;
 
-        var isMember = await _context.TripMembers.AnyAsync(m => m.TripId == tripId && m.UserId == currentUserId && m.Email != null);
+        var isMember = await _context.TripMembers.AnyAsync(m => m.TripId == tripId && m.UserId == currentUserId);
 
         if (!isMember)
         {
@@ -32,7 +32,7 @@ public class MembersController : BaseController
 
         var members = await _context.TripMembers
             .AsNoTracking()
-            .Where(m => m.TripId == tripId && m.Email != null)
+            .Where(m => m.TripId == tripId)
             .Select(m => new TripMemberDto
             {
                 Id = m.Id,
@@ -59,7 +59,7 @@ public class MembersController : BaseController
     {
         var currentUserId = CurrentUserId;
 
-        var requesterIsMember = await _context.TripMembers.AnyAsync(m => m.TripId == tripId && m.UserId == currentUserId && m.Email != null);
+        var requesterIsMember = await _context.TripMembers.AnyAsync(m => m.TripId == tripId && m.UserId == currentUserId);
 
         if (!requesterIsMember)
         {
@@ -113,7 +113,7 @@ public class MembersController : BaseController
     {
         var currentUserId = CurrentUserId;
 
-        var requesterIsMember = await _context.TripMembers.AnyAsync(m => m.TripId == tripId && m.UserId == currentUserId && m.Email != null);
+        var requesterIsMember = await _context.TripMembers.AnyAsync(m => m.TripId == tripId && m.UserId == currentUserId);
 
         if (!requesterIsMember)
         {

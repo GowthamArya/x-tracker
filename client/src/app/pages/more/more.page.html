@@ -178,55 +178,6 @@
       </section>
     }
 
-    <!-- Automatic transaction emails -->
-    <ion-list id="sync" inset="true">
-      <ion-list-header>
-        <ion-label>Automatic transaction emails</ion-label>
-      </ion-list-header>
-
-      @for (connection of gmailConnections; track connection.id) {
-        <ion-item>
-          <ion-icon slot="start" name="logo-google" class="row-icon" aria-hidden="true"></ion-icon>
-          <ion-label>
-            <h2>{{ connection.gmailAddress }}</h2>
-            <p>
-              @if (connection.lastError) {
-                {{ connection.lastError }}
-              } @else if (connection.pendingImports) {
-                {{ connection.pendingImports }} ready to review
-              } @else {
-                {{ connection.lastSyncedAt ? 'Synced automatically' : 'Syncing automatically' }}
-              }
-            </p>
-          </ion-label>
-          <ion-button slot="end" fill="clear" size="small" [disabled]="syncingGmailId === connection.id" (click)="syncGmail(connection)">
-            {{ syncingGmailId === connection.id ? 'Syncing…' : 'Sync' }}
-          </ion-button>
-          <ion-button slot="end" fill="clear" size="small" color="danger" aria-label="Disconnect Gmail" (click)="disconnectGmail(connection)">
-            <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-          </ion-button>
-        </ion-item>
-      }
-
-      <ion-item button detail="true" (click)="connectGmail()">
-        <ion-icon slot="start" name="mail-outline" class="row-icon" aria-hidden="true"></ion-icon>
-        <ion-label>
-          <h2>{{ gmailConnections.length ? 'Add another Gmail' : 'Connect Gmail' }}</h2>
-          <p>Read-only access for transaction emails</p>
-        </ion-label>
-      </ion-item>
-
-      @if (hasPendingGmailImports) {
-        <ion-item button detail="true" routerLink="/tabs/gmail-imports">
-          <ion-icon slot="start" name="receipt-outline" class="row-icon" aria-hidden="true"></ion-icon>
-          <ion-label>
-            <h2>Review imported transactions</h2>
-            <p>Confirm or dismiss your suggestions</p>
-          </ion-label>
-        </ion-item>
-      }
-    </ion-list>
-
     <!-- Data & security -->
     <ion-list inset="true">
       <ion-list-header>
@@ -309,7 +260,7 @@
           <div class="profile-editor">
             <div class="editor-preview">
               <span class="profile-avatar">
-                <img [src]="previewAvatar" [alt]="editName || 'Profile photo'" referrerpolicy="no-referrer" />
+                <img [src]="previewAvatar" [alt]="editName || 'Profile photo'" referrerpolicy="no-referrer" [class.animal-avatar]="!editPhotoUrl.trim()" />
               </span>
             </div>
 
