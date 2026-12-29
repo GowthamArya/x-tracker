@@ -136,7 +136,7 @@
                       {{ transaction.categoryName }} · {{ transaction.accountName }}
                     </span>
                     <span class="transaction-date">
-                      {{ formatDate(transaction.transactionDate) }}
+
                       @if (transaction.isJointAccount) {
                         ·
                         <span class="joint-member">
