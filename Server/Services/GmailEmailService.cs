@@ -21,11 +21,28 @@ public sealed class GmailEmailService : IEmailService
 
     private readonly IConfiguration _configuration;
     private readonly ILogger<GmailEmailService> _logger;
+    private readonly EmailPreferenceService _preferences;
+    private readonly EmailUnsubscribeService _unsubscribeService;
 
-    public GmailEmailService(IConfiguration configuration, ILogger<GmailEmailService> logger)
+    public GmailEmailService(
+        IConfiguration configuration,
+        ILogger<GmailEmailService> logger,
+        EmailPreferenceService preferences,
+        EmailUnsubscribeService unsubscribeService)
     {
         _configuration = configuration;
         _logger = logger;
+        _preferences = preferences;
+        _unsubscribeService = unsubscribeService;
+    }
+
+    private string BuildUnsubscribeUrl(string recipient) =>
+        $"{GetPublicUrl()}/api/email/unsubscribe?token={Uri.EscapeDataString(_unsubscribeService.CreateToken(recipient))}";
+
+    private string UnsubscribeLinkHtml(string recipient)
+    {
+        var url = WebUtility.HtmlEncode(BuildUnsubscribeUrl(recipient));
+        return $"<a href=\"{url}\" style=\"color:{TextMuted};text-decoration:underline;\">Unsubscribe</a>";
     }
 
     public async Task SendTransactionConfirmationAsync(
@@ -33,6 +50,12 @@ public sealed class GmailEmailService : IEmailService
         Transaction transaction,
         CancellationToken cancellationToken = default)
     {
+        if (!await _preferences.CanSendAsync(recipient, cancellationToken))
+        {
+            _logger.LogInformation("Transaction confirmation email skipped because the recipient turned email off.");
+            return;
+        }
+
         if (!TryCreateSmtpClient(out var client, out var fromAddress))
         {
             return;
@@ -41,6 +64,7 @@ public sealed class GmailEmailService : IEmailService
         using (client)
         {
             var publicUrl = GetPublicUrl();
+            var unsubscribeUrl = BuildUnsubscribeUrl(recipient);
             var rawTransactionUrl = $"{publicUrl}/tabs/transactions/{transaction.Id}";
             var transactionUrl = WebUtility.HtmlEncode(rawTransactionUrl);
             var safePublicUrl = WebUtility.HtmlEncode(publicUrl);
@@ -82,6 +106,8 @@ public sealed class GmailEmailService : IEmailService
                 {(string.IsNullOrWhiteSpace(notesText) ? string.Empty : $"Notes: {notesText}")}
 
                 View this transaction: {rawTransactionUrl}
+
+                Unsubscribe: {unsubscribeUrl}
                 """;
 
             var html = BuildLayout(
@@ -135,7 +161,7 @@ public sealed class GmailEmailService : IEmailService
                       </tr>
                     </table>
                     """,
-                footerHtml: $"This confirmation was sent because transaction email notifications are enabled in <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a>.");
+                footerHtml: $"This confirmation was sent because transaction email notifications are enabled in <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a>. &middot; {UnsubscribeLinkHtml(recipient)}");
 
             try
             {
@@ -162,6 +188,12 @@ public sealed class GmailEmailService : IEmailService
         IReadOnlyList<(string MemberName, decimal ShareAmount)> shares,
         CancellationToken cancellationToken = default)
     {
+        if (!await _preferences.CanSendAsync(recipient, cancellationToken))
+        {
+            _logger.LogInformation("Trip expense email skipped because the recipient turned email off.");
+            return;
+        }
+
         if (!TryCreateSmtpClient(out var client, out var fromAddress))
         {
             return;
@@ -170,6 +202,7 @@ public sealed class GmailEmailService : IEmailService
         using (client)
         {
             var publicUrl = GetPublicUrl();
+            var unsubscribeUrl = BuildUnsubscribeUrl(recipient);
             var safePublicUrl = WebUtility.HtmlEncode(publicUrl);
             var safeTrip = WebUtility.HtmlEncode(tripName);
             var safeDescription = WebUtility.HtmlEncode(description);
@@ -209,6 +242,8 @@ public sealed class GmailEmailService : IEmailService
                 {shareText}
 
                 View your trips: {rawTripsUrl}
+
+                Unsubscribe: {unsubscribeUrl}
                 """;
 
             var html = BuildLayout(
@@ -244,7 +279,7 @@ public sealed class GmailEmailService : IEmailService
                       </tr>
                     </table>
                     """,
-                footerHtml: $"Sent by <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a> &middot; Shared trip expenses.");
+                footerHtml: $"Sent by <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a> &middot; Shared trip expenses. &middot; {UnsubscribeLinkHtml(recipient)}");
 
             try
             {
@@ -263,6 +298,12 @@ public sealed class GmailEmailService : IEmailService
         IReadOnlyList<Transaction> transactions,
         CancellationToken cancellationToken = default)
     {
+        if (!await _preferences.CanSendAsync(recipient, cancellationToken))
+        {
+            _logger.LogInformation("Shortcut reminder email skipped because the recipient turned email off.");
+            return;
+        }
+
         if (transactions.Count == 0 || !TryCreateSmtpClient(out var client, out var fromAddress))
         {
             return;
@@ -271,6 +312,7 @@ public sealed class GmailEmailService : IEmailService
         using (client)
         {
             var publicUrl = GetPublicUrl();
+            var unsubscribeUrl = BuildUnsubscribeUrl(recipient);
             var rawReviewUrl = $"{publicUrl}/tabs/transactions";
             var reviewUrl = WebUtility.HtmlEncode(rawReviewUrl);
             var safePublicUrl = WebUtility.HtmlEncode(publicUrl);
@@ -304,6 +346,8 @@ public sealed class GmailEmailService : IEmailService
                 {textRows}
 
                 Review in X-Tracker: {rawReviewUrl}
+
+                Unsubscribe: {unsubscribeUrl}
                 """;
 
             var html = BuildLayout(
@@ -331,7 +375,7 @@ public sealed class GmailEmailService : IEmailService
                       <a href="{{reviewUrl}}" style="display:inline-block;background-color:{{BrandPrimary}};border:1px solid {{BrandDark}};color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:12px 24px;border-radius:999px;">Review all in X-Tracker</a>
                     </div>
                     """,
-                footerHtml: $"Sent by <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a> &middot; Manage your transactions anytime.");
+                footerHtml: $"Sent by <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a> &middot; Manage your transactions anytime. &middot; {UnsubscribeLinkHtml(recipient)}");
 
             try
             {

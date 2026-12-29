@@ -2,6 +2,7 @@ import { Component, OnDestroy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MoneyPipe } from '../../pipes/money.pipe';
 import { transactionIcon } from '../../utils/transaction-icon';
+import { resolveAvatar } from '../../utils/avatar';
 import { RouterLink } from '@angular/router';
 
 import {
@@ -277,11 +278,11 @@ export class DashboardPage implements OnDestroy {
     return transactionIcon(transaction.categoryName, transaction.title, transaction.type);
   }
 
-  get profileAvatar(): string | null {
-    return this.user?.photoUrl?.trim() || null;
+  get hasProfilePhoto(): boolean {
+    return Boolean(this.user?.photoUrl?.trim());
   }
 
-  get profileInitial(): string {
-    return (this.user?.name || this.user?.email || 'X').trim().charAt(0).toUpperCase();
+  get profileAvatar(): string {
+    return resolveAvatar(this.user?.photoUrl, this.user?.id || this.user?.email || this.user?.name);
   }
 }

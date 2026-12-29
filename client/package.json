@@ -5,7 +5,9 @@
   "homepage": "https://ionicframework.com/",
   "scripts": {
     "ng": "ng",
+    "prestart": "node scripts/set-app-version.mjs",
     "start": "ng serve",
+    "prebuild": "node scripts/set-app-version.mjs",
     "build": "ng build",
     "build:development": "ng build --configuration development",
     "build:android": "npm run build && npx cap sync android",

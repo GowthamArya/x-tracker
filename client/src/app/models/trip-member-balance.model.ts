@@ -1,3 +1,11 @@
+export interface TripMemberShareItem {
+  expenseId: number;
+  description: string;
+  expenseDate: string;
+  totalAmount: number;
+  shareAmount: number;
+}
+
 export interface TripMemberBalance {
   tripMemberId: number;
   name: string;
@@ -5,6 +13,8 @@ export interface TripMemberBalance {
   totalShare: number;
   balance: number;
   isCurrentUser: boolean;
+  /** The expenses that make up this member's share. */
+  items?: TripMemberShareItem[];
 }
 
 export interface TripDebt {
@@ -21,4 +31,3 @@ export interface TripBalancesSummary {
   balances: TripMemberBalance[];
   debts: TripDebt[];
 }
-

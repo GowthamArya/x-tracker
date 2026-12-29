@@ -344,9 +344,13 @@
                 @for (debt of debts; track debt.fromTripMemberId + '-' + debt.toTripMemberId) {
                   <div class="debt-card" [class.highlight]="debt.isFromCurrentUser || debt.isToCurrentUser">
                     <div class="debt-avatars" aria-hidden="true">
-                      <span class="avatar debtor">{{ (debt.fromTripMemberName || 'M')[0] | uppercase }}</span>
+                      <span class="avatar debtor">
+                        <img [src]="memberPhoto(debt.fromTripMemberId)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!hasMemberPhoto(debt.fromTripMemberId)" />
+                      </span>
                       <ion-icon name="arrow-forward-outline"></ion-icon>
-                      <span class="avatar creditor">{{ (debt.toTripMemberName || 'M')[0] | uppercase }}</span>
+                      <span class="avatar creditor">
+                        <img [src]="memberPhoto(debt.toTripMemberId)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!hasMemberPhoto(debt.toTripMemberId)" />
+                      </span>
                     </div>
                     <div class="debt-info">
                       <p class="debt-names">
@@ -377,29 +381,58 @@
 
             <div class="balance-list">
               @for (b of balances; track b.tripMemberId) {
-                <div class="balance-row" [class.current]="b.isCurrentUser">
-                  <div class="balance-person">
-                    <span class="avatar" aria-hidden="true">{{ (b.name || 'M')[0] | uppercase }}</span>
-                    <div class="person-text">
-                      <span class="person-name">
-                        {{ b.name }}
-                        @if (b.isCurrentUser) { <ion-badge class="you-badge">You</ion-badge> }
+                <div class="balance-member">
+                  <div class="balance-row" [class.current]="b.isCurrentUser">
+                    <div class="balance-person">
+                      <span class="avatar" aria-hidden="true">
+                        <img [src]="memberPhoto(b.tripMemberId)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!hasMemberPhoto(b.tripMemberId)" />
                       </span>
-                      <span class="person-sub">Paid {{ b.totalPaid | money:'1.0-2' }} · share {{ b.totalShare | money:'1.0-2' }}</span>
+                      <div class="person-text">
+                        <span class="person-name">
+                          {{ b.name }}
+                          @if (b.isCurrentUser) { <ion-badge class="you-badge">You</ion-badge> }
+                        </span>
+                        <span class="person-sub">Paid {{ b.totalPaid | money:'1.0-2' }} · share {{ b.totalShare | money:'1.0-2' }}</span>
+                      </div>
+                    </div>
+                    <div class="balance-tags">
+                      @if (b.balance > 0.01) {
+                        <span class="balance-tag positive">+{{ b.balance | money:'1.0-2' }}</span>
+                      } @else if (b.balance < -0.01) {
+                        <span class="balance-tag negative">-{{ -b.balance | money:'1.0-2' }}</span>
+                      } @else {
+                        <span class="balance-tag zero">Settled</span>
+                      }
+                      <button type="button" class="icon-btn" (click)="openSettleUp()" [attr.aria-label]="'Record payment for ' + b.name" title="Record payment">
+                        <ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
+                      </button>
                     </div>
                   </div>
-                  <div class="balance-tags">
-                    @if (b.balance > 0.01) {
-                      <span class="balance-tag positive">+{{ b.balance | money:'1.0-2' }}</span>
-                    } @else if (b.balance < -0.01) {
-                      <span class="balance-tag negative">-{{ -b.balance | money:'1.0-2' }}</span>
-                    } @else {
-                      <span class="balance-tag zero">Settled</span>
-                    }
-                    <button type="button" class="icon-btn" (click)="openSettleUp()" [attr.aria-label]="'Record payment for ' + b.name" title="Record payment">
-                      <ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
+
+                  @if (b.items && b.items.length > 0) {
+                    <button
+                      type="button"
+                      class="breakdown-toggle"
+                      (click)="toggleBreakdown(b.tripMemberId)"
+                      [attr.aria-expanded]="isBreakdownOpen(b.tripMemberId)">
+                      <ion-icon [name]="isBreakdownOpen(b.tripMemberId) ? 'chevron-up-outline' : 'chevron-down-outline'" aria-hidden="true"></ion-icon>
+                      {{ isBreakdownOpen(b.tripMemberId) ? 'Hide' : 'Show' }} {{ b.items.length }} {{ b.items.length === 1 ? 'expense' : 'expenses' }} in this share
                     </button>
-                  </div>
+
+                    @if (isBreakdownOpen(b.tripMemberId)) {
+                      <div class="breakdown-list">
+                        @for (item of b.items; track item.expenseId) {
+                          <div class="breakdown-row">
+                            <div class="breakdown-text">
+                              <span class="breakdown-desc">{{ item.description }}</span>
+                              <span class="breakdown-meta">{{ item.expenseDate | date:'mediumDate' }} · Total {{ item.totalAmount | money:'1.0-2' }}</span>
+                            </div>
+                            <span class="breakdown-share">{{ item.shareAmount | money:'1.0-2' }}</span>
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
                 </div>
               }
             </div>
@@ -417,6 +450,10 @@
                 <p>People sharing expenses in this trip.</p>
               </div>
               <div class="header-buttons">
+                <ion-button fill="outline" size="small" shape="round" (click)="openAddPeopleModal()">
+                  <ion-icon name="people-outline" slot="start"></ion-icon>
+                  Add app user
+                </ion-button>
                 <ion-button fill="outline" size="small" shape="round" (click)="openAddGuestModal()">
                   <ion-icon name="person-add-outline" slot="start"></ion-icon>
                   Add guest
@@ -432,11 +469,7 @@
               @for (m of members; track m.id) {
                 <div class="member-card" [class.is-pending]="removingMemberId === m.id">
                   <span class="avatar large" aria-hidden="true">
-                    @if (m.photoUrl) {
-                      <img [src]="m.photoUrl" alt="" referrerpolicy="no-referrer" loading="lazy" />
-                    } @else {
-                      {{ (m.name || 'M')[0] | uppercase }}
-                    }
+                    <img [src]="avatarFor(m)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!m.photoUrl" />
                   </span>
                   <div class="member-details">
                     <h3>{{ m.name }}</h3>
@@ -522,7 +555,9 @@
               <div class="analytics-list">
                 @for (b of balances; track b.tripMemberId) {
                   <div class="member-spend-row">
-                    <span class="avatar" aria-hidden="true">{{ (b.name || 'M')[0] | uppercase }}</span>
+                    <span class="avatar" aria-hidden="true">
+                      <img [src]="memberPhoto(b.tripMemberId)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!hasMemberPhoto(b.tripMemberId)" />
+                    </span>
                     <div class="spend-info">
                       <span class="spend-name">{{ b.name }}</span>
                       <span class="spend-sub">Paid {{ b.totalPaid | money:'1.0-2' }} · Share {{ b.totalShare | money:'1.0-2' }}</span>
@@ -618,6 +653,77 @@
                 <ion-icon name="checkmark-outline" slot="start"></ion-icon>
               }
               {{ savingSettlement ? 'Saving…' : 'Record payment' }}
+            </ion-button>
+          </div>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- ADD APP USER MODAL -->
+  <ion-modal [isOpen]="isAddPeopleModalOpen" (didDismiss)="closeAddPeopleModal()">
+    <ng-template>
+      <ion-header class="app-header navbar-header ion-no-border">
+        <ion-toolbar>
+          <ion-title>Add app users</ion-title>
+          <ion-buttons slot="end">
+            <ion-button fill="clear" (click)="closeAddPeopleModal()" [disabled]="savingPeople" aria-label="Close">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="modal-content">
+        <div class="modal-form">
+          <p class="modal-sub">Pick app users from your other trips. Guest members are not in this list.</p>
+
+          @if (peopleError) {
+            <div class="form-error" role="alert">
+              <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+              <span>{{ peopleError }}</span>
+            </div>
+          }
+
+          @if (loadingPeople) {
+            <div class="people-loading" aria-label="Loading people">
+              <ion-spinner name="crescent"></ion-spinner>
+            </div>
+          } @else if (peopleSuggestions.length === 0) {
+            <p class="modal-sub">No app users from other trips to add. Use "Add guest" for people who do not use the app.</p>
+          } @else {
+            <div class="people-pick-list">
+              @for (member of peopleSuggestions; track member.userId) {
+                <button
+                  type="button"
+                  class="people-pick"
+                  [class.selected]="isPersonSelected(member)"
+                  [attr.aria-pressed]="isPersonSelected(member)"
+                  (click)="togglePerson(member)">
+                  <span class="pick-avatar" aria-hidden="true">
+                    <img [src]="suggestionAvatarFor(member)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!member.photoUrl" />
+                  </span>
+                  <span class="pick-text">
+                    <strong>{{ member.name }}</strong>
+                    <small>{{ member.email || 'App user' }}</small>
+                  </span>
+                  <span class="pick-tick" aria-hidden="true">
+                    <ion-icon name="checkmark-outline"></ion-icon>
+                  </span>
+                </button>
+              }
+            </div>
+          }
+
+          <div class="modal-actions">
+            <ion-button fill="clear" (click)="closeAddPeopleModal()" [disabled]="savingPeople">Cancel</ion-button>
+            <ion-button fill="solid" class="primary-btn" (click)="savePickedPeople()" [disabled]="savingPeople || pickedPeopleCount === 0">
+              @if (savingPeople) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              } @else {
+                <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+              }
+              {{ savingPeople ? 'Adding…' : 'Add ' + pickedPeopleCount + (pickedPeopleCount === 1 ? ' person' : ' people') }}
             </ion-button>
           </div>
         </div>

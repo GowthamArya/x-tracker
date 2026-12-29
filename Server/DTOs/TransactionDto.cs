@@ -28,5 +28,7 @@ public class TransactionDto
 
     public string AddedByName { get; set; } = string.Empty;
 
+    public string? AddedByPhotoUrl { get; set; }
+
     public bool IsJointAccount { get; set; }
 }

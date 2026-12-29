@@ -232,4 +232,64 @@ until the next Google sign-in.
 - The boot splash element stays in the page with "Loading…" in the accessibility tree.
   This is an old issue. It is not fixed in this change.
 
+---
+
+## 13. Split logos, Shortcut filter, duplicates and email
+
+### 13.1 Joint account and member photos
+
+1. Open Trips, open a trip, go to **Balances**. The debt cards and the balance sheet show
+the member photo. A member with no photo shows the first letter.
+2. Open the **Stats** tab. The member rows show the photo.
+3. Open **Transactions**. A row from a joint account shows a small photo (or the first
+letter) before "Added by".
+
+Members without a photo need the step in section 11 (a fresh Google sign-in) first.
+
+### 13.2 Shortcut messages that are not payments
+
+Send these to `POST /api/shortcut/ingest` with your Shortcut token:
+
+1. An X-Tracker email text. Expected reply: `accepted: false`, `reason: xtracker-email`,
+and no new transaction.
+2. A reminder that contains the word "due" (for example "Your bill is due tomorrow").
+Expected reply: `accepted: false`, `reason: reminder-due`, and no new transaction.
+3. A word that only contains "due", such as "overdue". Expected: normal handling. The
+filter looks for the whole word only.
+
+### 13.3 Duplicate window
+
+1. Send the same payment alert twice within 5 minutes. The second reply has
+`duplicate: true`. The list shows one transaction.
+2. Send a payment with the same amount and title as a payment from last week. Expected:
+a new transaction. The earlier amount does not make it a duplicate.
+3. To change the window, set `Shortcut:DuplicateWindowMinutes` in appsettings. The
+default is 5. The code constant is `DuplicateDetector.DefaultWindowMinutes`.
+
+### 13.4 Splitwise breakdown
+
+1. In **Balances**, press "Show N expenses in this share" on one person.
+2. The open list shows the description, the date, the total amount and that person's share
+for each expense.
+3. Settlements do not appear in the list.
+
+### 13.5 Adding members to a new trip
+
+1. Open Trips, then **New trip**. The page shows people from your other trips. Each
+person appears once.
+2. Pick one or two people and type a new guest name. Press **Create trip**.
+3. The trip opens with the picked people as app members and the guest as a guest member.
+4. The API check: `GET /api/Trips/member-suggestions` returns each person once and does
+not include you.
+
+### 13.6 Email unsubscribe
+
+1. Wait for any email (transaction confirmation, trip expense or daily reminder). The
+footer has an **Unsubscribe** link. The text part has an "Unsubscribe:" line.
+2. Open the link. The page says "You are unsubscribed".
+3. The flag `UserNotificationPreferences.EmailEnabled` is false for that user.
+4. No more email goes to that address. This includes transaction confirmations, trip
+expense notes and daily reminders.
+5. The link works without a login.
+
 Report the number of each check that fails. Add the screen name and the time.

@@ -319,6 +319,27 @@ public class AuthController : ControllerBase
         }
 
         user.Name = request.Name.Trim();
+
+        if (request.PhotoUrl is not null)
+        {
+            var photoUrl = request.PhotoUrl.Trim();
+            if (photoUrl.Length == 0)
+            {
+                user.PhotoUrl = null;
+            }
+            else
+            {
+                if (photoUrl.Length > 500 ||
+                    !Uri.TryCreate(photoUrl, UriKind.Absolute, out var uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                {
+                    return BadRequest("Enter a valid image URL that starts with http:// or https://.");
+                }
+
+                user.PhotoUrl = photoUrl;
+            }
+        }
+
         await _context.SaveChangesAsync();
 
         return Ok(new
@@ -465,4 +486,6 @@ public sealed record NativeAuthExchangeRequest(string Code);
 public sealed record UpdateProfileRequest(
     [System.ComponentModel.DataAnnotations.Required]
     [System.ComponentModel.DataAnnotations.StringLength(100, MinimumLength = 1)]
-    string Name);
+    string Name,
+    [System.ComponentModel.DataAnnotations.StringLength(500)]
+    string? PhotoUrl = null);

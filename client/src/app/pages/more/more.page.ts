@@ -54,7 +54,8 @@ import { environment } from '../../../environments/environment';
 import { AppRelease, AppReleaseCheck } from '../../services/app-release.service';
 import { AppUpdateService } from '../../services/app-update.service';
 import { App } from '@capacitor/app';
-import appPackage from '../../../../package.json';
+import { APP_VERSION } from '../../../environments/app-version';
+import { AvatarOption, PROFILE_PRESETS, isValidPhotoUrl, resolveAvatar } from '../../utils/avatar';
 
 interface AppNotification {
   title: string;
@@ -110,8 +111,14 @@ export class MorePage implements OnInit, AfterViewInit {
   appUpdateAvailable = false;
   appReleaseLoading = false;
   appInstallLoading = false;
-  appVersion = appPackage.version;
+  appVersion = APP_VERSION;
   refreshingAppFiles = false;
+  readonly presetPictures: AvatarOption[] = PROFILE_PRESETS;
+  profileEditOpen = false;
+  editName = '';
+  editPhotoUrl = '';
+  profileError = '';
+  savingProfile = false;
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -282,40 +289,58 @@ export class MorePage implements OnInit, AfterViewInit {
     localStorage.setItem('xtracker-notifications', JSON.stringify(this.notifications));
   }
 
-  async editProfile(): Promise<void> {
-    const alert = await this.alerts.create({
-      header: 'Edit profile',
-      message: this.user?.email || 'Update the name shown to people you share trips with.',
-      inputs: [{
-        name: 'name',
-        type: 'text',
-        value: this.user?.name ?? '',
-        placeholder: 'Your name',
-        attributes: { maxlength: 100, autocomplete: 'name' }
-      }],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Save',
-          handler: (values) => {
-            const name = String(values?.name ?? '').trim();
-            if (!name || name.length > 100) {
-              this.showToast('Enter a name between 1 and 100 characters.');
-              return false;
-            }
-            this.auth.updateProfile(name).subscribe({
-              next: user => {
-                this.user = user;
-                this.showToast('Profile name updated.');
-              },
-              error: () => this.showToast('Unable to update your profile name.')
-            });
-            return true;
-          }
-        }
-      ]
+  openEditProfile(): void {
+    this.editName = this.user?.name ?? '';
+    this.editPhotoUrl = this.user?.photoUrl?.trim() ?? '';
+    this.profileError = '';
+    this.profileEditOpen = true;
+  }
+
+  closeProfileEditor(): void {
+    this.profileEditOpen = false;
+    this.savingProfile = false;
+    this.profileError = '';
+  }
+
+  onEditName(event: Event): void {
+    this.editName = (event.target as HTMLInputElement).value;
+  }
+
+  onEditPhotoUrl(event: Event): void {
+    this.editPhotoUrl = (event.target as HTMLInputElement).value;
+  }
+
+  choosePreset(url: string): void {
+    this.editPhotoUrl = url;
+    this.profileError = '';
+  }
+
+  saveProfile(): void {
+    if (this.savingProfile) return;
+    const name = this.editName.trim();
+    if (!name || name.length > 100) {
+      this.profileError = 'Enter a name between 1 and 100 characters.';
+      return;
+    }
+    const photoUrl = this.editPhotoUrl.trim();
+    if (photoUrl && (!isValidPhotoUrl(photoUrl) || photoUrl.length > 500)) {
+      this.profileError = 'Enter a valid image URL that starts with http:// or https://.';
+      return;
+    }
+    this.savingProfile = true;
+    this.profileError = '';
+    this.auth.updateProfile(name, photoUrl).subscribe({
+      next: user => {
+        this.user = user;
+        this.savingProfile = false;
+        this.profileEditOpen = false;
+        this.showToast('Profile updated.');
+      },
+      error: () => {
+        this.savingProfile = false;
+        this.profileError = 'Unable to update your profile. Check the URL and try again.';
+      }
     });
-    await alert.present();
   }
 
   private async loadAndroidRelease(): Promise<void> {
@@ -396,13 +421,20 @@ export class MorePage implements OnInit, AfterViewInit {
     }
   }
 
-  get profileAvatar(): string | null {
-    return this.user?.photoUrl?.trim() ? this.user.photoUrl.trim() : null;
+  get hasProfilePhoto(): boolean {
+    return Boolean(this.user?.photoUrl?.trim());
   }
 
-  get profileInitial(): string {
-    const source = this.user?.name?.trim() || this.user?.email?.trim() || 'X';
-    return source.charAt(0).toUpperCase();
+  get profileAvatar(): string {
+    return resolveAvatar(this.user?.photoUrl, this.userSeed);
+  }
+
+  get previewAvatar(): string {
+    return resolveAvatar(this.editPhotoUrl || this.user?.photoUrl, this.userSeed);
+  }
+
+  private get userSeed(): string {
+    return this.user?.id || this.user?.email || this.user?.name || 'x-tracker';
   }
 
   get hasPendingGmailImports(): boolean {

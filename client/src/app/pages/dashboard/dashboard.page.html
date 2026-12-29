@@ -13,8 +13,7 @@
       }
       <ion-button class="profile-button" fill="clear" routerLink="/tabs/more" aria-label="Open settings">
         <span class="header-avatar">
-          @if (profileAvatar) { <img [src]="profileAvatar" alt="" referrerpolicy="no-referrer" /> }
-          @else { {{ profileInitial }} }
+          <img [src]="profileAvatar" alt="" referrerpolicy="no-referrer" [class.animal-avatar]="!hasProfilePhoto" />
         </span>
       </ion-button>
       <ion-button fill="clear" (click)="logout()" aria-label="Sign out"><ion-icon name="log-out-outline" slot="icon-only"></ion-icon></ion-button>

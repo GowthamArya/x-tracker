@@ -144,6 +144,8 @@ builder.Services.AddDbContext<XTrackerDbContext>(options =>
 // Additive services for iOS Shortcut ingestion and optional email notices.
 // XTrackerCookie remains the default authenticate/sign-in/challenge scheme.
 builder.Services.AddScoped<IEmailService, GmailEmailService>();
+builder.Services.AddSingleton<EmailUnsubscribeService>();
+builder.Services.AddScoped<EmailPreferenceService>();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();

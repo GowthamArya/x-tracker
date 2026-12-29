@@ -31,6 +31,7 @@ import { TripMember } from '../../models/trip-member.model';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { TitleCaseDirective } from '../../directives/title-case.directive';
+import { resolveAvatar } from '../../utils/avatar';
 
 @Component({
   selector: 'app-trip-members',
@@ -169,6 +170,10 @@ export class MembersPage implements OnInit {
         this.formError = typeof err?.error === 'string' ? err.error : 'Unable to add this user.';
       }
     });
+  }
+
+  avatarFor(member: TripMember): string {
+    return resolveAvatar(member.photoUrl, member.name || member.email || String(member.id));
   }
 
   canRemove(member: TripMember): boolean {

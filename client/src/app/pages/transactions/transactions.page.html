@@ -138,7 +138,11 @@
                     <span class="transaction-date">
                       {{ formatDate(transaction.transactionDate) }}
                       @if (transaction.isJointAccount) {
-                        · Added by {{ transaction.addedByName || 'another member' }}
+                        ·
+                        <span class="joint-member">
+                          <img class="joint-avatar" [src]="addedByAvatar(transaction)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!transaction.addedByPhotoUrl" />
+                          Added by {{ transaction.addedByName || 'another member' }}
+                        </span>
                       }
                     </span>
                   </span>

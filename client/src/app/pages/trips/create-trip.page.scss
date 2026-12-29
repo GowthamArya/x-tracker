@@ -111,6 +111,131 @@
   min-height: 132px;
 }
 
+.field-help {
+  margin: 8px 0 0;
+  color: var(--app-muted-color);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.guest-email {
+  margin-top: 10px;
+}
+
+.suggestion-loading {
+  display: grid;
+  place-items: center;
+  padding: 18px 0;
+}
+
+.member-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.member-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--app-card-border);
+  border-radius: 14px;
+  background: var(--app-surface-strong);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &.selected {
+    border-color: var(--app-primary-color);
+    background: var(--app-selection-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-primary-color);
+    outline-offset: 2px;
+  }
+
+  .pick-avatar {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--app-header-gradient);
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 800;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .pick-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      color: var(--app-heading-color);
+      font-size: 0.9rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      color: var(--app-muted-color);
+      font-size: 0.74rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .pick-tick {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    border: 1px solid var(--app-card-border);
+    background: var(--app-card-bg);
+    color: transparent;
+    font-size: 0.8rem;
+  }
+
+  &.selected .pick-tick {
+    border-color: var(--app-primary-color);
+    background: var(--app-primary-color);
+    color: #ffffff;
+  }
+}
+
+.form-error {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--ion-color-danger-rgb), 0.35);
+  border-radius: 14px;
+  background: rgba(var(--ion-color-danger-rgb), 0.08);
+  color: var(--app-heading-color);
+  font-size: 0.84rem;
+}
+
 .form-hint {
   margin-top: 18px;
   padding: 14px 16px;

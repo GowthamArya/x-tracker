@@ -46,6 +46,9 @@ public class TripsController : BaseController
             {
                 e.Id,
                 e.Amount,
+                e.Description,
+                e.Notes,
+                e.ExpenseDate,
                 PaidById = e.PaidByTripMemberId,
                 Participants = e.Participants.Select(p => new { p.TripMemberId, p.ShareAmount })
             })
@@ -91,6 +94,12 @@ public class TripsController : BaseController
             decimal remaining = e.Amount - explicitSum;
             decimal perPerson = noShareCount > 0 ? decimal.Round(remaining / noShareCount, 2) : 0m;
 
+            // A settlement moves money between members. It is not spending,
+            // so it stays out of the per-expense breakdown.
+            var isSettlement =
+                (e.Description?.StartsWith("Settlement:", StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (e.Notes?.Contains("Settlement", StringComparison.OrdinalIgnoreCase) ?? false);
+
             // assign shares
             foreach (var p in e.Participants)
             {
@@ -98,6 +107,17 @@ public class TripsController : BaseController
                 if (map.TryGetValue(p.TripMemberId, out var memberDto))
                 {
                     memberDto.TotalShare += share;
+                    if (!isSettlement)
+                    {
+                        memberDto.Items.Add(new TripMemberShareItemDto
+                        {
+                            ExpenseId = e.Id,
+                            Description = e.Description ?? string.Empty,
+                            ExpenseDate = e.ExpenseDate,
+                            TotalAmount = e.Amount,
+                            ShareAmount = share
+                        });
+                    }
                 }
             }
         }
@@ -106,6 +126,10 @@ public class TripsController : BaseController
         foreach (var kv in map)
         {
             kv.Value.Balance = kv.Value.TotalPaid - kv.Value.TotalShare;
+            kv.Value.Items = kv.Value.Items
+                .OrderByDescending(item => item.ExpenseDate)
+                .ThenByDescending(item => item.ExpenseId)
+                .ToList();
             result.Add(kv.Value);
         }
 
@@ -169,6 +193,46 @@ public class TripsController : BaseController
         public string Name { get; set; } = string.Empty;
         public decimal Amount { get; set; }
         public bool IsCurrentUser { get; set; }
+    }
+
+    // GET: api/Trips/member-suggestions
+    // App users from my other trips. Guests are left out. Each person appears once.
+    [HttpGet("member-suggestions")]
+    public async Task<ActionResult<List<MemberSuggestionDto>>> GetMemberSuggestions()
+    {
+        var currentUserId = CurrentUserId;
+        var myTripIds = _context.TripMembers
+            .Where(m => m.UserId == currentUserId)
+            .Select(m => m.TripId);
+
+        var members = await _context.TripMembers
+            .AsNoTracking()
+            .Where(m => myTripIds.Contains(m.TripId) && m.UserId != null && m.UserId != currentUserId)
+            .Select(m => new MemberSuggestionDto
+            {
+                UserId = m.UserId,
+                Name = m.Name,
+                Email = m.Email,
+                PhotoUrl = _context.Users
+                    .Where(u => u.Id == m.UserId)
+                    .Select(u => u.PhotoUrl)
+                    .FirstOrDefault()
+            })
+            .ToListAsync();
+
+        var seen = new HashSet<int>();
+        var suggestions = new List<MemberSuggestionDto>();
+        foreach (var member in members)
+        {
+            if (member.UserId.HasValue && seen.Add(member.UserId.Value))
+            {
+                suggestions.Add(member);
+            }
+        }
+
+        return Ok(suggestions
+            .OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList());
     }
 
     // GET: api/Trips

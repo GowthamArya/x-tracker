@@ -78,10 +78,12 @@ export class AuthService {
     return this.currentUser;
   }
 
-  updateProfile(name: string): Observable<CurrentUser> {
+  updateProfile(name: string, photoUrl?: string | null): Observable<CurrentUser> {
+    const body: { name: string; photoUrl?: string } = { name };
+    if (photoUrl !== undefined) body.photoUrl = photoUrl ?? '';
     return this.http.put<CurrentUser>(
       `${this.apiUrl}/auth/me`,
-      { name },
+      body,
       { withCredentials: true }
     ).pipe(tap(user => this.currentUser = user));
   }

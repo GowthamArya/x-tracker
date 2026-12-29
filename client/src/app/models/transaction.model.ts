@@ -22,5 +22,6 @@ export interface Transaction {
   accountName: string;
   categoryName: string;
   addedByName?: string;
+  addedByPhotoUrl?: string | null;
   isJointAccount?: boolean;
 }

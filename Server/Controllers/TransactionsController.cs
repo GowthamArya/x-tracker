@@ -28,6 +28,7 @@ public class TransactionsController : BaseController
         AccountName = x.Account.Name,
         CategoryName = x.Category.Name,
         AddedByName = x.User.Name,
+        AddedByPhotoUrl = x.User.PhotoUrl,
         IsJointAccount = x.Account.AccountType == "joint"
     };
 

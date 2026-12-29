@@ -195,6 +195,32 @@
   font-size: 0.72rem;
 }
 
+/* Who added a shared-account transaction */
+.joint-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+}
+
+.joint-avatar {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+
+.joint-avatar.fallback {
+  display: inline-grid;
+  place-items: center;
+  background: rgba(var(--app-primary-rgb), 0.16);
+  color: var(--app-primary-text);
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
 .transaction-amount {
   color: var(--app-primary-text);
   font-size: 0.95rem;

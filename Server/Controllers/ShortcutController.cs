@@ -21,17 +21,20 @@ public sealed class ShortcutController : BaseController
     private readonly XTrackerDbContext _context;
     private readonly AppCache _cache;
     private readonly IEmailService _emailService;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<ShortcutController> _logger;
 
     public ShortcutController(
         XTrackerDbContext context,
         AppCache cache,
         IEmailService emailService,
+        IConfiguration configuration,
         ILogger<ShortcutController> logger)
     {
         _context = context;
         _cache = cache;
         _emailService = emailService;
+        _configuration = configuration;
         _logger = logger;
     }
 
@@ -207,6 +210,22 @@ public sealed class ShortcutController : BaseController
             .Select(x => x.RulesJson)
             .FirstOrDefaultAsync();
         var rules = DeserializeRules(storedRules);
+
+        // X-Tracker's own emails and "due" reminders are not payments.
+        var ignoreReason = ShortcutMessageFilter.IgnoreReason(title, body);
+        if (ignoreReason is not null)
+        {
+            _logger.LogInformation(
+                "Shortcut alert skipped for user {UserId}. Reason: {Reason}",
+                userId,
+                ignoreReason);
+            return Accepted(new ShortcutIngestResultDto
+            {
+                Accepted = false,
+                Reason = ignoreReason
+            });
+        }
+
         if (!ShortcutRuleEvaluator.IsAccepted(rules, source, title, body))
         {
             return Accepted(new ShortcutIngestResultDto
@@ -225,7 +244,7 @@ public sealed class ShortcutController : BaseController
             ? TimeZoneInfo.ConvertTime(request.Timestamp.Value, indiaTimeZone).DateTime
             : indiaTime;
         var type = InferType(title, body);
-        var duplicate = await FindRecentDuplicate(userId, type, request.Amount, timestamp);
+        var duplicate = await FindRecentDuplicate(userId, source, type, title, request.Amount, indiaTime);
         if (duplicate is not null)
         {
             return Ok(ToResult(duplicate, duplicate: true));
@@ -291,7 +310,7 @@ public sealed class ShortcutController : BaseController
         catch (DbUpdateException)
         {
             _context.ChangeTracker.Clear();
-            duplicate = await FindRecentDuplicate(userId, type, request.Amount, timestamp);
+            duplicate = await FindRecentDuplicate(userId, source, type, title, request.Amount, indiaTime);
             if (duplicate is null)
             {
                 throw;
@@ -306,15 +325,29 @@ public sealed class ShortcutController : BaseController
         return Created($"/api/transactions/{transaction.Id}", result);
     }
 
-    private async Task<Transaction?> FindRecentDuplicate(int userId, string type, decimal amount, DateTime timestamp)
+    /// <summary>
+    /// Finds an earlier ingest that arrived shortly before this one and has the
+    /// same details. Timing uses the arrival time (CreatedAt), not the bank date,
+    /// so an old payment with the same amount is never called a duplicate.
+    /// </summary>
+    private async Task<Transaction?> FindRecentDuplicate(
+        int userId,
+        string source,
+        string type,
+        string title,
+        decimal amount,
+        DateTime arrival)
     {
-        var from = timestamp.AddMinutes(-10);
-        var to = timestamp.AddMinutes(10);
-        return await _context.Transactions
-            .Where(x => x.UserId == userId && x.Source != null && x.Type == type &&
-                x.Amount == amount && x.TransactionDate >= from && x.TransactionDate <= to)
-            .OrderByDescending(x => x.TransactionDate)
-            .FirstOrDefaultAsync();
+        var window = DuplicateDetector.Window(_configuration);
+        var from = arrival - window;
+        var candidates = await _context.Transactions
+            .Where(x => x.UserId == userId && x.Source == source && x.Type == type &&
+                x.Amount == amount && x.CreatedAt >= from && x.CreatedAt <= arrival)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+
+        return candidates.FirstOrDefault(candidate =>
+            DuplicateDetector.DetailsMatch(title, amount, candidate.Title, candidate.Amount));
     }
 
     private async Task SendConfirmationIfEnabled(int userId, Transaction transaction)

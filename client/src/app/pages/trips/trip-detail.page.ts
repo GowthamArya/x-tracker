@@ -48,6 +48,8 @@ import {
   arrowForwardOutline,
   trashOutline,
   checkmarkOutline,
+  chevronDownOutline,
+  chevronUpOutline,
   restaurantOutline,
   carOutline,
   bedOutline,
@@ -66,11 +68,13 @@ import { TripExpensesService } from '../../services/trip-expenses.service';
 import { TripMembersService } from '../../services/trip-members.service';
 import { Trip } from '../../models/trip.model';
 import { TripExpense } from '../../models/trip-expense.model';
-import { TripMember } from '../../models/trip-member.model';
+import { MemberSuggestion, TripMember } from '../../models/trip-member.model';
 import { TripMemberBalance, TripDebt } from '../../models/trip-member-balance.model';
 import { AuthService, CurrentUser } from '../../services/auth.service';
 import { ShareService } from '../../services/share.service';
 import { TitleCaseDirective } from '../../directives/title-case.directive';
+import { appUserSuggestions, memberSuggestionKey } from '../../utils/member-suggestions';
+import { resolveAvatar } from '../../utils/avatar';
 
 export interface CategoryAnalytic {
   name: string;
@@ -150,6 +154,9 @@ export class TripDetailPage implements OnInit {
   removingMemberId: number | null = null;
   statusUpdating = false;
 
+  /** Balance sheet members whose expense list is open. */
+  private readonly expandedBreakdowns = new Set<number>();
+
   // Modals state
   isSettleUpModalOpen = false;
   settlePayerMemberId: number | null = null;
@@ -164,6 +171,14 @@ export class TripDetailPage implements OnInit {
   guestEmail = '';
   guestError = '';
   savingGuest = false;
+
+  /** App users from my other trips, offered when I add people to this trip. */
+  isAddPeopleModalOpen = false;
+  peopleSuggestions: MemberSuggestion[] = [];
+  loadingPeople = false;
+  peopleError = '';
+  savingPeople = false;
+  private readonly pickedPeople = new Set<string>();
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -192,6 +207,8 @@ export class TripDetailPage implements OnInit {
       arrowForwardOutline,
       trashOutline,
       checkmarkOutline,
+      chevronDownOutline,
+      chevronUpOutline,
       restaurantOutline,
       carOutline,
       bedOutline,
@@ -429,6 +446,36 @@ export class TripDetailPage implements OnInit {
     return this.isOrganizer && !member.isOwner;
   }
 
+  /** Profile photo of a trip member, or an animal avatar when the member has no photo. */
+  memberPhoto(memberId: number): string {
+    const member = this.members.find(item => item.id === memberId);
+    return resolveAvatar(member?.photoUrl, member?.name || String(memberId));
+  }
+
+  hasMemberPhoto(memberId: number): boolean {
+    return Boolean(this.members.find(item => item.id === memberId)?.photoUrl?.trim());
+  }
+
+  avatarFor(member: TripMember): string {
+    return resolveAvatar(member.photoUrl, member.name || member.email || String(member.id));
+  }
+
+  suggestionAvatarFor(member: MemberSuggestion): string {
+    return resolveAvatar(member.photoUrl, member.name || member.email || String(member.userId));
+  }
+
+  isBreakdownOpen(memberId: number): boolean {
+    return this.expandedBreakdowns.has(memberId);
+  }
+
+  toggleBreakdown(memberId: number): void {
+    if (this.expandedBreakdowns.has(memberId)) {
+      this.expandedBreakdowns.delete(memberId);
+    } else {
+      this.expandedBreakdowns.add(memberId);
+    }
+  }
+
   get isOrganizer(): boolean {
     const uid = Number(this.currentUser?.id);
     return Boolean(uid) && (
@@ -546,6 +593,89 @@ export class TripDetailPage implements OnInit {
         this.settleError = typeof err?.error === 'string'
           ? err.error
           : 'Failed to record the settlement. Try again.';
+      }
+    });
+  }
+
+  // Add app users from my other trips
+  openAddPeopleModal(): void {
+    this.peopleError = '';
+    this.pickedPeople.clear();
+    this.peopleSuggestions = [];
+    this.isAddPeopleModalOpen = true;
+    this.loadPeopleSuggestions();
+  }
+
+  closeAddPeopleModal(): void {
+    if (this.savingPeople) return;
+    this.isAddPeopleModalOpen = false;
+    this.peopleError = '';
+  }
+
+  private loadPeopleSuggestions(): void {
+    this.loadingPeople = true;
+    this.tripsService.getMemberSuggestions().subscribe({
+      next: members => {
+        const taken = this.members
+          .map(member => member.userId)
+          .filter((id): id is number => id != null);
+        this.peopleSuggestions = appUserSuggestions(members ?? [], taken);
+        this.loadingPeople = false;
+      },
+      error: error => {
+        console.error('Failed to load people from other trips', error);
+        this.peopleSuggestions = [];
+        this.peopleError = 'Could not load people from your other trips. Try again.';
+        this.loadingPeople = false;
+      }
+    });
+  }
+
+  isPersonSelected(member: MemberSuggestion): boolean {
+    return this.pickedPeople.has(memberSuggestionKey(member));
+  }
+
+  togglePerson(member: MemberSuggestion): void {
+    const key = memberSuggestionKey(member);
+    if (this.pickedPeople.has(key)) {
+      this.pickedPeople.delete(key);
+    } else {
+      this.pickedPeople.add(key);
+    }
+  }
+
+  get pickedPeopleCount(): number {
+    return this.pickedPeople.size;
+  }
+
+  savePickedPeople(): void {
+    if (this.savingPeople) return;
+    this.peopleError = '';
+
+    const requests = this.peopleSuggestions
+      .filter(member => this.isPersonSelected(member) && member.userId != null)
+      .map(member => this.membersService.addMember(this.tripId, member.userId!));
+
+    if (requests.length === 0) {
+      this.peopleError = 'Pick at least one person.';
+      return;
+    }
+
+    this.savingPeople = true;
+    forkJoin(requests).subscribe({
+      next: () => {
+        this.savingPeople = false;
+        this.isAddPeopleModalOpen = false;
+        void this.showToast('Members added.', 'success');
+        this.load();
+      },
+      error: error => {
+        console.error('Some members were not added', error);
+        this.savingPeople = false;
+        this.peopleError = typeof error?.error === 'string'
+          ? error.error
+          : 'Some people were not added. Reload the trip to see who joined.';
+        this.load();
       }
     });
   }

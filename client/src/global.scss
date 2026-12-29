@@ -147,6 +147,13 @@ ion-header.app-header ion-toolbar ion-button.header-action ion-icon {
   border-radius: var(--app-radius-lg);
 }
 
+/* Animal avatar fallback: keep the whole animal in view. */
+img.animal-avatar {
+  padding: 3px;
+  box-sizing: border-box;
+  object-fit: contain !important;
+}
+
 .gradient-toolbar {
   --background: var(--app-header-gradient) !important;
 }
@@ -486,6 +493,79 @@ app-trip-detail {
         background: var(--app-surface-strong);
         color: var(--app-muted-color);
       }
+    }
+  }
+
+  /* What makes up one member's share */
+  .breakdown-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 2px 0 8px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--app-primary-text);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    ion-icon {
+      font-size: 0.85rem;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--app-surface-strong);
+    }
+  }
+
+  .breakdown-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--app-card-border);
+    background: var(--app-surface-strong);
+  }
+
+  .breakdown-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    .breakdown-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .breakdown-desc {
+      color: var(--app-heading-color);
+      font-size: 0.82rem;
+      font-weight: 650;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .breakdown-meta {
+      color: var(--app-muted-color);
+      font-size: 0.72rem;
+    }
+
+    .breakdown-share {
+      flex: 0 0 auto;
+      color: var(--app-heading-color);
+      font-size: 0.84rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
     }
   }
 }

@@ -59,10 +59,71 @@
         A clear trip title helps everyone spot the right expense space quickly.
       </div>
 
+      <div class="field-group">
+        <ion-label class="field-label">Add app users you already split with</ion-label>
+        <p class="field-help">Pick app users from your other trips. Guest members are not in this list.</p>
+
+        @if (loadingSuggestions) {
+          <div class="suggestion-loading" aria-label="Loading people">
+            <ion-spinner name="crescent"></ion-spinner>
+          </div>
+        } @else if (suggestions.length === 0) {
+          <p class="field-help">No app users from other trips yet. Add a guest below, or invite people later.</p>
+        } @else {
+          <div class="member-pick-list">
+            @for (member of suggestions; track keyOf(member)) {
+              <button
+                type="button"
+                class="member-pick"
+                [class.selected]="isSelected(member)"
+                [attr.aria-pressed]="isSelected(member)"
+                (click)="toggle(member)">
+                <span class="pick-avatar" aria-hidden="true">
+                  <img [src]="avatarFor(member)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!member.photoUrl" />
+                </span>
+                <span class="pick-text">
+                  <strong>{{ member.name }}</strong>
+                  <small>{{ member.email || 'App user' }}</small>
+                </span>
+                <span class="pick-tick" aria-hidden="true">
+                  <ion-icon name="checkmark-outline"></ion-icon>
+                </span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="field-group">
+        <ion-label class="field-label" for="guest-name">Or add a new guest</ion-label>
+        <ion-input
+          id="guest-name"
+          class="create-input"
+          [(ngModel)]="guestName"
+          placeholder="Full name, e.g. Rahul Sharma"
+          maxlength="200"
+          appTitleCase
+        ></ion-input>
+        <ion-input
+          class="create-input guest-email"
+          [(ngModel)]="guestEmail"
+          type="email"
+          inputmode="email"
+          placeholder="Email (optional)"
+          maxlength="255"
+        ></ion-input>
+        <p class="field-help">A guest has no app login. You can split expenses with them by name.</p>
+      </div>
+
+      @if (error) {
+        <div class="form-error" role="alert">{{ error }}</div>
+      }
+
       <div class="form-actions">
-        <ion-button fill="clear" class="secondary-action" (click)="cancel()">Cancel</ion-button>
-        <ion-button class="primary-action" [disabled]="!name.trim()" (click)="create()">
-          Create trip
+        <ion-button fill="clear" class="secondary-action" (click)="cancel()" [disabled]="creating">Cancel</ion-button>
+        <ion-button class="primary-action" [disabled]="!name.trim() || creating" (click)="create()">
+          @if (creating) { <ion-spinner name="crescent" slot="start"></ion-spinner> }
+          {{ creating ? 'Creating…' : 'Create trip' }}
         </ion-button>
       </div>
     </section>

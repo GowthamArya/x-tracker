@@ -48,6 +48,7 @@ import { FilterPage } from '../filters/filters.page';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { MoneyPipe } from '../../pipes/money.pipe';
 import { transactionIcon } from '../../utils/transaction-icon';
+import { resolveAvatar } from '../../utils/avatar';
 
 
 type TransactionFilter = 'all' | 'income' | 'expense';
@@ -376,6 +377,10 @@ export class TransactionsPage implements OnInit {
    */
   categoryIcon(transaction: Transaction): string {
     return transactionIcon(transaction.categoryName, transaction.title, transaction.type);
+  }
+
+  addedByAvatar(transaction: Transaction): string {
+    return resolveAvatar(transaction.addedByPhotoUrl, transaction.addedByName || 'member');
   }
 
 

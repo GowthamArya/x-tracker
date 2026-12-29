@@ -13,13 +13,13 @@
   <div class="more-page">
 
     <!-- Profile -->
-    <button type="button" class="profile-card" (click)="editProfile()" aria-label="Edit profile">
-      <span class="profile-avatar">
-        @if (profileAvatar) {
-          <img [src]="profileAvatar" [alt]="user?.name || 'Profile photo'" referrerpolicy="no-referrer" />
-        } @else {
-          <span>{{ profileInitial }}</span>
-        }
+    <button type="button" class="profile-card" (click)="openEditProfile()" aria-label="Edit profile">
+      <span class="profile-avatar" [class.is-animal]="!hasProfilePhoto">
+        <img
+          [src]="profileAvatar"
+          [alt]="user?.name || 'Profile photo'"
+          referrerpolicy="no-referrer"
+          [class.animal-avatar]="!hasProfilePhoto" />
       </span>
       <span class="profile-copy">
         <strong>{{ user?.name || 'X-Tracker user' }}</strong>
@@ -293,6 +293,75 @@
     </ion-button>
 
     <div class="app-version">X-Tracker · v{{ appVersion }}</div>
+
+    <!-- Edit profile modal -->
+    <ion-modal [isOpen]="profileEditOpen" (didDismiss)="closeProfileEditor()">
+      <ng-template>
+        <ion-header class="app-header">
+          <ion-toolbar>
+            <ion-title>Edit profile</ion-title>
+            <ion-buttons slot="end">
+              <ion-button class="header-action" (click)="closeProfileEditor()">Close</ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content>
+          <div class="profile-editor">
+            <div class="editor-preview">
+              <span class="profile-avatar">
+                <img [src]="previewAvatar" [alt]="editName || 'Profile photo'" referrerpolicy="no-referrer" />
+              </span>
+            </div>
+
+            <label class="editor-label" for="profile-name">Name</label>
+            <input
+              id="profile-name"
+              class="editor-input"
+              type="text"
+              maxlength="100"
+              autocomplete="name"
+              placeholder="Your name"
+              [value]="editName"
+              (input)="onEditName($event)" />
+
+            <p class="editor-label">Choose a profile picture</p>
+            <div class="preset-grid">
+              @for (preset of presetPictures; track preset.url) {
+                <button
+                  type="button"
+                  class="preset-option"
+                  [class.selected]="editPhotoUrl === preset.url"
+                  [attr.aria-label]="preset.label"
+                  [attr.aria-pressed]="editPhotoUrl === preset.url"
+                  (click)="choosePreset(preset.url)">
+                  <img [src]="preset.url" [alt]="preset.label" loading="lazy" referrerpolicy="no-referrer" />
+                </button>
+              }
+            </div>
+
+            <label class="editor-label" for="profile-photo-url">Or paste your own image URL</label>
+            <input
+              id="profile-photo-url"
+              class="editor-input"
+              type="url"
+              inputmode="url"
+              maxlength="500"
+              placeholder="https://example.com/photo.jpg"
+              [value]="editPhotoUrl"
+              (input)="onEditPhotoUrl($event)" />
+            <p class="editor-hint">No picture? X-Tracker gives you a clever animal avatar automatically.</p>
+
+            @if (profileError) {
+              <p class="editor-error" role="alert">{{ profileError }}</p>
+            }
+
+            <ion-button expand="block" class="editor-save" [disabled]="savingProfile" (click)="saveProfile()">
+              {{ savingProfile ? 'Saving…' : 'Save profile' }}
+            </ion-button>
+          </div>
+        </ion-content>
+      </ng-template>
+    </ion-modal>
 
     <!-- Notifications modal -->
     <ion-modal [isOpen]="notificationsOpen" (didDismiss)="notificationsOpen = false">

@@ -86,11 +86,7 @@
           @for (m of members; track m.id) {
             <article class="member-card" [class.is-pending]="removingId === m.id">
               <span class="avatar" aria-hidden="true">
-                @if (m.photoUrl) {
-                  <img [src]="m.photoUrl" alt="" referrerpolicy="no-referrer" loading="lazy" />
-                } @else {
-                  {{ (m.name || 'M')[0] | uppercase }}
-                }
+                <img [src]="avatarFor(m)" alt="" referrerpolicy="no-referrer" loading="lazy" [class.animal-avatar]="!m.photoUrl" />
               </span>
               <div class="member-info">
                 <h3>{{ m.name }}</h3>
