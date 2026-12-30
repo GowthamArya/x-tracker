@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.DataProtection;
@@ -146,6 +147,30 @@ builder.Services.AddDbContext<XTrackerDbContext>(options =>
 builder.Services.AddScoped<IEmailService, GmailEmailService>();
 builder.Services.AddSingleton<EmailUnsubscribeService>();
 builder.Services.AddScoped<EmailPreferenceService>();
+builder.Services.AddSingleton<BackgroundEmailQueue>();
+builder.Services.AddHostedService<ConfirmationEmailWorker>();
+
+// The ingest endpoint is public with a bearer token. Limit each token or IP
+// to 60 requests per minute so a looping Shortcut cannot flood the database.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("shortcut", context =>
+    {
+        var key = context.Request.Headers.Authorization.ToString().Trim();
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            key = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            Window = TimeSpan.FromMinutes(1),
+            PermitLimit = 60,
+            QueueLimit = 0
+        });
+    });
+});
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -210,6 +235,8 @@ app.UseCors("XTrackerClient");
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+app.UseRateLimiter();
 
 app.MapControllers();
 

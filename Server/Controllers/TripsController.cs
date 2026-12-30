@@ -320,9 +320,12 @@ public class TripsController : BaseController
             return true;
         }
 
+        var isBuiltInAsset = trimmed.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase)
+            && !trimmed.Contains("..", StringComparison.Ordinal);
         if (trimmed.Length > 500 ||
-            !Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            (!isBuiltInAsset &&
+                (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))))
         {
             error = "Enter a valid image URL that starts with http:// or https://.";
             return false;

@@ -42,6 +42,24 @@
         </ion-select>
       </div>
 
+      <div *ngIf="showAccount" class="field-group">
+        <label class="field-label">
+          <ion-icon name="wallet-outline"></ion-icon>
+          <span>Account</span>
+        </label>
+        <ion-select
+          class="filter-select"
+          [(ngModel)]="selectedAccountId"
+          (ionChange)="onAccountChange()"
+          interface="popover"
+          placeholder="All accounts">
+          <ion-select-option [value]="null">All Accounts</ion-select-option>
+          <ion-select-option *ngFor="let account of accounts" [value]="account.id">
+            {{ account.name }}
+          </ion-select-option>
+        </ion-select>
+      </div>
+
       <div *ngIf="showCategory" class="field-group">
         <label class="field-label">
           <ion-icon name="pricetags-outline"></ion-icon>

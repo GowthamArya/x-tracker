@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Beach cover">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ec8e3"/><stop offset=".65" stop-color="#c9ecf5"/><stop offset="1" stop-color="#fde9c8"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a8fb0"/><stop offset="1" stop-color="#0d5f7d"/></linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0b0"/><stop offset="1" stop-color="#e3bd7e"/></linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#sky)"/>
+  <circle cx="900" cy="175" r="70" fill="#fff3cf" opacity=".9"/>
+  <circle cx="900" cy="175" r="120" fill="#fff3cf" opacity=".22"/>
+  <path d="M0 360c120-18 240 10 360-2s240-30 360-14 300 26 480 0v180H0z" fill="url(#sea)"/>
+  <path d="M0 392c140 14 280-12 420 0s280 22 420 6 240-18 360-4" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="4"/>
+  <path d="M0 432c160 10 300-12 460 2s300 16 460 0 200-12 280-6" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="4"/>
+  <path d="M0 520c180-30 360-10 560-24s380-8 640 10v169H0z" fill="url(#sand)"/>
+  <path d="M80 675c40-90 70-130 150-130 80 0 110 40 150 130z" fill="#0f766e" opacity=".18"/>
+  <g stroke="#1f5f4a" stroke-width="12" stroke-linecap="round" fill="none">
+    <path d="M1060 545c-6-70 2-120 22-160"/>
+  </g>
+  <g fill="#2c7a5f">
+    <path d="M1082 385c-30-46-84-58-124-40 40 2 74 20 100 52z"/>
+    <path d="M1082 385c-4-54 22-96 64-112-30 30-44 66-38 112z"/>
+    <path d="M1082 385c34-44 86-54 122-32-38 0-70 14-96 44z"/>
+  </g>
+</svg>

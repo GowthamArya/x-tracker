@@ -150,6 +150,7 @@ export class TransactionDetailPage implements OnInit {
 
     this.transactions.deleteTransaction(this.transaction.id).subscribe({
       next: async () => {
+        this.transactions.markDeleted(this.transaction!.id);
         const toast = await this.toast.create({
           message: 'Transaction deleted.',
           duration: 1600,

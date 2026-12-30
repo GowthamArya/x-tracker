@@ -329,9 +329,12 @@ public class AuthController : ControllerBase
             }
             else
             {
+                var isBuiltInAsset = photoUrl.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase)
+                    && !photoUrl.Contains("..", StringComparison.Ordinal);
                 if (photoUrl.Length > 500 ||
-                    !Uri.TryCreate(photoUrl, UriKind.Absolute, out var uri) ||
-                    (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                    (!isBuiltInAsset &&
+                        (!Uri.TryCreate(photoUrl, UriKind.Absolute, out var uri) ||
+                            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))))
                 {
                     return BadRequest("Enter a valid image URL that starts with http:// or https://.");
                 }

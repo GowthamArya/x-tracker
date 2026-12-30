@@ -32,6 +32,11 @@
         Add Shortcut to iPhone
       </a>
       <p *ngIf="!shortcutICloudUrl" class="empty-hint">The iCloud Shortcut link is not configured.</p>
+      <div class="token-reveal">
+        <label>Dynamic notification</label>
+        <p class="defaults-note">Edit the Shortcut on your iPhone. After <strong>Get Contents of URL</strong>, get the <code>message</code> value from the response and use it as the text of <strong>Show notification</strong>. The server writes the text, so the alert changes for a saved transaction, a skipped duplicate, and an ignored alert.</p>
+        <pre class="request-example">{{ notificationExample }}</pre>
+      </div>
     </section>
 
     <section class="panel automation-guide" aria-labelledby="automation-guide-title">
@@ -39,7 +44,7 @@
         <div><span class="step">02</span><h2 id="automation-guide-title">Turn on the iPhone automation</h2></div>
         <p>iOS keeps automations from a shared Shortcut off by default. After adding X-Tracker, enable its automation manually on your iPhone.</p>
       </div>
-      <p class="automation-notice"><strong>Important:</strong> The Shortcut won’t process notifications until you switch on the X-Tracker automation.</p>
+      <p class="automation-notice"><strong>Important:</strong> The Shortcut won’t process notifications until you switch on the X-Tracker automation. Turn off <strong>Ask Before Running</strong> so it runs without a tap. On some iOS versions it runs only when the phone is unlocked.</p>
       <ol class="guide-grid">
         <li class="guide-step">
           <div class="guide-step-copy">
@@ -88,7 +93,7 @@
         <div><span class="step">02</span><h2 id="android-guide-title">Create the notification macro</h2></div>
         <p>One macro sends matching alerts to X-Tracker. You need your token from step 03 before you save the macro.</p>
       </div>
-      <p class="automation-notice"><strong>Important:</strong> The macro sends data only when its trigger fires. X-Tracker filters the alert with the same source and match rules as the iPhone Shortcut.</p>
+      <p class="automation-notice"><strong>Important:</strong> The macro sends data only when its trigger fires. X-Tracker ignores its own emails and non-payment messages, and skips a payment that was already saved in the last 30 minutes with the same amount.</p>
       <ol class="setup-steps">
         <li><strong>Add a macro.</strong> Open MacroDroid and tap <strong>Add Macro</strong>.</li>
         <li><strong>Add the trigger.</strong> Choose <strong>Notification</strong>, then select your apps (for example PhonePe, Google Pay, Paytm, Gmail, Messages, or your bank app). Add one trigger for each app.</li>
@@ -103,7 +108,7 @@
         <span>POST <code>https://x-tracker.runasp.net/api/shortcut/ingest</code></span>
       </div>
       <div class="token-reveal">
-        <label>JSON body. <code>&#123;not_title&#125;</code>, <code>&#123;notification&#125;</code>, and <code>&#123;lv=amount&#125;</code> are MacroDroid magic text. Set <code>source</code> to one of: {{ androidSourceIds.join(', ') }}. Select the same source in your match rules.</label>
+        <label>JSON body. <code>&#123;not_title&#125;</code>, <code>&#123;notification&#125;</code>, and <code>&#123;lv=amount&#125;</code> are MacroDroid magic text. Set <code>source</code> to any name, for example {{ androidSourceIds.join(', ') }}. The name is saved with the transaction.</label>
         <pre class="request-example">{{ androidBody }}</pre>
         <button type="button" class="button secondary" (click)="copyAndroidBody()">{{ copied === 'android-body' ? 'Copied' : 'Copy JSON body' }}</button>
       </div>

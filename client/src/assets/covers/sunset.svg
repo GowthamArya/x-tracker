@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sunset cover">
+  <defs>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2a6b"/><stop offset=".45" stop-color="#e85d75"/><stop offset=".75" stop-color="#ff9a5a"/><stop offset="1" stop-color="#ffd08a"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1f55"/><stop offset="1" stop-color="#1a1030"/></linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+  <circle cx="600" cy="430" r="110" fill="#fff0c2" opacity=".95"/>
+  <circle cx="600" cy="430" r="180" fill="#ffd08a" opacity=".35"/>
+  <rect y="470" width="1200" height="205" fill="url(#water)"/>
+  <g fill="#ffd9a0" opacity=".55">
+    <rect x="560" y="482" width="80" height="8" rx="4"/><rect x="540" y="504" width="120" height="8" rx="4"/><rect x="572" y="528" width="56" height="8" rx="4"/><rect x="520" y="552" width="160" height="8" rx="4"/><rect x="560" y="582" width="80" height="8" rx="4"/><rect x="500" y="612" width="200" height="8" rx="4"/>
+  </g>
+  <g fill="none" stroke="#2a1438" stroke-width="5" stroke-linecap="round">
+    <path d="M250 210q18-20 36 0M286 210q18-20 36 0"/>
+    <path d="M880 160q16-18 32 0M912 160q16-18 32 0"/>
+  </g>
+  <path d="M0 640c180-30 320 10 520-10" fill="none" stroke="#150c26" stroke-width="60" opacity=".5"/>
+</svg>

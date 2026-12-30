@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Profile avatar">
+  <rect width="200" height="200" fill="#3a4dbf"/>
+  <circle cx="30" cy="34" r="46" fill="#ffffff" opacity=".11"/>
+  <circle cx="174" cy="176" r="58" fill="#ffffff" opacity=".09"/>
+  <path d="M26 200c4-42 36-60 74-60s70 18 74 60z" fill="#2c9c8f"/>
+  <path d="M58 200l42-40 42 40z" fill="#f6f1e7"/>
+  <rect x="86" y="118" width="28" height="34" rx="13" fill="#c4906a"/>
+  <ellipse cx="100" cy="92" rx="36" ry="40" fill="#dcab84"/>
+  <path d="M63 86c0-26 16-40 37-40s37 14 37 40c-8-10-18-16-37-16s-29 6-37 16z" fill="#1e1b2e"/>
+  <rect x="71" y="86" width="24" height="18" rx="6" fill="none" stroke="#1e1b2e" stroke-width="4"/>
+  <rect x="105" y="86" width="24" height="18" rx="6" fill="none" stroke="#1e1b2e" stroke-width="4"/>
+  <path d="M95 94h10" stroke="#1e1b2e" stroke-width="4"/>
+  <circle cx="83" cy="95" r="3.6" fill="#1e1b2e"/>
+  <circle cx="117" cy="95" r="3.6" fill="#1e1b2e"/>
+  <path d="M88 113q12 10 24 0" fill="none" stroke="#8c4a36" stroke-width="4" stroke-linecap="round"/>
+</svg>

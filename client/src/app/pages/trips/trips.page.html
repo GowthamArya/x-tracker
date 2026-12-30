@@ -69,32 +69,27 @@
       </div>
     </section>
 
-    <!-- Loading skeletons -->
     @if (loading && trips.length === 0) {
       <div class="trips-grid" aria-busy="true" aria-label="Loading trips">
         @for (_ of [1, 2, 3]; track $index) {
           <div class="trip-card skeleton-card">
-            <div class="trip-card-header">
-              <ion-skeleton-text [animated]="true" class="skel skel-avatar"></ion-skeleton-text>
-              <div class="skel-lines">
-                <ion-skeleton-text [animated]="true" class="skel skel-title"></ion-skeleton-text>
-                <ion-skeleton-text [animated]="true" class="skel skel-sub"></ion-skeleton-text>
-              </div>
+            <ion-skeleton-text [animated]="true" class="skel skel-cover"></ion-skeleton-text>
+            <div class="skeleton-body">
+              <ion-skeleton-text [animated]="true" class="skel skel-title"></ion-skeleton-text>
+              <ion-skeleton-text [animated]="true" class="skel skel-sub"></ion-skeleton-text>
+              <ion-skeleton-text [animated]="true" class="skel skel-block"></ion-skeleton-text>
+              <ion-skeleton-text [animated]="true" class="skel skel-footer"></ion-skeleton-text>
             </div>
-            <ion-skeleton-text [animated]="true" class="skel skel-block"></ion-skeleton-text>
-            <ion-skeleton-text [animated]="true" class="skel skel-footer"></ion-skeleton-text>
           </div>
         }
       </div>
     } @else if (loadError) {
-      <!-- Load error -->
       <div class="load-error" role="alert">
         <ion-icon name="alert-circle-outline"></ion-icon>
         <p>{{ loadError }}</p>
         <ion-button fill="outline" size="small" (click)="loadTrips()">Try again</ion-button>
       </div>
     } @else if (filteredTrips.length === 0) {
-      <!-- Empty state -->
       <div class="empty-state-card">
         <div class="empty-icon-wrapper">
           <ion-icon [name]="hasFilters ? 'search-outline' : 'airplane-outline'"></ion-icon>
@@ -121,9 +116,8 @@
         }
       </div>
     } @else {
-      <!-- Trip cards grid -->
       <div class="trips-grid">
-        @for (trip of filteredTrips; track trip.id; let idx = $index) {
+        @for (trip of filteredTrips; track trip.id) {
           <article
             class="trip-card"
             [ngClass]="tripThemeClass(trip.name)"
@@ -134,106 +128,100 @@
             (click)="openTrip(trip)"
             (keydown.enter)="openTrip(trip)">
 
-            <div class="trip-card-header">
-              @if (trip.coverImageUrl) {
-                <div class="trip-avatar has-cover" [style.background-image]="'url(' + trip.coverImageUrl + ')'" aria-hidden="true"></div>
-              } @else {
-                <div class="trip-avatar" [style.background]="getAvatarColor(idx)" aria-hidden="true">
-                  {{ (trip.name || 'T')[0] | uppercase }}
-                </div>
-              }
-              <div class="trip-title-area">
-                <div class="title-row">
-                  <h3 [title]="trip.name">{{ trip.name }}</h3>
-                  <ion-badge [class.completed]="trip.isActive === false" class="status-badge">
-                    {{ trip.isActive === false ? 'Completed' : 'Active' }}
-                  </ion-badge>
-                </div>
-                @if (trip.description) {
-                  <p class="description-text" [title]="trip.description">{{ trip.description }}</p>
+            <div
+              class="trip-cover"
+              [style.background-image]="'url(' + coverImage(trip) + ')'">
+              <div class="cover-top">
+                <span class="status-badge" [class.completed]="trip.isActive === false">
+                  {{ trip.isActive === false ? 'Completed' : 'Active' }}
+                </span>
+              </div>
+              <div class="cover-bottom">
+                @if (trip.startDate) {
+                  <span class="cover-date">
+                    <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                    {{ trip.startDate | date:'MMM d, y' }}
+                  </span>
                 }
+                <h3 [title]="trip.name">{{ trip.name }}</h3>
               </div>
             </div>
 
-            <div class="trip-meta-chips">
-              <ion-chip outline class="meta-chip">
-                <ion-icon name="people-outline"></ion-icon>
-                <span>{{ trip.memberCount }} {{ trip.memberCount === 1 ? 'member' : 'members' }}</span>
-              </ion-chip>
-
-              <ion-chip outline class="meta-chip">
-                <ion-icon name="receipt-outline"></ion-icon>
-                <span>{{ trip.expenseCount }} {{ trip.expenseCount === 1 ? 'expense' : 'expenses' }}</span>
-              </ion-chip>
-
-              @if (trip.startDate) {
-                <ion-chip outline class="meta-chip">
-                  <ion-icon name="calendar-outline"></ion-icon>
-                  <span>{{ trip.startDate | date:'mediumDate' }}</span>
-                </ion-chip>
+            <div class="trip-card-body">
+              @if (trip.description) {
+                <p class="description-text" [title]="trip.description">{{ trip.description }}</p>
               }
-            </div>
 
-            <div class="spending-block">
-              <div class="spending-column">
-                <span class="spending-label">Group spending</span>
-                <span class="spending-amount">{{ trip.totalPaid || 0 | money:'1.0-2' }}</span>
+              <div class="trip-meta-row">
+                <span>
+                  <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+                  {{ trip.memberCount }} {{ trip.memberCount === 1 ? 'member' : 'members' }}
+                </span>
+                <i aria-hidden="true">·</i>
+                <span>
+                  <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
+                  {{ trip.expenseCount }} {{ trip.expenseCount === 1 ? 'expense' : 'expenses' }}
+                </span>
               </div>
 
-              <div class="spending-column right">
-                <span class="spending-label">Your share</span>
-                <span class="spending-amount share">{{ trip.yourShare || 0 | money:'1.0-2' }}</span>
+              <div class="spending-block">
+                <div class="spending-column">
+                  <span class="spending-label">Group spending</span>
+                  <span class="spending-amount">{{ trip.totalPaid || 0 | money:'1.0-2' }}</span>
+                </div>
+                <div class="spending-column right">
+                  <span class="spending-label">Your share</span>
+                  <span class="spending-amount share">{{ trip.yourShare || 0 | money:'1.0-2' }}</span>
+                </div>
               </div>
-            </div>
 
-            <div class="trip-card-footer">
-              <span class="action-link">
-                <span>Open trip &amp; balances</span>
-                <ion-icon name="arrow-forward-outline"></ion-icon>
-              </span>
+              <div class="trip-card-footer">
+                <span class="action-link">
+                  <span>View trip</span>
+                  <ion-icon name="arrow-forward-outline"></ion-icon>
+                </span>
 
-              <div class="card-actions" (click)="$event.stopPropagation()">
-                @if (isTripOwner(trip)) {
+                <div class="card-actions" (click)="$event.stopPropagation()">
+                  @if (isTripOwner(trip)) {
+                    <ion-button
+                      fill="clear"
+                      [color]="trip.isActive === false ? 'primary' : 'success'"
+                      size="small"
+                      class="icon-action-btn"
+                      [disabled]="updatingStatusId === trip.id"
+                      [attr.aria-label]="trip.isActive === false ? 'Reactivate trip' : 'Mark trip completed'"
+                      [title]="trip.isActive === false ? 'Move back to Active' : 'Mark as Completed'"
+                      (click)="toggleTripStatus(trip)">
+                      <ion-icon [name]="trip.isActive === false ? 'refresh-outline' : 'checkmark-done-outline'" slot="icon-only"></ion-icon>
+                    </ion-button>
+                  }
                   <ion-button
                     fill="clear"
-                    [color]="trip.isActive === false ? 'primary' : 'success'"
+                    size="small"
+                    class="icon-action-btn share-btn"
+                    aria-label="Share trip invite"
+                    title="Share invite link"
+                    (click)="shareTrip(trip)">
+                    <ion-icon name="share-outline" slot="icon-only"></ion-icon>
+                  </ion-button>
+                  <ion-button
+                    fill="clear"
+                    color="danger"
                     size="small"
                     class="icon-action-btn"
-                    [disabled]="updatingStatusId === trip.id"
-                    [attr.aria-label]="trip.isActive === false ? 'Reactivate trip' : 'Mark trip completed'"
-                    [title]="trip.isActive === false ? 'Move back to Active' : 'Mark as Completed'"
-                    (click)="toggleTripStatus(trip)">
-                    <ion-icon [name]="trip.isActive === false ? 'refresh-outline' : 'checkmark-done-outline'" slot="icon-only"></ion-icon>
+                    aria-label="Delete trip"
+                    title="Delete trip"
+                    [disabled]="deletingId === trip.id"
+                    (click)="deleteTrip(trip)">
+                    <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
                   </ion-button>
-                }
-                <ion-button
-                  fill="clear"
-                  size="small"
-                  class="icon-action-btn share-btn"
-                  aria-label="Share trip invite"
-                  title="Share invite link"
-                  (click)="shareTrip(trip)">
-                  <ion-icon name="share-outline" slot="icon-only"></ion-icon>
-                </ion-button>
-                <ion-button
-                  fill="clear"
-                  color="danger"
-                  size="small"
-                  class="icon-action-btn"
-                  aria-label="Delete trip"
-                  title="Delete trip"
-                  [disabled]="deletingId === trip.id"
-                  (click)="deleteTrip(trip)">
-                  <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-                </ion-button>
+                </div>
               </div>
             </div>
-
           </article>
         }
       </div>
     }
-
   </div>
 
   <ion-fab slot="fixed" vertical="bottom" horizontal="end" class="mobile-fab">

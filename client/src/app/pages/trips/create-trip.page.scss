@@ -124,13 +124,9 @@
 
 .cover-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   margin-top: 10px;
-
-  @media (max-width: 520px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .cover-option {
@@ -138,10 +134,11 @@
   padding: 0;
   overflow: hidden;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--app-surface-strong);
   cursor: pointer;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 
   img {
     display: block;
@@ -155,17 +152,21 @@
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 4px 6px;
-    background: linear-gradient(180deg, transparent, rgba(15, 23, 42, 0.75));
+    padding: 6px 10px;
+    background: linear-gradient(180deg, transparent, rgba(10, 15, 28, 0.78));
     color: #ffffff;
-    font-size: 0.68rem;
+    font-size: 0.76rem;
     font-weight: 650;
     text-align: left;
   }
 
+  &:hover {
+    transform: translateY(-1px);
+  }
+
   &.selected {
     border-color: var(--app-primary-color);
-    box-shadow: 0 0 0 3px rgba(var(--app-primary-rgb), 0.18);
+    box-shadow: 0 0 0 3px rgba(var(--app-primary-rgb), 0.2);
   }
 }
 

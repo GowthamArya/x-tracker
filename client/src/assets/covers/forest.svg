@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Forest cover">
+  <defs>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9efe4"/><stop offset=".55" stop-color="#9fcdb4"/><stop offset="1" stop-color="#3f7d62"/></linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#mist)"/>
+  <circle cx="860" cy="140" r="65" fill="#fffbe8" opacity=".85"/>
+  <g fill="#6fa98c" opacity=".7">
+    <path d="M100 675l70-210 70 210zM230 675l90-270 90 270zM420 675l80-240 80 240zM600 675l95-290 95 290zM800 675l85-250 85 250zM980 675l90-270 90 270z"/>
+  </g>
+  <rect y="430" width="1200" height="60" fill="#ffffff" opacity=".18"/>
+  <g fill="#2f6b50">
+    <path d="M40 675l90-250 90 250zM200 675l110-310 110 310zM420 675l95-270 95 270zM620 675l110-320 110 320zM840 675l100-280 100 280zM1040 675l85-240 85 240z"/>
+  </g>
+  <g fill="#1d4a37">
+    <path d="M-20 675l120-220 120 220zM300 675l130-260 130 260zM560 675l120-230 120 230zM900 675l130-260 130 260z"/>
+  </g>
+  <rect y="600" width="1200" height="75" fill="#163b2c"/>
+  <g fill="#ffe08a" opacity=".7">
+    <circle cx="330" cy="330" r="4"/><circle cx="520" cy="390" r="3"/><circle cx="760" cy="340" r="4"/><circle cx="990" cy="400" r="3"/><circle cx="160" cy="420" r="3"/>
+  </g>
+</svg>

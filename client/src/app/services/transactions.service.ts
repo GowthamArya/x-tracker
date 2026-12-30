@@ -14,6 +14,7 @@ export interface TransactionQuery {
   search?: string | null;
   categoryId?: number | null;
   categoryName?: string | null;
+  accountId?: number | null;
   skip?: number | null;
   take?: number | null;
 }
@@ -67,6 +68,7 @@ export class TransactionsService {
     if (query.search) params = params.set('search', query.search);
     if (query.categoryId != null) params = params.set('categoryId', String(query.categoryId));
     if (query.categoryName) params = params.set('categoryName', query.categoryName);
+    if (query.accountId != null) params = params.set('accountId', String(query.accountId));
     if (query.skip != null) params = params.set('skip', String(query.skip));
     if (query.take != null) params = params.set('take', String(query.take));
 
@@ -109,8 +111,25 @@ export class TransactionsService {
     id: number
   ): Observable<void> {
     return this.http.delete<void>(
-      `${this.apiUrl}/${id}`
-    ).pipe(tap(() => this.invalidateCache()));
+      `${this.apiUrl}/${id}`,
+      { context: new HttpContext().set(SKIP_LOADING, true) }
+    ).pipe(tap(() => {
+      this.invalidateCache();
+      this.deletedIds.add(id);
+    }));
+  }
+
+  /** Ids deleted from another page, so the list can drop them without a full reload. */
+  private readonly deletedIds = new Set<number>();
+
+  markDeleted(id: number): void {
+    this.deletedIds.add(id);
+  }
+
+  consumeDeletedIds(): number[] {
+    const ids = [...this.deletedIds];
+    this.deletedIds.clear();
+    return ids;
   }
 
   private invalidateCache(): void { this.transactionsCache$ = null; }

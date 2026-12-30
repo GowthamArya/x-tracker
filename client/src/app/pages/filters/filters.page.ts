@@ -5,10 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { IonItem, IonSelect, IonSelectOption, IonDatetime, IonDatetimeButton, IonModal, IonIcon, IonCard, IonCardContent } from '@ionic/angular/standalone';
 
 import { CategoriesService } from '../../services/categories.service';
+import { AccountsService } from '../../services/accounts.service';
+import { Account } from '../../models/account.model';
 import { Category, CategoryType } from '../../models/category.model';
 import { DateFilterPreset, DateRange, FilterValue } from '../../models/filter.model';
 import { addIcons }  from 'ionicons';
-import { calendarOutline, calendarSharp, pricetagsOutline, swapVerticalOutline } from 'ionicons/icons';
+import { calendarOutline, calendarSharp, pricetagsOutline, swapVerticalOutline, walletOutline } from 'ionicons/icons';
 @Component({
   selector: 'app-transaction-filter',
   standalone: true,
@@ -33,6 +35,9 @@ export class FilterPage implements OnInit {
   /** Show/hide the category dropdown on pages that don't need it */
   @Input() showCategory = true;
 
+  /** Show/hide the account dropdown on pages that don't need it */
+  @Input() showAccount = true;
+
   /** Optionally restrict the category dropdown to only 'income' or 'expense' */
   @Input() categoryType: CategoryType | null = null;
 
@@ -47,11 +52,16 @@ export class FilterPage implements OnInit {
   customTo: string = new Date().toISOString();
 
   categories: Category[] = [];
+  accounts: Account[] = [];
   selectedCategoryType: CategoryType | null = null;
   selectedCategoryId: number | null = null;
+  selectedAccountId: number | null = null;
 
-  constructor(private readonly categoriesService: CategoriesService) {
-    addIcons({ calendarOutline, calendarSharp, pricetagsOutline, swapVerticalOutline });
+  constructor(
+    private readonly categoriesService: CategoriesService,
+    private readonly accountsService: AccountsService
+  ) {
+    addIcons({ calendarOutline, calendarSharp, pricetagsOutline, swapVerticalOutline, walletOutline });
     }
 
   ngOnInit(): void {
@@ -62,7 +72,32 @@ export class FilterPage implements OnInit {
       this.loadCategories();
     }
 
+    if (this.showAccount) {
+      this.loadAccounts();
+    }
+
     this.emitFilter(); // emit default filter immediately so parent gets initial data
+  }
+
+  private loadAccounts(): void {
+    this.accountsService.getAccounts().subscribe({
+      next: (accounts) => {
+        const seen = new Set<string>();
+        this.accounts = (accounts ?? []).filter(account => {
+          const key = (account.name ?? '').trim().toLowerCase();
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      },
+      error: (error) => {
+        console.error('Failed to load accounts', error);
+      }
+    });
+  }
+
+  onAccountChange(): void {
+    this.emitFilter();
   }
 
   private loadCategories(): void {
@@ -124,7 +159,9 @@ export class FilterPage implements OnInit {
       dateRange,
       categoryId: this.selectedCategoryId,
       categoryName: this.categories.find(c => c.id === this.selectedCategoryId)?.name ?? null,
-      categoryType: this.categoryType ?? this.selectedCategoryType ?? null
+      categoryType: this.categoryType ?? this.selectedCategoryType ?? null,
+      accountId: this.selectedAccountId,
+      accountName: this.accounts.find(a => a.id === this.selectedAccountId)?.name ?? null
     });
   }
 

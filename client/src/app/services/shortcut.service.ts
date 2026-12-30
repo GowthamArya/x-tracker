@@ -35,7 +35,7 @@ export interface ShortcutIngestRequest {
   source: string;
   title: string;
   body?: string;
-  amount: number;
+  amount?: number;
   timestamp?: string;
 }
 
@@ -44,6 +44,7 @@ export interface ShortcutIngestResult {
   duplicate: boolean;
   reason?: string | null;
   id?: number | null;
+  message?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

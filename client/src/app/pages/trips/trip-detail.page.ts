@@ -61,7 +61,8 @@ import {
   alertCircleOutline,
   refreshOutline,
   searchOutline,
-  imageOutline
+  imageOutline,
+  calendarOutline
 } from 'ionicons/icons';
 
 import { TripsService } from '../../services/trips.service';
@@ -76,7 +77,7 @@ import { ShareService } from '../../services/share.service';
 import { TitleCaseDirective } from '../../directives/title-case.directive';
 import { appUserSuggestions, memberSuggestionKey } from '../../utils/member-suggestions';
 import { isValidPhotoUrl, resolveAvatar } from '../../utils/avatar';
-import { TRIP_COVER_PRESETS, TripCoverPreset, tripThemeClass as tripThemeClassFor } from '../../utils/trip-theme';
+import { TRIP_COVER_PRESETS, TripCoverPreset, tripCoverFallback, tripThemeClass as tripThemeClassFor } from '../../utils/trip-theme';
 
 export interface CategoryAnalytic {
   name: string;
@@ -229,7 +230,8 @@ export class TripDetailPage implements OnInit {
       alertCircleOutline,
       refreshOutline,
       searchOutline,
-      imageOutline
+      imageOutline,
+      calendarOutline
     });
   }
 
@@ -616,6 +618,16 @@ export class TripDetailPage implements OnInit {
     return Boolean(this.trip?.coverImageUrl?.trim());
   }
 
+  get showCustomPreview(): boolean {
+    const url = this.coverUrlInput.trim();
+    if (!url) return false;
+    return !this.coverPresets.some(preset => preset.url === url);
+  }
+
+  get heroCoverImage(): string {
+    return this.trip?.coverImageUrl?.trim() || tripCoverFallback(this.trip?.name);
+  }
+
   openCoverModal(): void {
     this.coverUrlInput = this.trip?.coverImageUrl?.trim() ?? '';
     this.coverError = '';
@@ -643,7 +655,7 @@ export class TripDetailPage implements OnInit {
     if (this.savingCover) return;
     const url = this.coverUrlInput.trim();
     if (url && (!isValidPhotoUrl(url) || url.length > 500)) {
-      this.coverError = 'Enter a valid image URL that starts with http:// or https://.';
+      this.coverError = 'Pick a suggested cover, or enter an image URL that starts with http:// or https://.';
       return;
     }
 

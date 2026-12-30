@@ -50,6 +50,7 @@ public class TransactionsController : BaseController
         [FromQuery] string? search,
         [FromQuery] int? categoryId,
         [FromQuery] string? categoryName,
+        [FromQuery] int? accountId,
         [FromQuery] int? skip,
         [FromQuery] int? take)
     {
@@ -64,7 +65,8 @@ public class TransactionsController : BaseController
             !string.IsNullOrWhiteSpace(type) ||
             !string.IsNullOrWhiteSpace(search) ||
             categoryId.HasValue ||
-            !string.IsNullOrWhiteSpace(categoryName);
+            !string.IsNullOrWhiteSpace(categoryName) ||
+            accountId.HasValue;
 
         // No filter and no paging: serve the cached full list, as before.
         if (!hasFilter && !skip.HasValue && !take.HasValue)
@@ -104,6 +106,12 @@ public class TransactionsController : BaseController
                 x.Category.Name.Contains(term) ||
                 x.Account.Name.Contains(term) ||
                 x.User.Name.Contains(term));
+        }
+
+        if (accountId.HasValue)
+        {
+            var account = accountId.Value;
+            query = query.Where(x => x.AccountId == account);
         }
 
         if (categoryId.HasValue)

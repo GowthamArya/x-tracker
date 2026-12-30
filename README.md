@@ -248,7 +248,7 @@ If an APK upload fails, the prior metadata remains published and the previous AP
 
 ## iOS Shortcut transaction capture
 
-The authenticated setup page is available at `https://x-tracker.runasp.net/shortcut-setup`. It stores source selections and match rules per user, lets you issue a 90-day Shortcut token, and can send an optional email after a transaction is saved. Regenerating a token revokes the previous token. The plain token is shown once; copy it directly into the Shortcut's `Authorization` header.
+The authenticated setup page is available at `https://x-tracker.runasp.net/shortcut-setup`. It stores source selections and match rules per user, lets you issue a 1-year Shortcut token, and can send an optional email after a transaction is saved. Regenerating a token revokes the previous token. The plain token is shown once; copy it directly into the Shortcut's `Authorization` header.
 
 ### Gmail SMTP settings on MonsterASP.NET
 
@@ -269,7 +269,7 @@ Email notices default to off for each user. Turn them on in `/shortcut-setup`; m
 ### Build the iPhone Shortcut
 
 1. Sign in and open `/shortcut-setup`. Choose the notification sources and save your match rules.
-2. Tap **Generate token** and copy it. The token expires after 90 days; use **Generate new token** before expiry and replace the value in the Shortcut. Creating a new token revokes the prior one.
+2. Tap **Generate token** and copy it. The token expires after 1 year; use **Generate new token** before expiry and replace the value in the Shortcut. Creating a new token revokes the prior one.
 3. In Shortcuts, create a personal automation with the **Notification** trigger, choose an app, and add a title or message filter. Add **Get Contents of URL** and set:
    - URL: `https://x-tracker.runasp.net/api/shortcut/ingest`
    - Method: `POST`
@@ -277,7 +277,7 @@ Email notices default to off for each user. Turn them on in `/shortcut-setup`; m
    - Header `Authorization`: `Bearer <your-generated-token>`
    - Header `Content-Type`: `application/json`
 4. Before the POST, make a **GET** to `https://x-tracker.runasp.net/api/shortcut/token/status` with the same `Authorization: Bearer <your-generated-token>` header. Get the `valid` field from its JSON response. If it is false, use **Show Notification** with `X-Tracker token expired — open the app to regenerate`, then stop the Shortcut. This check returns `200` with `valid: false`, so Shortcuts can branch cleanly.
-5. Send a JSON body with the notification data. Use the notification title/message variables and a number for `amount`:
+5. Send a JSON body with the notification data. `source` can be any name. The server ignores its own emails and non-payment words such as loan, due, offer, EMI and OTP. `amount` is optional: when it is missing or 0, the server reads the first rupee or dollar amount from `title`/`body`:
 
 ```json
 {
@@ -289,7 +289,7 @@ Email notices default to off for each user. Turn them on in `/shortcut-setup`; m
 }
 ```
 
-The API returns `201` for a newly saved transaction, `200` with `duplicate: true` for a matching transaction inside five minutes, `202` when rules filter an alert, and `401` with the message `X-Tracker token expired — open the app to regenerate` for an expired or revoked token. If a token expires between the status check and POST, Shortcuts reports the request failure; open `/shortcut-setup` and regenerate.
+The API returns `201` for a newly saved transaction, `200` with `duplicate: true` when the same user already has a transaction with the same amount in the last 30 minutes (source, type and title are not compared), `202` when an alert is ignored, and `401` with the message `X-Tracker token expired — open the app to regenerate` for an expired or revoked token. Every reply has a `message` field with a short text for the phone notification, for example `Saved ₹500.00: Payment of ₹500 debited` or `Ignored: not a payment message.` Edit the Shortcut to show `message` in **Show notification** so the alert changes for each result. If a token expires between the status check and POST, Shortcuts reports the request failure; open `/shortcut-setup` and regenerate.
 
 To show a one-tap **Get Shortcut** button, first build and share the generic reusable Shortcut from Apple's Shortcuts app, then copy its actual iCloud share link. Set `shortcutICloudUrl` in `client/src/environments/environment.prod.ts` to that full link and rebuild/redeploy the Angular app. The URL must be a real link such as `https://www.icloud.com/shortcuts/<shortcut-id>`; the generic `https://www.icloud.com/shortcuts/` page cannot import anything. Keep each user's bearer token out of the shared Shortcut; users should paste their own token after adding it. An iCloud share link adds the regular Shortcut, but the user must create a personal notification automation on their iPhone and add a **Run Shortcut** action. For details, see [Apple's shortcut sharing guide](https://support.apple.com/en-gb/guide/shortcuts/apdf01f8c054/ios).
 

@@ -62,20 +62,20 @@
   --ion-color-medium-shade: #5c6576;
   --ion-color-medium-tint: #788192;
 
-  /* Trip themes: gradient for the hero, tint and accent for cards. */
-  --trip-gradient: linear-gradient(135deg, #9f2f48 0%, #d9778a 100%);
-  --trip-tint: rgba(200, 107, 107, 0.12);
-  --trip-accent: #c86b6b;
+  /* Trip themes: gradient for the hero and cover art, tint and accent for cards. */
+  --trip-gradient: linear-gradient(135deg, #0b3f57 0%, #1a8fb0 100%);
+  --trip-tint: rgba(26, 143, 176, 0.10);
+  --trip-accent: #1a8fb0;
 }
 
-.trip-theme-0 { --trip-gradient: linear-gradient(135deg, #9f2f48 0%, #d9778a 100%); --trip-tint: rgba(200, 107, 107, 0.12); --trip-accent: #c86b6b; }
-.trip-theme-1 { --trip-gradient: linear-gradient(135deg, #0f5e75 0%, #2fa4c4 100%); --trip-tint: rgba(47, 164, 196, 0.12); --trip-accent: #2fa4c4; }
-.trip-theme-2 { --trip-gradient: linear-gradient(135deg, #2f4b7c 0%, #6c8fd6 100%); --trip-tint: rgba(108, 143, 214, 0.12); --trip-accent: #6c8fd6; }
-.trip-theme-3 { --trip-gradient: linear-gradient(135deg, #334155 0%, #7c8aa5 100%); --trip-tint: rgba(124, 138, 165, 0.12); --trip-accent: #7c8aa5; }
-.trip-theme-4 { --trip-gradient: linear-gradient(135deg, #22614a 0%, #55a878 100%); --trip-tint: rgba(85, 168, 120, 0.12); --trip-accent: #55a878; }
-.trip-theme-5 { --trip-gradient: linear-gradient(135deg, #9a5b18 0%, #e0a458 100%); --trip-tint: rgba(224, 164, 88, 0.14); --trip-accent: #e0a458; }
-.trip-theme-6 { --trip-gradient: linear-gradient(135deg, #4c3f91 0%, #9b8ae6 100%); --trip-tint: rgba(155, 138, 230, 0.12); --trip-accent: #9b8ae6; }
-.trip-theme-7 { --trip-gradient: linear-gradient(135deg, #8a3d64 0%, #e08b9f 100%); --trip-tint: rgba(224, 139, 159, 0.12); --trip-accent: #e08b9f; }
+.trip-theme-0 { --trip-gradient: linear-gradient(135deg, #0b3f57 0%, #1a8fb0 100%); --trip-tint: rgba(26, 143, 176, 0.10); --trip-accent: #1a8fb0; }
+.trip-theme-1 { --trip-gradient: linear-gradient(135deg, #1b3355 0%, #5b7fb0 100%); --trip-tint: rgba(91, 127, 176, 0.10); --trip-accent: #5b7fb0; }
+.trip-theme-2 { --trip-gradient: linear-gradient(135deg, #173e2f 0%, #3f8a67 100%); --trip-tint: rgba(63, 138, 103, 0.10); --trip-accent: #3f8a67; }
+.trip-theme-3 { --trip-gradient: linear-gradient(135deg, #12213c 0%, #4d7aa6 100%); --trip-tint: rgba(77, 122, 166, 0.10); --trip-accent: #4d7aa6; }
+.trip-theme-4 { --trip-gradient: linear-gradient(135deg, #6e3f1c 0%, #d98d4d 100%); --trip-tint: rgba(217, 141, 77, 0.12); --trip-accent: #d98d4d; }
+.trip-theme-5 { --trip-gradient: linear-gradient(135deg, #1c2140 0%, #6b4a7a 100%); --trip-tint: rgba(107, 74, 122, 0.10); --trip-accent: #6b4a7a; }
+.trip-theme-6 { --trip-gradient: linear-gradient(135deg, #4a2a6b 0%, #e85d75 100%); --trip-tint: rgba(232, 93, 117, 0.10); --trip-accent: #e85d75; }
+.trip-theme-7 { --trip-gradient: linear-gradient(135deg, #2b1745 0%, #c1507a 100%); --trip-tint: rgba(193, 80, 122, 0.10); --trip-accent: #c1507a; }
 
 :root.app-dark,
 body.app-dark {

@@ -1,15 +1,16 @@
 namespace XTracker.Api.Services;
 
 /// <summary>
-/// Decides when two Shortcut ingests describe the same payment.
-/// A new ingest is a duplicate only when the details match (source, type,
-/// amount and title) and both ingests arrived inside one short window.
-/// An amount that matches an older transaction is not a duplicate.
+/// Decides when a new Shortcut ingest is a duplicate.
+/// A new ingest is a duplicate only when the same user already has a
+/// transaction with the same amount that arrived inside the short window.
+/// Source, type and title are not compared, so an email alert and an SMS
+/// alert for one payment are saved only once.
 /// Change the window with Shortcut:DuplicateWindowMinutes in appsettings.
 /// </summary>
 public static class DuplicateDetector
 {
-    public const int DefaultWindowMinutes = 5;
+    public const int DefaultWindowMinutes = 30;
 
     public static TimeSpan Window(IConfiguration? configuration)
     {
@@ -18,20 +19,5 @@ public static class DuplicateDetector
         return TimeSpan.FromMinutes(value);
     }
 
-    public static string NormalizeTitle(string? title)
-    {
-        var words = (title ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        return string.Join(' ', words).ToLowerInvariant();
-    }
-
-    public static bool DetailsMatch(
-        string? incomingTitle,
-        decimal incomingAmount,
-        string? candidateTitle,
-        decimal candidateAmount) =>
-        incomingAmount == candidateAmount &&
-        NormalizeTitle(incomingTitle) == NormalizeTitle(candidateTitle);
-
-    public static bool IsInsideWindow(DateTime earlierArrival, DateTime laterArrival, TimeSpan window) =>
-        laterArrival >= earlierArrival && laterArrival - earlierArrival <= window;
+    public static bool AmountsMatch(decimal first, decimal second) => first == second;
 }

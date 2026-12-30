@@ -3,18 +3,40 @@ export interface AvatarOption {
   url: string;
 }
 
+export interface AvatarGroup {
+  title: string;
+  options: AvatarOption[];
+}
+
 const twemoji = (code: string): string =>
   `https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/${code}.svg`;
 
-/** Ready-made profile pictures a user can pick without an upload. */
-export const PROFILE_PRESETS: AvatarOption[] = [
-  { label: 'Rose portrait', url: 'https://api.dicebear.com/9.x/notionists/svg?seed=Amara&backgroundColor=ffe4e6' },
-  { label: 'Sunset portrait', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Kiran&backgroundColor=ffedd5' },
-  { label: 'Indigo portrait', url: 'https://api.dicebear.com/9.x/lorelei/svg?seed=Meera&backgroundColor=e0e7ff' },
-  { label: 'Mint portrait', url: 'https://api.dicebear.com/9.x/personas/svg?seed=Rohan&backgroundColor=dcfce7' },
-  { label: 'Amber portrait', url: 'https://api.dicebear.com/9.x/notionists/svg?seed=Zoya&backgroundColor=fef3c7' },
-  { label: 'Blossom portrait', url: 'https://api.dicebear.com/9.x/thumbs/svg?seed=Arjun&backgroundColor=fce7f3' }
+/** Ready-made profile icons a user can pick without an upload.
+ *  Grouped in rows, like a streaming profile picker. */
+export const AVATAR_GROUPS: AvatarGroup[] = [
+  {
+    title: 'The Originals',
+    options: [
+      { label: 'Aarav', url: '/assets/avatars/avatar-1.jpg' },
+      { label: 'Maya', url: '/assets/avatars/avatar-4.jpg' },
+      { label: 'Rohan', url: '/assets/avatars/avatar-5.jpg' },
+      { label: 'Zoya', url: '/assets/avatars/avatar-6.jpg' }
+    ]
+  },
+  {
+    title: 'Wild Cards',
+    options: [
+      { label: 'Mochi', url: '/assets/avatars/avatar-2.jpg' },
+      { label: 'Bolt', url: '/assets/avatars/avatar-3.jpg' },
+      { label: 'Coco', url: '/assets/avatars/avatar-7.jpg' },
+      { label: 'Nani', url: '/assets/avatars/avatar-8.jpg' }
+    ]
+  }
 ];
+
+/** Flat list of all ready-made profile pictures. */
+export const PROFILE_PRESETS: AvatarOption[] = AVATAR_GROUPS.reduce<AvatarOption[]>
+  ((all, group) => [...all, ...group.options], []);
 
 /** Clever animals used as avatars when a user has no picture. */
 export const INTELLIGENT_ANIMALS: AvatarOption[] = [
@@ -48,8 +70,13 @@ export function resolveAvatar(photoUrl?: string | null, seed?: string | null): s
 }
 
 export function isValidPhotoUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('/assets/') && !trimmed.includes('..')) {
+    return true;
+  }
+
   try {
-    const url = new URL(value);
+    const url = new URL(trimmed);
     return url.protocol === 'http:' || url.protocol === 'https:';
   } catch {
     return false;

@@ -252,19 +252,20 @@ Send these to `POST /api/shortcut/ingest` with your Shortcut token:
 
 1. An X-Tracker email text. Expected reply: `accepted: false`, `reason: xtracker-email`,
 and no new transaction.
-2. A reminder that contains the word "due" (for example "Your bill is due tomorrow").
-Expected reply: `accepted: false`, `reason: reminder-due`, and no new transaction.
+2. A reminder that contains "due", "loan", "offer", "EMI" or "OTP".
+Expected reply: `accepted: false`, `reason: non-transaction-message`, and no new transaction.
 3. A word that only contains "due", such as "overdue". Expected: normal handling. The
 filter looks for the whole word only.
+4. Any `source` value, for example `hdfc`, is accepted and saved on the transaction.
 
 ### 13.3 Duplicate window
 
-1. Send the same payment alert twice within 5 minutes. The second reply has
-`duplicate: true`. The list shows one transaction.
-2. Send a payment with the same amount and title as a payment from last week. Expected:
-a new transaction. The earlier amount does not make it a duplicate.
+1. Send the same amount twice within 30 minutes, even from different sources or with
+different titles. The second reply has `duplicate: true`. The list shows one transaction.
+2. Send a payment with the same amount as a payment from last week. Expected: a new
+transaction. The earlier amount does not make it a duplicate.
 3. To change the window, set `Shortcut:DuplicateWindowMinutes` in appsettings. The
-default is 5. The code constant is `DuplicateDetector.DefaultWindowMinutes`.
+default is 30. The code constant is `DuplicateDetector.DefaultWindowMinutes`.
 
 ### 13.4 Splitwise breakdown
 

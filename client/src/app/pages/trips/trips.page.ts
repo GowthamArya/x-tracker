@@ -12,8 +12,6 @@ import {
   IonTitle,
   IonToolbar,
   IonSearchbar,
-  IonBadge,
-  IonChip,
   IonRefresher,
   IonRefresherContent,
   IonBackButton,
@@ -46,7 +44,7 @@ import { TripsService } from '../../services/trips.service';
 import { TripInvitesService } from '../../services/trip-invites.service';
 import { ShareService } from '../../services/share.service';
 import { AuthService } from '../../services/auth.service';
-import { tripThemeClass } from '../../utils/trip-theme';
+import { tripCoverFallback, tripThemeClass } from '../../utils/trip-theme';
 
 @Component({
   selector: 'app-trips',
@@ -63,8 +61,6 @@ import { tripThemeClass } from '../../utils/trip-theme';
     IonButton,
     IonIcon,
     IonSearchbar,
-    IonBadge,
-    IonChip,
     IonRefresher,
     IonRefresherContent,
     IonBackButton,
@@ -213,6 +209,10 @@ export class TripsPage implements OnInit {
 
   tripThemeClass(name?: string | null): string {
     return tripThemeClass(name);
+  }
+
+  coverImage(trip: Trip): string {
+    return trip.coverImageUrl?.trim() || tripCoverFallback(trip.name);
   }
 
   getAvatarColor(index: number): string {

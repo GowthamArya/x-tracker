@@ -26,8 +26,9 @@ public sealed class ShortcutIngestRequestDto
     [MaxLength(5000)]
     public string? Body { get; set; }
 
-    [Range(typeof(decimal), "0.01", "9999999999999999")]
-    public decimal Amount { get; set; }
+    // Optional. When it is missing or 0, the server reads the amount from title/body.
+    [Range(typeof(decimal), "0", "9999999999999999")]
+    public decimal? Amount { get; set; }
 
     public DateTimeOffset? Timestamp { get; set; }
 }
@@ -43,6 +44,8 @@ public sealed class ShortcutIngestResultDto
     public decimal? Amount { get; set; }
     public string? Source { get; set; }
     public DateTime? Timestamp { get; set; }
+    /// <summary>Short text the phone can show in its notification.</summary>
+    public string? Message { get; set; }
 }
 
 public sealed class ShortcutTokenStatusDto

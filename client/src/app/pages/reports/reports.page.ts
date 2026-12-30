@@ -2,14 +2,14 @@ import { Component, inject } from '@angular/core';
 import { IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonModal, IonIcon, IonBackButton } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { calendarOutline, checkmarkOutline, chevronBackOutline, chevronForwardOutline, optionsOutline, refreshOutline } from 'ionicons/icons';
-import { ReportsService, CategoryReport, ReportBucket, ReportSummary, ReportTransaction } from '../../services/reports.service';
+import { ReportsService, AccountReport, CategoryReport, ReportBucket, ReportSummary, ReportTransaction } from '../../services/reports.service';
 import { FilterValue } from '../../models/filter.model';
 import { FilterPage } from '../filters/filters.page';
 import { PageRefresherComponent } from '../../components/page-refresher/page-refresher.component';
 import { ReportTrendChartComponent } from './report-trend-chart.component';
 import { MoneyPipe } from '../../pipes/money.pipe';
 import { CurrencyService } from '../../services/currency.service';
-interface CalendarDay { date: string; day: number; income: number; expense: number; isToday: boolean; hasData: boolean; }
+interface CalendarDay { date: string; day: number; income: number; expense: number; net: number; isToday: boolean; hasData: boolean; }
 @Component({ selector: 'app-reports', templateUrl: './reports.page.html', styleUrls: ['./reports.page.scss'], imports: [IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonModal, IonIcon, MoneyPipe, FilterPage, PageRefresherComponent, ReportTrendChartComponent, IonBackButton] })
 export class ReportsPage {
   private readonly currency = inject(CurrencyService);
@@ -55,6 +55,12 @@ export class ReportsPage {
   }
   get monthLabel(): string { return this.displayedMonth.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }); }
   get categories(): CategoryReport[] { return this.summary?.expenseCategories ?? []; }
+  get accountReports(): AccountReport[] { return this.summary?.accountReports ?? []; }
+  get selectedDateLabel(): string {
+    if (!this.selectedDate) return '';
+    const [year, month, day] = this.selectedDate.split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
   previousMonth(): void { this.setCalendarMonth(-1); }
   nextMonth(): void { this.setCalendarMonth(1); }
   resetToCurrentMonth(): void { this.setCalendarMonth(0, true); }
@@ -162,14 +168,17 @@ export class ReportsPage {
       ].join('-');
 
       const totals = dailyTotals.get(date);
+      const income = totals?.income ?? 0;
+      const expense = totals?.expenses ?? 0;
 
       return {
         date,
         day,
-        income: totals?.income ?? 0,
-        expense: totals?.expenses ?? 0,
+        income,
+        expense,
+        net: income - expense,
         isToday: date === today,
-        hasData: !!totals
+        hasData: !!totals && (income > 0 || expense > 0)
       };
     });
   }
@@ -224,7 +233,7 @@ export class ReportsPage {
   }
 
   get trendTitle(): string {
-    return this.chartPeriod === 'week' ? 'Weekly trend' : 'Monthly trend';
+    return this.chartPeriod === 'week' ? 'Daily trend' : 'Weekly trend';
   }
 
   get trendDescription(): string {

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Desert cover">
+  <defs>
+    <linearGradient id="heat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b26b"/><stop offset=".55" stop-color="#f3d08a"/><stop offset="1" stop-color="#e8a25a"/></linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#heat)"/>
+  <circle cx="760" cy="230" r="95" fill="#fff4cf" opacity=".9"/>
+  <circle cx="760" cy="230" r="150" fill="#fff4cf" opacity=".25"/>
+  <path d="M0 430c180-70 330-30 500-64s380 32 700-18v327H0z" fill="#d98d4d"/>
+  <path d="M0 500c220-56 360 10 560-30s380 10 640-22v227H0z" fill="#b96d34"/>
+  <path d="M0 570c200-44 380 20 580-18s360 8 620-12v135H0z" fill="#8a4b21"/>
+  <path d="M0 635c240-34 400 16 620-10s340 4 580 6v44H0z" fill="#63331a"/>
+  <path d="M900 455c-10-50 4-92 30-118 8 34 6 70-4 104 10 18 16 42 18 66-20-16-34-34-44-52z" fill="#2f5d3a"/>
+  <path d="M900 455c-26 4-52 2-74-8 22-12 46-18 70-14z" fill="#2f5d3a"/>
+  <path d="M900 455c26 6 50 4 70-4-20-14-44-22-68-20z" fill="#2f5d3a"/>
+</svg>

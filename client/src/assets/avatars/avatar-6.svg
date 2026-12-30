@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Profile avatar">
+  <rect width="200" height="200" fill="#2a7f62"/>
+  <circle cx="32" cy="34" r="46" fill="#ffffff" opacity=".11"/>
+  <circle cx="174" cy="176" r="58" fill="#ffffff" opacity=".09"/>
+  <path d="M26 200c4-40 34-58 74-58s70 18 74 58z" fill="#7a3e65"/>
+  <rect x="86" y="118" width="28" height="34" rx="13" fill="#b9815b"/>
+  <ellipse cx="100" cy="96" rx="35" ry="39" fill="#cf976e"/>
+  <path d="M62 82c2-30 20-46 38-46s36 16 38 46c-4 12-18 20-38 20s-34-8-38-20z" fill="#f2c14e"/>
+  <path d="M62 82c8 10 22 14 38 14s30-4 38-14" fill="none" stroke="#c9952a" stroke-width="3"/>
+  <path d="M70 118c6 12 16 20 30 20s24-8 30-20c-8 5-18 8-30 8s-22-3-30-8z" fill="#3a2b2b"/>
+  <circle cx="86" cy="98" r="3.6" fill="#2b1d1d"/>
+  <circle cx="114" cy="98" r="3.6" fill="#2b1d1d"/>
+  <path d="M89 113q11 9 22 0" fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round"/>
+</svg>

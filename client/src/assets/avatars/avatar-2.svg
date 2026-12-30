@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Profile avatar">
+  <rect width="200" height="200" fill="#274b8f"/>
+  <circle cx="30" cy="30" r="48" fill="#ffffff" opacity=".10"/>
+  <circle cx="176" cy="180" r="60" fill="#ffffff" opacity=".10"/>
+  <path d="M26 200c4-42 36-60 74-60s70 18 74 60z" fill="#f0c14b"/>
+  <path d="M62 200l38-34 38 34z" fill="#ffffff" opacity=".85"/>
+  <rect x="85" y="118" width="30" height="34" rx="14" fill="#d9a077"/>
+  <ellipse cx="100" cy="94" rx="37" ry="41" fill="#eac09b"/>
+  <path d="M62 92c-2-16 2-34 14-42 12-8 36-8 48 0 12 8 16 26 14 42-6-8-10-14-14-14-8 4-38 4-48-2-6 2-10 10-14 16z" fill="#1f2a44"/>
+  <path d="M66 82c8-14 60-14 68 0 2 6 2 10 0 14-10-8-58-8-68 0-2-4-2-8 0-14z" fill="#2c3e66"/>
+  <path d="M68 112c6 22 16 34 32 34s26-12 32-34c-8 10-16 16-32 16s-24-6-32-16z" fill="#3a2b2b"/>
+  <circle cx="86" cy="95" r="3.8" fill="#1f2a44"/>
+  <circle cx="114" cy="95" r="3.8" fill="#1f2a44"/>
+  <path d="M88 116q12 9 24 0" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+</svg>

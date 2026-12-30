@@ -184,12 +184,19 @@ export class TransactionsPage implements OnInit {
 
 
   ngOnInit(): void {
-    this.loadTransactions();
+    // The first load runs in ionViewWillEnter, which fires right after this.
   }
 
 
   ionViewWillEnter(): void {
     this.openingId = null;
+    const removed = this.transactionsService.consumeDeletedIds();
+    if (removed.length > 0 && this.filteredTransactions.length > 0) {
+      const removedIds = new Set(removed);
+      this.filteredTransactions = this.filteredTransactions.filter(t => !removedIds.has(t.id));
+      this.groupedTransactions = this.buildGroups(this.filteredTransactions);
+      return;
+    }
     this.loadTransactions();
   }
 
@@ -198,6 +205,7 @@ export class TransactionsPage implements OnInit {
     return this.activeFilter !== 'all' ||
       this.searchQuery.trim().length > 0 ||
       this.filter.categoryId !== null ||
+      this.filter.accountId != null ||
       this.filter.preset !== 'thisMonth';
   }
 
@@ -215,7 +223,9 @@ export class TransactionsPage implements OnInit {
       },
       categoryId: null,
       categoryName: null,
-      categoryType: null
+      categoryType: null,
+      accountId: null,
+      accountName: null
     };
   }
 
@@ -328,6 +338,7 @@ export class TransactionsPage implements OnInit {
           search: this.searchQuery.trim() || null,
           categoryId: this.filter.categoryId,
           categoryName: this.filter.categoryName ?? null,
+          accountId: this.filter.accountId ?? null,
           skip,
           take: this.pageSize
         }
@@ -532,10 +543,13 @@ export class TransactionsPage implements OnInit {
 
         next: () => {
           this.deletingId = null;
+          this.transactionsService.consumeDeletedIds();
           this.haptics.success();
           this.restoreTarget = transaction;
+          // Drop the row right away. A full reload would make the page feel slow.
+          this.filteredTransactions = this.filteredTransactions.filter(t => t.id !== transaction.id);
+          this.groupedTransactions = this.buildGroups(this.filteredTransactions);
           this.showToast('Transaction deleted', 'Undo');
-          this.loadTransactions();
         },
 
         error: (error) => {
@@ -573,10 +587,12 @@ export class TransactionsPage implements OnInit {
     };
 
     this.transactionsService.addTransaction(request).subscribe({
-      next: () => {
+      next: (created) => {
         this.haptics.success();
+        const rows = [created, ...this.filteredTransactions.filter(t => t.id !== created.id)];
+        this.filteredTransactions = rows;
+        this.groupedTransactions = this.buildGroups(rows);
         this.showToast('Transaction restored');
-        this.loadTransactions();
       },
       error: (error) => {
         console.error('Failed to restore transaction', error);

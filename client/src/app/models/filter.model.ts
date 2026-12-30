@@ -11,4 +11,6 @@ export interface FilterValue {
   categoryId: number | null;
   categoryName?: string | null;
   categoryType: 'income' | 'expense' | null;
+  accountId?: number | null;
+  accountName?: string | null;
 }

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mountain cover">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f6fb5"/><stop offset=".6" stop-color="#9cc0e8"/><stop offset="1" stop-color="#eef4fb"/></linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ea9cf"/><stop offset="1" stop-color="#6d8ab5"/></linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35557f"/><stop offset="1" stop-color="#1e3557"/></linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#sky)"/>
+  <circle cx="250" cy="150" r="58" fill="#fff6dd" opacity=".95"/>
+  <path d="M0 470l190-250 140 180 120-160 170 230 140-110 190 200 130-80 120 90v205H0z" fill="url(#far)"/>
+  <path d="M190 220l54 72-46-12-34 24z" fill="#ffffff" opacity=".85"/>
+  <path d="M570 240l50 64-44-8-32 20z" fill="#ffffff" opacity=".85"/>
+  <path d="M0 560l230-260 180 210 170-170 220 270 160-140 240 240v165H0z" fill="url(#near)"/>
+  <path d="M230 300l70 80-56-14-40 28z" fill="#ffffff" opacity=".9"/>
+  <path d="M580 340l64 78-54-14-42 26z" fill="#ffffff" opacity=".9"/>
+  <path d="M0 610c220-40 380 10 600-16s380-22 600 10v71H0z" fill="#142642"/>
+  <g fill="#ffffff" opacity=".55">
+    <circle cx="160" cy="90" r="3"/><circle cx="420" cy="60" r="2.5"/><circle cx="760" cy="110" r="3"/><circle cx="1020" cy="70" r="2.5"/><circle cx="940" cy="170" r="2"/>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Snow cover">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10233f"/><stop offset=".55" stop-color="#3d6996"/><stop offset="1" stop-color="#a9c9e4"/></linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#night)"/>
+  <circle cx="920" cy="150" r="60" fill="#f4f8ff" opacity=".95"/>
+  <circle cx="900" cy="135" r="60" fill="#10233f" opacity=".35"/>
+  <g fill="#ffffff" opacity=".75">
+    <circle cx="120" cy="90" r="3"/><circle cx="260" cy="150" r="2.5"/><circle cx="410" cy="70" r="3"/><circle cx="560" cy="140" r="2"/><circle cx="700" cy="80" r="3"/><circle cx="1080" cy="100" r="2.5"/><circle cx="150" cy="230" r="2"/><circle cx="640" cy="220" r="2"/>
+  </g>
+  <path d="M0 470c180-60 340-20 520-70s360-40 680 20v255H0z" fill="#e8f2fb"/>
+  <g fill="#1f4a66">
+    <path d="M120 610l60-130 60 130zM250 620l75-160 75 160zM470 610l65-140 65 140zM640 630l80-180 80 180zM880 610l70-150 70 150zM1050 630l65-150 65 150z"/>
+  </g>
+  <g fill="#ffffff" opacity=".85">
+    <path d="M120 545l60 0-30-65zM250 552l75 0-38-80zM470 540l65 0-33-70zM640 556l80 0-40-90zM880 542l70 0-35-74zM1050 556l65 0-33-74z"/>
+  </g>
+  <path d="M0 640c240-40 420 10 640-14s360-4 560 20v29H0z" fill="#ffffff"/>
+</svg>

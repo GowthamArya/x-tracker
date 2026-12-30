@@ -1,119 +1,247 @@
-<ion-header class="app-header navbar-header"><ion-toolbar><ion-buttons slot="start"><ion-back-button
-                defaultHref="/tabs/dashboard"
-                text=""></ion-back-button></ion-buttons><ion-title>Reports</ion-title><ion-buttons
-            slot="end"><ion-button class="header-action" (click)="openFilters()"><ion-icon name="options-outline"
-                    slot="start"></ion-icon>Filter</ion-button></ion-buttons></ion-toolbar></ion-header>
-<ion-content [fullscreen]="true"><app-page-refresher></app-page-refresher>
-    <main class="reports-container">
-        @if (loading) { <div class="state">Loading your report…</div> } @else if (error) { <div class="state error">{{
-            error }}</div> } @else if (summary) {
-        <p class="active-period">{{ summary.from }} to {{ summary.to }} · Tap Filter to change</p>
-        <section class="summary-grid">
-            <div><span>Total spent</span><strong class="expense">{{summary.totalExpenses|money:'1.0-0'}}</strong>
+<ion-header class="app-header navbar-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/dashboard" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Reports</ion-title>
+    <ion-buttons slot="end">
+      <ion-button class="header-action" (click)="openFilters()">
+        <ion-icon name="options-outline" slot="start"></ion-icon>
+        Filter
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <app-page-refresher></app-page-refresher>
+
+  <main class="reports-container">
+    @if (loading) {
+      <div class="state">Loading your report…</div>
+    } @else if (error) {
+      <div class="state error">{{ error }}</div>
+    } @else if (summary) {
+      <div class="period-row">
+        <span class="period-chip">
+          <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+          {{ summary.from }} to {{ summary.to }}
+        </span>
+        <button type="button" class="text-link" (click)="openFilters()">Change range</button>
+      </div>
+
+      <section class="summary-grid" aria-label="Summary">
+        <div class="summary-card primary">
+          <span>Total spent</span>
+          <strong class="expense">{{ summary.totalExpenses | money:'1.0-0' }}</strong>
+        </div>
+        <div class="summary-card">
+          <span>Total income</span>
+          <strong class="income">{{ summary.totalIncome | money:'1.0-0' }}</strong>
+        </div>
+        <div class="summary-card">
+          <span>Net balance</span>
+          <strong>{{ summary.balance | money:'1.0-0' }}</strong>
+        </div>
+        <div class="summary-card">
+          <span>Expenses</span>
+          <strong>{{ summary.expenseCount }}</strong>
+        </div>
+        <div class="summary-card">
+          <span>Average spend</span>
+          <strong>{{ summary.averageExpense | money:'1.0-0' }}</strong>
+        </div>
+      </section>
+
+      <section class="card calendar-card">
+        <div class="calendar-heading">
+          <div class="calendar-title">
+            <span class="calendar-title-icon"><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon></span>
+            <div>
+              <h2>Daily activity</h2>
+              <p>{{ monthLabel }}</p>
             </div>
-            <div><span>Total income</span><strong class="income">{{summary.totalIncome|money:'1.0-0'}}</strong></div>
-            <div><span>Net balance</span><strong>{{summary.balance|money:'1.0-0'}}</strong></div>
-            <div><span>Expenses</span><strong>{{summary.expenseCount}}</strong></div>
-            <div><span>Average spend</span><strong>{{summary.averageExpense|money:'1.0-0'}}</strong></div>
-        </section>
-        <section class="card spending-card">
-            <div class="section-heading">
-                <div>
-                    <h2>{{ trendTitle }}</h2>
-                    <p>{{ trendDescription }}</p>
-                </div>
-                <div class="chart-period" role="group" aria-label="Chart period">
-                    @if (chartPeriod === 'week') {
-                    <ion-button size="small" fill="clear" aria-label="Previous week" (click)="changeWeek(-1)"><ion-icon name="chevron-back-outline"></ion-icon></ion-button>
-                    }
-                    <ion-button size="small" [fill]="chartPeriod === 'week' ? 'solid' : 'outline'" (click)="selectChartPeriod('week')">Week</ion-button>
-                    <ion-button size="small" [fill]="chartPeriod === 'month' ? 'solid' : 'outline'" (click)="selectChartPeriod('month')">Month</ion-button>
-                    @if (chartPeriod === 'week') {
-                    <ion-button size="small" fill="clear" aria-label="Next week" [disabled]="!canGoToNextWeek" (click)="changeWeek(1)"><ion-icon name="chevron-forward-outline"></ion-icon></ion-button>
-                    }
-                </div>
-            </div>
+          </div>
+          <div class="calendar-nav">
+            <button type="button" class="cal-arrow" (click)="previousMonth()" aria-label="Previous month">
+              <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>
+            </button>
+            <button type="button" class="cal-today" (click)="resetToCurrentMonth()">Today</button>
+            <button type="button" class="cal-arrow" (click)="nextMonth()" aria-label="Next month">
+              <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        </div>
 
-            @if (trend.length) {
-            <app-report-trend-chart [buckets]="trend" [period]="chartPeriod"></app-report-trend-chart>
-            <div class="spending-list">
-                @for (item of trendRows; track item.date) {
-                <div class="spending-row">
-                    <div class="spending-row-header">
-                        <span class="spending-period">
-                            {{ formatTrendDate(item.date) }}
-                        </span>
+        <div class="weekdays" aria-hidden="true">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
 
-                        <strong>
-                            {{ formatAmount(item.expenses) }}
-                        </strong>
-                    </div>
-
-                    <div class="spending-bar">
-                        <span [style.width.%]="(item.expenses / maxTrend) * 100">
-                        </span>
-                    </div>
-
-                    @if (item.transactionCount) {
-                    <small>
-                        {{ item.transactionCount }}
-                        {{ item.transactionCount === 1 ? 'transaction' : 'transactions' }}
-                    </small>
-                    }
-                </div>
-                }
-            </div>
-            } @else {
-            <p class="muted">No spending in this period.</p>
+        <div class="calendar-grid">
+          @for (week of calendarWeeks; track $index) {
+            @for (day of week; track day?.date || $index) {
+              @if (day) {
+                <button
+                  type="button"
+                  class="calendar-day"
+                  [class.today]="day.isToday"
+                  [class.selected]="selectedDate === day.date"
+                  [class.has-data]="day.hasData"
+                  [attr.aria-label]="day.date + (day.hasData ? ', net ' + day.net : ', no activity')"
+                  [attr.aria-pressed]="selectedDate === day.date"
+                  (click)="selectDay(day)">
+                  <span class="day-num">{{ day.day }}</span>
+                  @if (day.hasData) {
+                    <span class="day-net" [class.income]="day.net > 0" [class.expense]="day.net < 0">
+                      {{ day.net < 0 ? '−' : '+' }}{{ (day.net < 0 ? -day.net : day.net) | money:'1.0-0' }}
+                    </span>
+                  } @else {
+                    <span class="day-dot" aria-hidden="true"></span>
+                  }
+                </button>
+              } @else {
+                <span class="calendar-empty" aria-hidden="true"></span>
+              }
             }
-        </section>
-        <section class="calendar-card">
-            <div class="calendar-heading">
-                    <ion-icon class="calendar-title-icon" name="calendar-outline"></ion-icon>
-                <h3>{{monthLabel}}</h3>
-                <ion-button class="calendar-reset" fill="clear" aria-label="Return to current month" title="Return to current month" (click)="resetToCurrentMonth()">
-                    <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
-                </ion-button>
+          }
+        </div>
+
+        <div class="calendar-legend" aria-hidden="true">
+          <span><i class="legend-dot expense"></i>Spent more</span>
+          <span><i class="legend-dot income"></i>Received more</span>
+        </div>
+
+        @if (selectedDate) {
+          <div class="day-details">
+            <div class="day-details-head">
+              <h3>{{ selectedDateLabel }}</h3>
+              <button type="button" class="text-link" (click)="selectedDate = ''">Close</button>
             </div>
-            <div class="calendar-nav">
-                <ion-button fill="clear" (click)="previousMonth()">
-                    <ion-icon name="chevron-back-outline"></ion-icon>
-                </ion-button>
-                <span>Daily activity</span>
-                <ion-button fill="clear" (click)="nextMonth()">
-                    <ion-icon name="chevron-forward-outline"></ion-icon>
-                </ion-button>
+            @for (tx of selectedTransactions; track tx.id) {
+              <div class="day-tx">
+                <div class="day-tx-text">
+                  <strong>{{ tx.title }}</strong>
+                  <span>{{ tx.category }}{{ tx.accountName ? ' · ' + tx.accountName : '' }}</span>
+                </div>
+                <b [class.expense]="tx.type === 'expense'" [class.income]="tx.type === 'income'">
+                  {{ tx.type === 'expense' ? '−' : '+' }}{{ tx.amount | money:'1.0-0' }}
+                </b>
+              </div>
+            }
+            @empty {
+              <p class="muted">No transactions on this date.</p>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card spending-card">
+        <div class="section-heading">
+          <div>
+            <h2>{{ trendTitle }}</h2>
+            <p>{{ trendDescription }}</p>
+          </div>
+          <div class="chart-period" role="group" aria-label="Chart period">
+            @if (chartPeriod === 'week') {
+              <ion-button size="small" fill="clear" aria-label="Previous week" (click)="changeWeek(-1)">
+                <ion-icon name="chevron-back-outline"></ion-icon>
+              </ion-button>
+            }
+            <ion-button size="small" [fill]="chartPeriod === 'week' ? 'solid' : 'outline'" (click)="selectChartPeriod('week')">Week</ion-button>
+            <ion-button size="small" [fill]="chartPeriod === 'month' ? 'solid' : 'outline'" (click)="selectChartPeriod('month')">Month</ion-button>
+            @if (chartPeriod === 'week') {
+              <ion-button size="small" fill="clear" aria-label="Next week" [disabled]="!canGoToNextWeek" (click)="changeWeek(1)">
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </ion-button>
+            }
+          </div>
+        </div>
+
+        @if (trend.length) {
+          <app-report-trend-chart [buckets]="trend" [period]="chartPeriod"></app-report-trend-chart>
+          <div class="spending-list">
+            @for (item of trendRows; track item.date) {
+              <div class="spending-row">
+                <div class="spending-row-header">
+                  <span class="spending-period">{{ formatTrendDate(item.date) }}</span>
+                  <strong>{{ formatAmount(item.expenses) }}</strong>
+                </div>
+                <div class="spending-bar">
+                  <span [style.width.%]="(item.expenses / maxTrend) * 100"></span>
+                </div>
+                @if (item.transactionCount) {
+                  <small>{{ item.transactionCount }} {{ item.transactionCount === 1 ? 'transaction' : 'transactions' }}</small>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="muted">No spending in this period.</p>
+        }
+      </section>
+
+      <section class="card">
+        <div class="section-heading plain">
+          <div>
+            <h2>Spending by account</h2>
+            <p>Totals for each account in this period.</p>
+          </div>
+        </div>
+        @if (accountReports.length) {
+          @for (account of accountReports; track account.accountId) {
+            <div class="breakdown-row">
+              <div class="breakdown-head">
+                <strong>{{ account.account }}</strong>
+                <span>{{ account.amount | money:'1.0-0' }} · {{ account.percentage }}%</span>
+              </div>
+              <i class="breakdown-track"><b [style.width.%]="account.percentage"></b></i>
+              <small>{{ account.count }} {{ account.count === 1 ? 'expense' : 'expenses' }}</small>
             </div>
-            <div class="weekdays">
-                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          }
+        } @else {
+          <p class="muted">No expense accounts for this period.</p>
+        }
+      </section>
+
+      <section class="card">
+        <div class="section-heading plain">
+          <div>
+            <h2>Spending by category</h2>
+            <p>Where the money went.</p>
+          </div>
+        </div>
+        @if (categories.length) {
+          @for (c of categories; track c.category) {
+            <div class="breakdown-row">
+              <div class="breakdown-head">
+                <strong>{{ c.category }}</strong>
+                <span>{{ c.amount | money:'1.0-0' }} · {{ c.percentage }}%</span>
+              </div>
+              <i class="breakdown-track"><b [style.width.%]="c.percentage"></b></i>
             </div>
-            <div class="calendar-grid">
-                @for(week of calendarWeeks;track $index){@for(day of week;track
-                day?.date||$index){@if(day){<button class="calendar-day" [class.today]="day.isToday"
-                    [class.has-data]="day.hasData" (click)="selectDay(day)"><b>{{day.day}}</b>@if(day.expense){<small
-                        class="expense">−{{day.expense|money:'1.0-0'}}</small>}@if(day.income){<small
-                        class="income">+{{day.income|money:'1.0-0'}}</small>}</button>}@else{<span></span>}}}</div>
-                        @if(selectedDate){
-                            <div class="details">
-                                <h3>{{selectedDate}}</h3>
-                                @for(tx of selectedTransactions;track tx.id){<div><span>{{tx.title}} ·
-                        {{tx.category}}</span><strong
-                        [class.expense]="tx.type==='expense'">{{tx.type==='expense'?'−':'+'}}{{tx.amount|money:'1.0-0'}}</strong>
-                            </div>}
-                            @empty{<p class="muted">No transactions on this date.</p>}
-            </div>}
-        </section>
-        <section class="card">
-            <h2>Spending by category</h2>@if(categories.length){@for(c of categories;track c.category){<div
-                class="category">
-                <div><strong>{{c.category}}</strong><span>{{c.amount|money:'1.0-0'}} · {{c.percentage}}%</span></div>
-                <i><b [style.width.%]="c.percentage"></b></i>
-            </div>}}@else{<p class="muted">No expense categories for this period.</p>}
-        </section>
-        } @else { <div class="state">Choose a date range to view reports.</div> }
-    </main><ion-modal [isOpen]="filtersOpen" (didDismiss)="filtersOpen=false"><ng-template><ion-header
-                class="app-header"><ion-toolbar><ion-title>Filter reports</ion-title><ion-buttons slot="end"><ion-button
-                            (click)="filtersOpen=false">Done</ion-button></ion-buttons></ion-toolbar></ion-header><ion-content
-                class="ion-padding"><app-transaction-filter [showCategory]="true"
-                    (filterChange)="onFilterChange($event)"></app-transaction-filter></ion-content></ng-template></ion-modal>
+          }
+        } @else {
+          <p class="muted">No expense categories for this period.</p>
+        }
+      </section>
+    } @else {
+      <div class="state">Choose a date range to view reports.</div>
+    }
+  </main>
+
+  <ion-modal [isOpen]="filtersOpen" (didDismiss)="filtersOpen = false">
+    <ng-template>
+      <ion-header class="app-header">
+        <ion-toolbar>
+          <ion-title>Filter reports</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="filtersOpen = false">Done</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <app-transaction-filter [showCategory]="true" [showAccount]="true" (filterChange)="onFilterChange($event)"></app-transaction-filter>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

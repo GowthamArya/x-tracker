@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using XTracker.Api.Data;
 using XTracker.Api.DTOs;
@@ -20,20 +21,20 @@ public sealed class ShortcutController : BaseController
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly XTrackerDbContext _context;
     private readonly AppCache _cache;
-    private readonly IEmailService _emailService;
+    private readonly BackgroundEmailQueue _emailQueue;
     private readonly IConfiguration _configuration;
     private readonly ILogger<ShortcutController> _logger;
 
     public ShortcutController(
         XTrackerDbContext context,
         AppCache cache,
-        IEmailService emailService,
+        BackgroundEmailQueue emailQueue,
         IConfiguration configuration,
         ILogger<ShortcutController> logger)
     {
         _context = context;
         _cache = cache;
-        _emailService = emailService;
+        _emailQueue = emailQueue;
         _configuration = configuration;
         _logger = logger;
     }
@@ -197,21 +198,18 @@ public sealed class ShortcutController : BaseController
     }
 
     [HttpPost("ingest")]
+    [EnableRateLimiting("shortcut")]
     [Authorize(AuthenticationSchemes = "XTrackerCookie,XTrackerJwt,ShortcutToken")]
     public async Task<ActionResult<ShortcutIngestResultDto>> Ingest(ShortcutIngestRequestDto request)
     {
-        var source = request.Source.Trim().ToLowerInvariant();
+        var source = string.IsNullOrWhiteSpace(request.Source)
+            ? "other"
+            : request.Source.Trim().ToLowerInvariant();
         var title = request.Title.Trim();
         var body = request.Body?.Trim() ?? string.Empty;
         var userId = CurrentUserId;
-        var storedRules = await _context.UserShortcutRules
-            .AsNoTracking()
-            .Where(x => x.UserId == userId)
-            .Select(x => x.RulesJson)
-            .FirstOrDefaultAsync();
-        var rules = DeserializeRules(storedRules);
 
-        // X-Tracker's own emails and "due" reminders are not payments.
+        // X-Tracker's own emails and non-payment messages are not transactions.
         var ignoreReason = ShortcutMessageFilter.IgnoreReason(title, body);
         if (ignoreReason is not null)
         {
@@ -219,32 +217,36 @@ public sealed class ShortcutController : BaseController
                 "Shortcut alert skipped for user {UserId}. Reason: {Reason}",
                 userId,
                 ignoreReason);
-            return Accepted(new ShortcutIngestResultDto
-            {
-                Accepted = false,
-                Reason = ignoreReason
-            });
+            return Accepted(Ignored(ignoreReason));
         }
+
+        var storedRules = await _context.UserShortcutRules
+            .AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .Select(x => x.RulesJson)
+            .FirstOrDefaultAsync();
+        var rules = DeserializeRules(storedRules);
 
         if (!ShortcutRuleEvaluator.IsAccepted(rules, source, title, body))
         {
-            return Accepted(new ShortcutIngestResultDto
-            {
-                Accepted = false,
-                Reason = "source-or-match-rules"
-            });
+            return Accepted(Ignored("source-or-match-rules"));
         }
-        var indiaTime = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
-            DateTime.UtcNow,
-            "India Standard Time"
-        );
-        var indiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
 
+        var amount = request.Amount is > 0
+            ? request.Amount.Value
+            : ShortcutMessageFilter.ExtractAmount(title, body);
+        if (amount is null or <= 0)
+        {
+            return Accepted(Ignored("amount-not-found"));
+        }
+
+        var indiaTimeZone = IndiaTimeZone();
+        var arrival = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, indiaTimeZone);
         var timestamp = request.Timestamp.HasValue
             ? TimeZoneInfo.ConvertTime(request.Timestamp.Value, indiaTimeZone).DateTime
-            : indiaTime;
+            : arrival;
         var type = InferType(title, body);
-        var duplicate = await FindRecentDuplicate(userId, source, type, title, request.Amount, indiaTime);
+        var duplicate = await FindRecentDuplicate(userId, amount.Value, arrival);
         if (duplicate is not null)
         {
             return Ok(ToResult(duplicate, duplicate: true));
@@ -293,13 +295,13 @@ public sealed class ShortcutController : BaseController
             CategoryId = category.Id,
             Title = title,
             Type = type,
-            Amount = request.Amount,
+            Amount = amount.Value,
             TransactionDate = timestamp,
             Notes = $"Automatically tracked from {source} notification.",
             Source = source,
-            ExternalId = CreateExternalId(source, title, request.Amount, timestamp),
-            CreatedAt = indiaTime,
-            UpdatedAt = indiaTime
+            ExternalId = CreateExternalId(source, title, amount.Value, timestamp),
+            CreatedAt = arrival,
+            UpdatedAt = arrival
         };
         _context.Transactions.Add(transaction);
 
@@ -310,7 +312,7 @@ public sealed class ShortcutController : BaseController
         catch (DbUpdateException)
         {
             _context.ChangeTracker.Clear();
-            duplicate = await FindRecentDuplicate(userId, source, type, title, request.Amount, indiaTime);
+            duplicate = await FindRecentDuplicate(userId, amount.Value, arrival);
             if (duplicate is null)
             {
                 throw;
@@ -320,37 +322,53 @@ public sealed class ShortcutController : BaseController
         }
 
         _cache.InvalidateUser(userId);
-        await SendConfirmationIfEnabled(userId, transaction);
+        await QueueConfirmationIfEnabled(userId, transaction);
         var result = ToResult(transaction, duplicate: false);
         return Created($"/api/transactions/{transaction.Id}", result);
     }
 
     /// <summary>
-    /// Finds an earlier ingest that arrived shortly before this one and has the
-    /// same details. Timing uses the arrival time (CreatedAt), not the bank date,
-    /// so an old payment with the same amount is never called a duplicate.
+    /// Finds an earlier transaction with the same amount that arrived shortly
+    /// before this ingest. Source, type and title are ignored, so a mail alert
+    /// and an SMS alert for one payment are saved only once. Timing uses the
+    /// arrival time (CreatedAt), not the bank date, so an old payment with the
+    /// same amount is never called a duplicate.
     /// </summary>
-    private async Task<Transaction?> FindRecentDuplicate(
-        int userId,
-        string source,
-        string type,
-        string title,
-        decimal amount,
-        DateTime arrival)
+    private async Task<Transaction?> FindRecentDuplicate(int userId, decimal amount, DateTime arrival)
     {
         var window = DuplicateDetector.Window(_configuration);
         var from = arrival - window;
-        var candidates = await _context.Transactions
-            .Where(x => x.UserId == userId && x.Source == source && x.Type == type &&
-                x.Amount == amount && x.CreatedAt >= from && x.CreatedAt <= arrival)
+        return await _context.Transactions
+            .Where(x => x.UserId == userId && x.Amount == amount &&
+                x.CreatedAt >= from && x.CreatedAt <= arrival)
             .OrderByDescending(x => x.CreatedAt)
-            .ToListAsync();
-
-        return candidates.FirstOrDefault(candidate =>
-            DuplicateDetector.DetailsMatch(title, amount, candidate.Title, candidate.Amount));
+            .FirstOrDefaultAsync();
     }
 
-    private async Task SendConfirmationIfEnabled(int userId, Transaction transaction)
+    private static TimeZoneInfo IndiaTimeZone()
+    {
+        foreach (var id in new[] { "India Standard Time", "Asia/Kolkata", "Asia/Calcutta" })
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(id);
+            }
+            catch (TimeZoneNotFoundException)
+            {
+            }
+            catch (InvalidTimeZoneException)
+            {
+            }
+        }
+
+        return TimeZoneInfo.CreateCustomTimeZone(
+            "IST",
+            TimeSpan.FromHours(5.5),
+            "India Standard Time",
+            "India Standard Time");
+    }
+
+    private async Task QueueConfirmationIfEnabled(int userId, Transaction transaction)
     {
         try
         {
@@ -373,13 +391,28 @@ public sealed class ShortcutController : BaseController
                 return;
             }
 
-            await _emailService.SendTransactionConfirmationAsync(email, transaction, HttpContext.RequestAborted);
+            // SMTP can take many seconds. Send it after the response is ready.
+            await _emailQueue.EnqueueAsync(new ConfirmationEmailJob(email, transaction));
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "Optional transaction email notification failed for transaction {TransactionId}.", transaction.Id);
+            _logger.LogWarning(exception, "Optional transaction email notification could not be queued for transaction {TransactionId}.", transaction.Id);
         }
     }
+
+    private static ShortcutIngestResultDto Ignored(string reason) => new()
+    {
+        Accepted = false,
+        Reason = reason,
+        Message = reason switch
+        {
+            ShortcutMessageFilter.XTrackerEmailReason => "Ignored: X-Tracker email.",
+            ShortcutMessageFilter.NonTransactionReason => "Ignored: not a payment message.",
+            "source-or-match-rules" => "Ignored: blocked by your match rules.",
+            "amount-not-found" => "Ignored: no amount found in the message.",
+            _ => "Ignored."
+        }
+    };
 
     private static ShortcutRulesDto DeserializeRules(string? json)
     {
@@ -438,7 +471,7 @@ public sealed class ShortcutController : BaseController
             .TrimEnd('=')
             .Replace('+', '-')
             .Replace('/', '_');
-        var expiresAt = now.AddDays(90);
+        var expiresAt = now.AddDays(365);
         _context.UserApiTokens.Add(new UserApiToken
         {
             UserId = userId,
@@ -460,6 +493,9 @@ public sealed class ShortcutController : BaseController
         Type = transaction.Type,
         Amount = transaction.Amount,
         Source = transaction.Source,
-        Timestamp = transaction.TransactionDate
+        Timestamp = transaction.TransactionDate,
+        Message = duplicate
+            ? $"Duplicate skipped: ₹{transaction.Amount.ToString("N2", CultureInfo.InvariantCulture)} was already tracked in the last {DuplicateDetector.DefaultWindowMinutes} minutes."
+            : $"Saved ₹{transaction.Amount.ToString("N2", CultureInfo.InvariantCulture)} from {transaction.Title} ({transaction.Source})"
     };
 }

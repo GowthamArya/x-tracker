@@ -51,7 +51,7 @@ import { AppRelease, AppReleaseCheck } from '../../services/app-release.service'
 import { AppUpdateService } from '../../services/app-update.service';
 import { App } from '@capacitor/app';
 import { APP_VERSION } from '../../../environments/app-version';
-import { AvatarOption, PROFILE_PRESETS, isValidPhotoUrl, resolveAvatar } from '../../utils/avatar';
+import { AVATAR_GROUPS, AvatarGroup, isValidPhotoUrl, resolveAvatar } from '../../utils/avatar';
 
 interface AppNotification {
   title: string;
@@ -107,7 +107,7 @@ export class MorePage implements OnInit, AfterViewInit {
   appInstallLoading = false;
   appVersion = APP_VERSION;
   refreshingAppFiles = false;
-  readonly presetPictures: AvatarOption[] = PROFILE_PRESETS;
+  readonly presetGroups: AvatarGroup[] = AVATAR_GROUPS;
   profileEditOpen = false;
   editName = '';
   editPhotoUrl = '';

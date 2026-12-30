@@ -10,12 +10,8 @@ public static class ShortcutRuleEvaluator
 
     public static ShortcutRulesDto CreateDefaults() => new()
     {
-        Sources = SupportedSources.ToList(),
-        Rules =
-        [
-            new ShortcutMatchRuleDto { Field = "body", Operator = "not contains", Value = "loan" },
-            new ShortcutMatchRuleDto { Field = "body", Operator = "not contains", Value = "offer" }
-        ]
+        Sources = new(),
+        Rules = new()
     };
 
     public static bool TryNormalize(ShortcutRulesDto rules, out string? error)
@@ -27,11 +23,10 @@ public static class ShortcutRuleEvaluator
             return false;
         }
 
-        if (rules.Sources.Count > SupportedSources.Length ||
-            rules.Sources.Any(source => string.IsNullOrWhiteSpace(source) ||
-                !SupportedSources.Contains(source.Trim(), StringComparer.OrdinalIgnoreCase)))
+        if (rules.Sources.Count > 50 ||
+            rules.Sources.Any(source => string.IsNullOrWhiteSpace(source) || source.Trim().Length > 50))
         {
-            error = "Select one or more supported sources.";
+            error = "Each source must be a name of 1 to 50 characters.";
             return false;
         }
 
@@ -94,13 +89,12 @@ public static class ShortcutRuleEvaluator
         return true;
     }
 
+    /// <summary>
+    /// Checks the user's saved title/body rules. The source is always accepted,
+    /// because any app can send an alert and the source is saved as it arrives.
+    /// </summary>
     public static bool IsAccepted(ShortcutRulesDto rules, string source, string title, string body)
     {
-        if (!rules.Sources.Contains(source, StringComparer.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
         var positiveRules = new List<bool>();
         foreach (var rule in rules.Rules)
         {

@@ -30,6 +30,7 @@ export class ShortcutSetupComponent implements OnInit, OnDestroy {
   tab: 'ios' | 'android';
   readonly macroDroidUrl = 'https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid';
   readonly androidSourceIds = ['gmail', 'mail', 'bank', 'gpay', 'phonepe', 'paytm', 'sms', 'other'];
+  readonly notificationExample = `Saved ₹500.00: Payment of ₹500 debited\nDuplicate skipped: ₹500.00 was already tracked in the last 30 minutes.\nIgnored: not a payment message.`;
   readonly androidBody = `{
   "source": "other",
   "title": "{not_title}",
