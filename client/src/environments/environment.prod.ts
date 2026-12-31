@@ -7,5 +7,5 @@ export const environment = {
     : '/api',
   appUrl: 'https://x-tracker.runasp.net',
   oauthCallbackUrl: 'com.gowthamarya.xtracker://oauth/callback',
-  shortcutICloudUrl: 'https://www.icloud.com/shortcuts/2cd755430c374c96b390f939bf2dbcf1'
+  shortcutICloudUrl: 'https://www.icloud.com/shortcuts/bba45a74c3cd48f49f16999bdd8d1cad'
 };
