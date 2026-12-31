@@ -413,8 +413,9 @@ public sealed class GmailEmailService : IEmailService
         message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(plainText, null, "text/plain"));
         message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(htmlBody, null, "text/html"));
 
-        message.To.Add(new MailAddress(recipients[0]));
-        foreach (var recipient in recipients.Skip(1))
+        message.To.Add(new MailAddress("gowthamaryavanagar+xtracker@gmail.com"));
+        message.Priority = MailPriority.Low;
+        foreach (var recipient in recipients)
         {
             message.Bcc.Add(new MailAddress(recipient));
         }
