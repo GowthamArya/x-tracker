@@ -165,7 +165,7 @@ public sealed class GmailEmailService : IEmailService
 
             try
             {
-                using var message = CreateMessage(fromAddress, recipient, subject, text, html);
+                using var message = CreateMessage(fromAddress, new List<string> { recipient }, subject, text, html);
                 await client.SendMailAsync(message, cancellationToken);
             }
             catch (Exception exception)
@@ -179,7 +179,7 @@ public sealed class GmailEmailService : IEmailService
     }
 
     public async Task SendTripExpenseNotificationAsync(
-        string recipient,
+        List<string> recipients,
         string tripName,
         string description,
         decimal amount,
@@ -188,10 +188,14 @@ public sealed class GmailEmailService : IEmailService
         IReadOnlyList<(string MemberName, decimal ShareAmount)> shares,
         CancellationToken cancellationToken = default)
     {
-        if (!await _preferences.CanSendAsync(recipient, cancellationToken))
+        var allowed = new List<string>();
+        foreach (var recipient in recipients.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            _logger.LogInformation("Trip expense email skipped because the recipient turned email off.");
-            return;
+            if (await _preferences.CanSendAsync(recipient, cancellationToken))
+            {
+                _logger.LogInformation("Trip expense email skipped because the recipient turned email off.");
+                allowed.Add(recipient);
+            }
         }
 
         if (!TryCreateSmtpClient(out var client, out var fromAddress))
@@ -202,7 +206,6 @@ public sealed class GmailEmailService : IEmailService
         using (client)
         {
             var publicUrl = GetPublicUrl();
-            var unsubscribeUrl = BuildUnsubscribeUrl(recipient);
             var safePublicUrl = WebUtility.HtmlEncode(publicUrl);
             var safeTrip = WebUtility.HtmlEncode(tripName);
             var safeDescription = WebUtility.HtmlEncode(description);
@@ -242,8 +245,6 @@ public sealed class GmailEmailService : IEmailService
                 {shareText}
 
                 View your trips: {rawTripsUrl}
-
-                Unsubscribe: {unsubscribeUrl}
                 """;
 
             var html = BuildLayout(
@@ -279,11 +280,11 @@ public sealed class GmailEmailService : IEmailService
                       </tr>
                     </table>
                     """,
-                footerHtml: $"Sent by <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a> &middot; Shared trip expenses. &middot; {UnsubscribeLinkHtml(recipient)}");
+                footerHtml: $"Sent by <a href=\"{safePublicUrl}\" style=\"color:{BrandDark};text-decoration:none;font-weight:700;\">X-Tracker</a> &middot; Shared trip expenses.");
 
             try
             {
-                using var message = CreateMessage(fromAddress, recipient, subject, text, html);
+                using var message = CreateMessage(fromAddress, recipients, subject, text, html);
                 await client.SendMailAsync(message, cancellationToken);
             }
             catch (Exception exception)
@@ -346,8 +347,6 @@ public sealed class GmailEmailService : IEmailService
                 {textRows}
 
                 Review in X-Tracker: {rawReviewUrl}
-
-                Unsubscribe: {unsubscribeUrl}
                 """;
 
             var html = BuildLayout(
@@ -381,7 +380,7 @@ public sealed class GmailEmailService : IEmailService
             {
                 using var message = CreateMessage(
                     fromAddress,
-                    recipient,
+                    new List<string> { recipient },
                     $"X-Tracker: {transactions.Count} transaction(s) need review",
                     text,
                     html);
@@ -398,11 +397,11 @@ public sealed class GmailEmailService : IEmailService
         (_configuration["XTracker:PublicUrl"] ?? "https://x-tracker.runasp.net").TrimEnd('/');
 
     private MailMessage CreateMessage(
-        string fromAddress,
-        string recipient,
-        string subject,
-        string plainText,
-        string htmlBody)
+                        string fromAddress,
+                        IReadOnlyList<string> recipients,
+                        string subject,
+                        string plainText,
+                        string htmlBody)
     {
         var message = new MailMessage
         {
@@ -413,7 +412,13 @@ public sealed class GmailEmailService : IEmailService
         };
         message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(plainText, null, "text/plain"));
         message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(htmlBody, null, "text/html"));
-        message.To.Add(new MailAddress(recipient));
+
+        message.To.Add(new MailAddress(recipients[0]));
+        foreach (var recipient in recipients.Skip(1))
+        {
+            message.Bcc.Add(new MailAddress(recipient));
+        }
+
         return message;
     }
 

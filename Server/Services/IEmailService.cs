@@ -10,7 +10,7 @@ public interface IEmailService
         CancellationToken cancellationToken = default);
 
     Task SendTripExpenseNotificationAsync(
-        string recipient,
+        List<string> recipients,
         string tripName,
         string description,
         decimal amount,

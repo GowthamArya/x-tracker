@@ -373,10 +373,11 @@ public class ExpensesController : BaseController
             .Distinct()
             .ToListAsync();
 
-        foreach (var recipient in recipients)
+        if (recipients.Count > 0)
         {
             await _emailService.SendTripExpenseNotificationAsync(
-                recipient!, expense.TripName, expense.Description, expense.Amount, expense.ExpenseDate,
+                recipients.Select(email => email!).ToList(),
+                expense.TripName, expense.Description, expense.Amount, expense.ExpenseDate,
                 expense.PaidBy, shareAmounts);
         }
     }
