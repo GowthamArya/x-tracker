@@ -373,10 +373,12 @@ public class ExpensesController : BaseController
             .Distinct()
             .ToListAsync();
 
-        await Task.WhenAll(recipients.Select(recipient =>
-            _emailService.SendTripExpenseNotificationAsync(
+        foreach (var recipient in recipients)
+        {
+            await _emailService.SendTripExpenseNotificationAsync(
                 recipient!, expense.TripName, expense.Description, expense.Amount, expense.ExpenseDate,
-                expense.PaidBy, shareAmounts)));
+                expense.PaidBy, shareAmounts);
+        }
     }
 
     private static IReadOnlyList<(string MemberName, decimal ShareAmount)> CalculateShares(
