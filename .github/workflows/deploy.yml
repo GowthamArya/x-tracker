@@ -369,9 +369,169 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           cat > publish/app_offline.htm <<'EOF'
-          <!doctype html>
-          <html lang="en"><head><meta charset="utf-8"><title>Updating X-Tracker</title></head>
-          <body><h1>X-Tracker is updating</h1><p>Please refresh in a moment.</p></body></html>
+          
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>X-Tracker is updating</title>
+            <style>
+              :root {
+                --rose: #bf5b62;
+                --rose-2: #d08a8f;
+                --bg: #f5f6f7;
+                --text: #1c1f2a;
+                --muted: #6b7280;
+                --line: #e6e8ec;
+                --green: #2e9d6b;
+              }
+              * { box-sizing: border-box; margin: 0; padding: 0; }
+              html, body { height: 100%; }
+              body {
+                display: flex;
+                flex-direction: column;
+                font-family: "Poppins", "Segoe UI", Roboto, Arial, sans-serif;
+                background: var(--bg);
+                color: var(--text);
+              }
+              header {
+                height: 56px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 0 20px;
+                color: #fff;
+                background: linear-gradient(90deg, #b05a61, #c67c80 55%, #d59a9e);
+                box-shadow: 0 2px 10px rgba(0,0,0,.12);
+              }
+              .chip {
+                width: 30px; height: 30px;
+                border-radius: 8px;
+                background: #fff;
+                display: grid; place-items: center;
+              }
+              .chip svg { width: 18px; height: 18px; fill: var(--rose); }
+              .brand { font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+              main {
+                flex: 1;
+                display: grid;
+                place-items: center;
+                padding: 24px;
+              }
+              .card {
+                width: 100%;
+                max-width: 460px;
+                background: #fff;
+                border: 1px solid var(--line);
+                border-radius: 24px;
+                padding: 36px 30px 30px;
+                text-align: center;
+                box-shadow: 0 10px 30px rgba(28,31,42,.06);
+              }
+              .icon {
+                width: 64px; height: 64px;
+                margin: 0 auto 18px;
+                border-radius: 50%;
+                display: grid; place-items: center;
+                background: rgba(191,91,98,.12);
+              }
+              .icon svg { width: 30px; height: 30px; fill: var(--rose); }
+              .spinner {
+                width: 34px; height: 34px;
+                margin: 22px auto 8px;
+                border: 3px solid var(--line);
+                border-top-color: var(--rose);
+                border-radius: 50%;
+                animation: spin 1s linear infinite;
+              }
+              @keyframes spin { to { transform: rotate(360deg); } }
+              h1 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+              p { font-size: 14px; line-height: 1.6; color: var(--muted); }
+              .countdown {
+                margin-top: 6px;
+                font-size: 13px;
+                color: var(--muted);
+              }
+              .countdown b { color: var(--rose); }
+              button {
+                margin-top: 22px;
+                width: 100%;
+                height: 48px;
+                border: 0;
+                border-radius: 12px;
+                font: inherit;
+                font-size: 15px;
+                font-weight: 600;
+                letter-spacing: .3px;
+                color: #fff;
+                cursor: pointer;
+                background: var(--rose);
+                box-shadow: 0 8px 18px rgba(191,91,98,.35);
+                transition: transform .12s ease, background .2s ease;
+              }
+              button:hover { background: #b04d55; }
+              button:active { transform: scale(.98); }
+              button:disabled { opacity: .6; cursor: default; }
+              .dot {
+                display: inline-block;
+                width: 8px; height: 8px;
+                margin-right: 6px;
+                border-radius: 50%;
+                background: var(--green);
+                vertical-align: middle;
+              }
+            </style>
+          </head>
+          <body>
+            <header>
+              <span class="chip" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M2 16l20-9-4.5 9-4.5-2-3 4-1-4.5L2 16z"/></svg>
+              </span>
+              <span class="brand">X-Tracker</span>
+            </header>
+
+            <main>
+              <section class="card">
+                <div class="icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+                </div>
+                <h1>X-Tracker is updating</h1>
+                <p>We are installing a new version of the app. This takes less than a minute.</p>
+                <div class="spinner" aria-hidden="true"></div>
+                <p class="countdown">Auto refresh in <b id="seconds">30</b> seconds</p>
+                <button id="refreshBtn" type="button">Refresh now</button>
+              </section>
+            </main>
+
+            <script>
+              (function () {
+                var seconds = 30;
+                var label = document.getElementById('seconds');
+                var button = document.getElementById('refreshBtn');
+                var timer = setInterval(tick, 1000);
+
+                function tick() {
+                  seconds -= 1;
+                  if (seconds <= 0) {
+                    clearInterval(timer);
+                    label.textContent = '0';
+                    location.reload();
+                    return;
+                  }
+                  label.textContent = String(seconds);
+                }
+
+                button.addEventListener('click', function () {
+                  clearInterval(timer);
+                  button.disabled = true;
+                  button.textContent = 'Refreshing...';
+                  location.reload();
+                });
+              })();
+            </script>
+          </body>
+          </html>
+
           EOF
 
           FTP_BASE="${FTP_SERVER%/}"
